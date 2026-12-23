@@ -3,7 +3,7 @@
  * for testing the card in a plain browser page.
  *
  * They use Home Assistant's element names and structure. The hass object
- * holds the subwoofers as the svs_subwoofer integration (v1.10.1) registers
+ * holds the subwoofers as the svs_subwoofer integration (v1.10.2) registers
  * them: Subwoofer Left and Subwoofer Right, each with its volume, preset,
  * standby mode, connection sensor and Reconnect and Disconnect buttons, and
  * the group Subwoofer Both (device identifier group_<entry id>) with a

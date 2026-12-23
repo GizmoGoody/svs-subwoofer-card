@@ -127,7 +127,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 
 ## Real Home Assistant frontend, real HA
 
-Run on the real frontend with the SVS integration at v1.10.1, on both bundles. The gallery is compared with the card as first released (`9f6ea49`); accepted differences are in `tests/ui/accepted_changes.py`.
+Run on the real frontend with the SVS integration at v1.10.2, on both bundles. The gallery is compared with the card as first released (`9f6ea49`); accepted differences are in `tests/ui/accepted_changes.py`.
 
 - control: Home Assistant's tile card editor, hosted the same way
 - card shows the driver and the Bluetooth badge (K-1, K-5)
