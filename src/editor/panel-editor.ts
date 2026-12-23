@@ -95,8 +95,14 @@ export class SvsSubwooferPanelCardEditor extends LitElement {
 
   private _fire(config: Config): void {
     this._config = config;
+    this._setMemberEntities();
     fire(this, "config-changed", { config });
     this.requestUpdate();
+  }
+
+  /** The main subwoofer's Icon tap behavior covers the member subwoofers, as they are now. */
+  private _setMemberEntities(): void {
+    if (this._cardEditor) this._cardEditor.memberEntities = this._members.map((m) => m.entity);
   }
 
   private _show(): void {
@@ -140,6 +146,7 @@ export class SvsSubwooferPanelCardEditor extends LitElement {
         });
       }
     }
+    this._setMemberEntities();
     const card = { ...this._config };
     for (const key of PANEL_KEYS) delete card[key];
     for (const editor of [this._styleEditor!, this._cardEditor]) {
@@ -191,7 +198,8 @@ export class SvsSubwooferPanelCardEditor extends LitElement {
     const editor = await createTileEditor(member.entity);
     // Another tab was chosen meanwhile
     if (this._selected !== index || this._memberIndex !== index) return;
-    // Only single subwoofers' volumes in the entity picker
+    // Only single subwoofers: their volumes in the entity picker, and their connection on a tap
+    editor.svsConnects = "subwoofer";
     editor.svsEntities = svsVolumes(this._hass, false);
     // This member's volume settings, when opened, can copy the main subwoofer's
     editor.addEventListener("edit-sub-element", (ev) => {

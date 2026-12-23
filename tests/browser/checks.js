@@ -15,6 +15,8 @@ const KNOWN_ON_PROTOTYPE = {
   "L-1": "change: a feature with nothing to show takes no place",
   "FE-4": "bug: a volume feature outside the panel offers Copy from main when a panel's volume with the same settings was opened before",
   "K-13": "bug: the driver ring is gray until the next state change when the card gets hass before it is on the page",
+  "K-14": "change: the card's own Icon tap behavior has a name",
+  "E-9": "change: Icon tap behavior offers Connect or disconnect",
 };
 
 const problems = [];

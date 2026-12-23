@@ -13,7 +13,7 @@ import { EDITOR_TYPE, PRESETS_TYPE, VOLUME_TYPE } from "../const";
 import { adopt, sheetOf, StatesProvider, type Config, type HassEntity, type HomeAssistant } from "../ha";
 import { resolveColor } from "../subwoofer/colors";
 import { connectionOf, connectionTargets } from "../subwoofer/connection";
-import { isChoice, membersMixed, sibling, standbyLabel, subwooferAttributes } from "../subwoofer/device";
+import { connectionSensors, isChoice, membersMixed, sibling, standbyLabel, subwooferAttributes } from "../subwoofer/device";
 import { BT_OFF, BT_ON, DRIVER_RING, driverPicture, RING_PLAIN, RING_PRESET, shake, sizeDriver } from "../subwoofer/driver";
 import { BEZEL, FLAT, finishTone, paint, patternOf } from "../subwoofer/finishes";
 import { presetLook } from "../subwoofer/presets";
@@ -349,9 +349,7 @@ export class SvsSubwooferCard extends LitElement {
 
   /** The connection sensors the badge shows: the subwoofer's own, or for a group in the panel card, its member subwoofers'. */
   private get _sensors(): string[] {
-    const own = this._role("connected");
-    if (own) return [own];
-    return this.memberEntities.map((id) => sibling(this._hass, id, "connected")).filter((id): id is string => !!id);
+    return connectionSensors(this._hass, this._config?.entity, this.memberEntities);
   }
 
   /**

@@ -362,6 +362,47 @@
       expectEqual(saved.at(-1).features, [{ type: "custom:svs-subwoofer-volume" }], "saved features");
     });
 
+    // The card before the rewrite has Home Assistant's own field instead
+    const prototype = !customElements.get("svs-subwoofer-card").elementProperties;
+    if (!prototype) await test("icon tap behavior: Connect or disconnect by default, Home Assistant's own picker for an action", async () => {
+      const MENU = "svs_icon_tap";
+      const field = (schema, name) => {
+        for (const item of schema ?? []) {
+          const hit = Array.isArray(item.schema) ? field(item.schema, name) : item.name === name && item;
+          if (hit) return hit;
+        }
+        return undefined;
+      };
+      const { el, saved } = hosted("svs-subwoofer-card-editor");
+      el.setConfig({ type: "custom:svs-subwoofer-card", entity: first });
+      const tile = await tileEditorIn(el);
+      const form = mainForm(tile);
+      const menu = await until(() => field(form.schema, MENU), "the menu");
+      expectEqual([form.data[MENU], form.computeLabel(menu)], ["connection", "Icon tap behavior"], "the menu's choice and label");
+      if (field(form.schema, "icon_tap_action")) throw new Error("Home Assistant's picker shows for Connect or disconnect");
+      if (saved.some((c) => "icon_tap_action" in c)) throw new Error("opening the editor saved an action");
+      // Interactions, opened
+      for (const p of deepAll(form.shadowRoot, "ha-expansion-panel")) p.expanded = true;
+      setFormValue(form, { [MENU]: "action" });
+      const picker = await until(() => field(form.schema, "icon_tap_action"), "Home Assistant's picker");
+      expectEqual(saved.at(-1).icon_tap_action, { action: "none" }, "saved with no action picked");
+      expectEqual(form.computeLabel(picker), "Home Assistant icon tap action", "the picker's label");
+      await until(() => deepAll(form.shadowRoot, "hui-action-editor").some((e) => e.label === "Home Assistant icon tap action"), "the picker on the page");
+      setFormValue(form, { icon_tap_action: { action: "more-info" } });
+      await until(() => form.data.icon_tap_action?.action === "more-info", "the action picked");
+      expectEqual(saved.at(-1).icon_tap_action, { action: "more-info" }, "saved action");
+      setFormValue(form, { [MENU]: "connection" });
+      await until(() => !field(form.schema, "icon_tap_action"), "the picker to go");
+      if (saved.some((c) => MENU in c) || "icon_tap_action" in saved.at(-1)) throw new Error(`saved: ${JSON.stringify(saved.at(-1))}`);
+
+      if (!groupVolume()) return;
+      stage().replaceChildren();
+      const group = hosted("svs-subwoofer-card-editor").el;
+      group.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume() });
+      const alone = mainForm(await tileEditorIn(group));
+      if (field(alone.schema, MENU) || !field(alone.schema, "icon_tap_action")) throw new Error("a group outside the panel offers Connect or disconnect");
+    });
+
     await test("panel editor: the card above numbered tabs, duplicate, and edits that stay", async () => {
       if (!second) throw new Error("two subwoofers are needed");
       const { el, saved } = hosted("svs-subwoofer-panel-card-editor");

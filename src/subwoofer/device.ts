@@ -56,6 +56,17 @@ export function shortNames(names: string[]): string[] {
   return words.map((w) => w.slice(common).join(" "));
 }
 
+/**
+ * The connection sensors a card's badge shows and a tap on its driver acts
+ * on: the subwoofer's own, or for a group in the panel card, its member
+ * subwoofers'. A group outside the panel card has none.
+ */
+export function connectionSensors(hass: HomeAssistant | undefined, entityId: string | undefined, members: string[] = []): string[] {
+  const own = sibling(hass, entityId, "connected");
+  if (own) return [own];
+  return members.map((id) => sibling(hass, id, "connected")).filter((id): id is string => !!id);
+}
+
 /** The names member subwoofers show by default, by entity. */
 export function defaultMemberNames(hass: HomeAssistant | undefined, ids: string[]): Record<string, string> {
   const all = Object.fromEntries(subwoofers(hass));

@@ -114,6 +114,48 @@
     await settle();
     check("E-5 none", !randomize.checkVisibility(), "no Randomize without a finish");
 
+    // E-9: Icon tap behavior: the card's own action, or Home Assistant's
+    const MENU = "svs_icon_tap";
+    const single = "Disconnects a connected subwoofer, and reconnects one that is not connected.";
+    const together = "Disconnects the member subwoofers when all are connected, and otherwise reconnects those that are not.";
+    // The card before the rewrite has no menu to act on
+    if (window.PROTOTYPE) check("E-9 menu", tile.fields.includes(MENU), "Icon tap behavior is the card's menu");
+    const tapEditor = async (config) => {
+      const el = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", ...config });
+      await until(() => tileEditorsOf(el).length === 1 && tileEditorsOf(el)[0].config);
+      return [el, tileEditorsOf(el)[0]];
+    };
+    if (!window.PROTOTYPE) {
+      const [tapCard, tap] = await tapEditor({ entity: LEFT });
+      const menu = tap.field(MENU);
+      check("E-9 default", tap.config[MENU] === "connection" && !tap.fields.includes("icon_tap_action") && !("icon_tap_action" in last(tapCard)), `Connect or disconnect, not saved (${JSON.stringify(last(tapCard))})`);
+      check("E-9 texts", !!menu && sameJson(optionLabels(menu), ["Connect or disconnect", "Home Assistant action"]) && tap.labelFor(MENU) === "Icon tap behavior" && tap.helperFor(MENU) === single,
+        `${tap.labelFor(MENU)}: ${tap.helperFor(MENU)}`);
+      const pick = async (el, t, changes) => {
+        t.change({ ...t.config, ...changes });
+        el.setConfig(last(el));
+        await wait(30);
+      };
+      await pick(tapCard, tap, { [MENU]: "action" });
+      check("E-9 action", sameJson(last(tapCard).icon_tap_action, { action: "none" }) && !(MENU in last(tapCard)) && tap.fields.includes("icon_tap_action"),
+        `Home Assistant's picker below, its default saved (${JSON.stringify(last(tapCard))})`);
+      check("E-9 texts", tap.labelFor("icon_tap_action") === "Home Assistant icon tap action" && tap.helperFor(MENU) === "Runs the Home Assistant action chosen below.", tap.helperFor(MENU));
+      await pick(tapCard, tap, { icon_tap_action: { action: "more-info" } });
+      await pick(tapCard, tap, { name: "Sub" });
+      check("E-9 action", sameJson(last(tapCard).icon_tap_action, { action: "more-info" }) && tap.config[MENU] === "action", `the action picked is kept (${JSON.stringify(last(tapCard))})`);
+      await pick(tapCard, tap, { [MENU]: "connection" });
+      check("E-9 back", !("icon_tap_action" in last(tapCard)) && !tap.fields.includes("icon_tap_action"), JSON.stringify(last(tapCard)));
+      const own = { action: "perform-action", perform_action: "switch.toggle", target: { entity_id: "switch.x" } };
+      const [ownCard, ownTile] = await tapEditor({ entity: LEFT, icon_tap_action: own });
+      check("E-9 own", sameJson(last(ownCard).icon_tap_action, own) && ownTile.config[MENU] === "action" && sameJson(ownTile.config.icon_tap_action, own), "a card's own action shows, unchanged");
+      const [, namedTile] = await tapEditor({ entity: LEFT, icon_tap_action: { action: "toggle-connection" } });
+      check("E-9 named", namedTile.config[MENU] === "connection" && !("icon_tap_action" in namedTile.config), JSON.stringify(namedTile.config));
+      const [bothCard, both] = await tapEditor({ entity: BOTH });
+      check("E-9 group alone", !both.fields.includes(MENU) && both.field("icon_tap_action")?.selector.ui_action.default_action === "none" && !(MENU in both.config), "Home Assistant's own field");
+      await pick(bothCard, both, { entity: LEFT });
+      check("E-9 group alone", both.fields.includes(MENU), "changed to one subwoofer, the menu shows");
+    }
+
     // The panel's editor
     const panel = addEditor("svs-subwoofer-panel-card-editor", panelConfig({ finish: "none", vibration: true, bluetooth: "show", standby_badge: false, driver_ring: true }));
     await until(() => tileEditorsOf(panel).length === 2);
@@ -135,6 +177,22 @@
     // PE-5: the main entity's helper, and only there
     check("PE-5 helper", main.helperFor("entity") === "With Member subwoofers, choose their group subwoofer." && main.helperFor("features_position") === "Where the features go",
       `${main.helperFor("entity")}; ${main.helperFor("features_position")}`);
+
+    // E-9 in the panel: the main group covers its member subwoofers, a member itself
+    if (!window.PROTOTYPE) {
+      check("E-9 panel", main.config[MENU] === "connection" && main.helperFor(MENU) === together && member.helperFor(MENU) === single, `${main.helperFor(MENU)}; ${member.helperFor(MENU)}`);
+      member.change({ ...member.config, [MENU]: "action" });
+      check("E-9 panel", sameJson(last(panel).members[0].icon_tap_action, { action: "none" }) && !(MENU in last(panel).members[0]) && member.fields.includes("icon_tap_action"), JSON.stringify(last(panel).members[0]));
+      member.change({ ...member.config, [MENU]: "connection" });
+      check("E-9 panel", !("icon_tap_action" in last(panel).members[0]) && !(MENU in last(panel)), JSON.stringify(last(panel).members[0]));
+      const bare = addEditor("svs-subwoofer-panel-card-editor", panelConfig({ members: [{ entity: LEFT }] }));
+      await until(() => tileEditorsOf(bare).length === 2);
+      const bareMain = tileEditorsOf(bare).find((t) => t.config.entity === BOTH);
+      const withMember = bareMain.fields.includes(MENU);
+      iconButton(bare, "Remove this subwoofer").click();
+      await wait(30);
+      check("E-9 panel", withMember && !bareMain.fields.includes(MENU), "a group with no members left keeps Home Assistant's field");
+    }
 
     // PE-6: how the member subwoofers show
     const rowsForm = formWith(panel, "members_toggle");

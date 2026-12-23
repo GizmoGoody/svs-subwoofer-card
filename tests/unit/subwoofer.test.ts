@@ -1,6 +1,7 @@
-// The card's pure parts (tests/SPEC.md, U-1 to U-6)
+// The card's pure parts (tests/SPEC.md, U-1 to U-7)
 import { describe, expect, it } from "vitest";
 import { explicit, innerTileConfig, memberConfig, newMember } from "../../src/card/options";
+import { fromIconTap, ICON_TAP_MENU, iconTapMenu, toIconTap, withIconTap } from "../../src/editor/icon-tap";
 import { DARK_TEXT, LIGHT_TEXT, textOnRgb } from "../../src/subwoofer/colors";
 import { connectionOf, connectionTargets } from "../../src/subwoofer/connection";
 import { shortNames, standbyLabel } from "../../src/subwoofer/device";
@@ -103,6 +104,38 @@ describe("U-5 connection targets", () => {
   it("names the badge's status", () => {
     expect([[true], [false], [true, true], [true, false], [false, false]].map((c) => connectionOf(c).label))
       .toEqual(["Connected", "Not connected", "All connected", "1 of 2 connected", "None connected"]);
+  });
+});
+
+describe("U-7 Icon tap behavior", () => {
+  const own = { action: "perform-action", perform_action: "switch.toggle" };
+  const named = { action: "toggle-connection" };
+  const connection = { action: "fire-dom-event", svs_subwoofer: "connection" };
+  it("is Connect or disconnect when not set or named, else Home Assistant action", () => {
+    expect([undefined, named, { action: "none" }, own, connection].map((icon_tap_action) => iconTapMenu({ icon_tap_action })))
+      .toEqual(["connection", "connection", "action", "action", "action"]);
+    expect(innerTileConfig({ entity: "number.a", icon_tap_action: named }).icon_tap_action).toEqual(connection);
+  });
+  it("gives the tile editor only actions the tile card knows", () => {
+    expect(toIconTap({ entity: "number.a", icon_tap_action: named }, "subwoofer")).toEqual({ tile: { entity: "number.a" }, menu: "connection" });
+    expect(toIconTap({ icon_tap_action: own }, "members")).toEqual({ tile: { icon_tap_action: own }, menu: "action" });
+    expect(toIconTap({ icon_tap_action: own })).toEqual({ tile: { icon_tap_action: own }, menu: undefined });
+  });
+  it("saves nothing for the default, and Home Assistant's default when no action is picked", () => {
+    expect(fromIconTap({ entity: "number.a", icon_tap_action: own, [ICON_TAP_MENU]: "connection" }, {})).toEqual({ entity: "number.a" });
+    expect(fromIconTap({ [ICON_TAP_MENU]: "action" }, {})).toEqual({ icon_tap_action: { action: "none" } });
+    expect(fromIconTap({ icon_tap_action: own, [ICON_TAP_MENU]: "action" }, {})).toEqual({ icon_tap_action: own });
+  });
+  it("leaves the action alone without the menu", () => {
+    expect(fromIconTap({ name: "a" }, {})).toEqual({ name: "a" });
+    expect(fromIconTap({ name: "a" }, { icon_tap_action: named })).toEqual({ name: "a", icon_tap_action: named });
+    expect(fromIconTap({ name: "a" }, { icon_tap_action: own })).toEqual({ name: "a" });
+  });
+  it("shows Home Assistant's picker only for Home Assistant action", () => {
+    const schema = [{ name: "interactions", schema: [{ name: "tap_action" }, { name: "icon_tap_action" }] }];
+    const names = (menu: string) => withIconTap(schema, "subwoofer", menu)[0].schema.map((s: { name: string }) => s.name);
+    expect(names("connection")).toEqual(["tap_action", ICON_TAP_MENU]);
+    expect(names("action")).toEqual(["tap_action", ICON_TAP_MENU, "icon_tap_action"]);
   });
 });
 

@@ -16,6 +16,7 @@ The gate: both suites pass on `reference/prototype.js` (the card before the rewr
 | L-1 | change: a feature with nothing to show takes no place (approved) |
 | FE-4 | bug: a volume feature outside the panel offers Copy from main when a panel's volume with the same settings was opened before |
 | K-13 | bug: the driver ring is gray until the next state change when the card gets hass before it is on the page |
+| K-14, E-9 | change: Icon tap behavior offers Connect or disconnect, which has a name (approved) |
 
 Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory (theme-agnostic, alphabetical subwoofer lists, no legacy aliases), and the owner's feedback in past sessions.
 
@@ -36,6 +37,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | K-11 | The tile card's size and grid options |
 | K-12 | Nothing around the tile card clips it, so its callouts can pass the card's edge |
 | K-13 | The ring has its color from the first render, even when the card gets hass before it is on the page |
+| K-14 | `icon_tap_action: { action: toggle-connection }` is the card's own tap on the driver (K-7), as when it is not set |
 
 ## Finishes and features style, browser: card.html
 
@@ -93,6 +95,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | E-5 | A finish adds Finish extent, Features style and Randomize, with their defaults |
 | E-6 | The labels and helpers, word for word |
 | E-7 | The State content picker sees the preset and standby mode |
+| E-9 | Icon tap behavior is a menu: Connect or disconnect (the default, not saved) or Home Assistant action, with help for the choice, and Home Assistant's own picker below the second only. With no action picked, Home Assistant's default (none) is saved. A card's own action is kept. On single subwoofers, member subwoofers and a panel's group with members; a group with no subwoofers to connect keeps Home Assistant's field |
 | PE-1 | Panel editor: the card's options, then SVS Subwoofer, then Member subwoofers with numbered tabs |
 | PE-2 | Adding a subwoofer: those not in the panel yet, alphabetical by name |
 | PE-3 | Duplicate, move and remove a member subwoofer |
@@ -123,6 +126,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | U-3 | Short names: the words the member subwoofers share are left out |
 | U-4 | Saved config: only what the user set, in a stable order; emptied fields stay out |
 | U-5 | Connection targets: reconnect those not connected, else disconnect all |
+| U-7 | Icon tap behavior: the menu's choice, and what each saves |
 | U-6 | Text on a color: dark or white, whichever contrasts more (WCAG) |
 
 ## Real Home Assistant frontend, real HA
@@ -137,6 +141,7 @@ Run on the real frontend with the SVS integration at v1.10.1, on both bundles. T
 - card editor: a removed state content stays removed (E-3)
 - card editor: an added feature appears in the list
 - panel editor: the card above numbered tabs, duplicate, and edits that stay (PE-1, PE-3, PE-5)
+- icon tap behavior: Connect or disconnect by default, Home Assistant's own picker for an action (E-9)
 - unknown options are errors (K-9)
 - volume editor: an emptied field stays empty (E-3)
 - volume: a cancelled drag ends where it was, not at the left end (V-4)

@@ -108,6 +108,10 @@
     driverOf(tapOff).click();
     check("K-7 tap", offHass.calls[0]?.data.entity_id?.[0] === "button.subwoofer_left_reconnect", `Reconnect (${JSON.stringify(offHass.calls)})`);
     const ownHass = makeHass();
+    const namedCard = addCard("named tap", { entity: LEFT, icon_tap_action: { action: "toggle-connection" } });
+    await until(() => tileOf(namedCard));
+    const named = tileOf(namedCard).config.icon_tap_action;
+    check("K-14 named tap", JSON.stringify(named) === JSON.stringify({ action: "fire-dom-event", svs_subwoofer: "connection" }), JSON.stringify(named));
     const ownTap = addCard("own tap", { entity: LEFT, icon_tap_action: { action: "perform-action", perform_action: "switch.toggle", target: { entity_id: "switch.x" } } }, { hass: ownHass });
     await until(() => driverOf(ownTap));
     driverOf(ownTap).click();
