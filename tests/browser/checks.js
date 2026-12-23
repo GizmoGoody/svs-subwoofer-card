@@ -13,7 +13,8 @@
  */
 const KNOWN_ON_PROTOTYPE = {
   "L-1": "change: a feature with nothing to show takes no place",
-  "C-1": "change: the panel card is named SVS Subwoofer panel, without (prototype)",
+  "C-1": "change: one card in the picker, SVS subwoofer",
+  "M-8": "change: without a group, a new card is one subwoofer on its own",
   "FE-4": "bug: a volume feature outside the panel offers Copy from main when a panel's volume with the same settings was opened before",
   "K-13": "bug: the driver ring is gray until the next state change when the card gets hass before it is on the page",
   "K-14": "change: the card's own Icon tap behavior has a name",
@@ -46,6 +47,8 @@ window.check = (title, ok, message) => {
   if (window.PROTOTYPE && KNOWN_ON_PROTOTYPE[id]) known.push(`${title}: ${message} [${KNOWN_ON_PROTOTYPE[id]}]`);
   else problems.push(`${title}: ${message}`);
 };
+// The card's name as written now: the card before the rewrite wrote SVS Subwoofer
+window.named = (text) => (window.PROTOTYPE ? text?.replace(/SVS Subwoofer/g, "SVS subwoofer") : text);
 window.wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // After an action: the card's elements draw a moment later (Lit renders in a
 // microtask, as Home Assistant's own elements do)

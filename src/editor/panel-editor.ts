@@ -245,7 +245,7 @@ export class SvsSubwooferPanelCardEditor extends LitElement {
     const members = this._members;
     return html`${this._cardEditor ?? nothing}
       <ha-expansion-panel outlined expanded>
-        <div slot="header" role="heading" aria-level="3">SVS Subwoofer</div>
+        <div slot="header" role="heading" aria-level="3">SVS subwoofer</div>
         ${this._styleEditor ?? nothing}
       </ha-expansion-panel>
       <ha-expansion-panel outlined expanded>

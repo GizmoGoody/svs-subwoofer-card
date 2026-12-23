@@ -128,6 +128,17 @@
     check("M-8 stub", stub.entity === BOTH && JSON.stringify(stub.members.map((m) => m.entity)) === JSON.stringify([LEFT, RIGHT])
       && JSON.stringify(stub.members[0]) === JSON.stringify({ entity: LEFT, state_content: ["state", "preset", "standby_mode"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline" }),
       JSON.stringify(stub.members));
+    const without = makeHass();
+    const groupDevice = without.entities[BOTH].device_id;
+    for (const e of Object.values(without.entities)) if (e.device_id === groupDevice) delete without.entities[e.entity_id];
+    const single = customElements.get("svs-subwoofer-panel-card").getStubConfig(without);
+    check("M-8 stub", single.entity === LEFT && !single.members, `without a group, one subwoofer on its own (${JSON.stringify(single)})`);
+    const solo = document.createElement("svs-subwoofer-panel-card");
+    solo.setConfig({ type: "custom:svs-subwoofer-panel-card", ...single });
+    solo.hass = without;
+    document.getElementById("cards").append(solo);
+    await until(() => tilesOf(solo).length && driverOf(headerCard(solo)));
+    check("M-8 stub", tilesOf(solo).length === 1, `drawn as one card (${tilesOf(solo).length})`);
 
     // M-9: the panel's Bluetooth badge, driver ring, standby badge and shake settings apply to its member subwoofers
     const plain = addPanel("plain rows", { bluetooth: "off", standby_badge: true });

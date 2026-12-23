@@ -31,7 +31,7 @@ function optionsSchema(finish: string): Config[] {
   return [
     ...(finish === "none" ? [] : [{
       name: "finish_extent", label: "Finish extent",
-      helper: "Normally set to Card. Set to Container when the SVS Subwoofer card is contained in another card (e.g. Expander card) to extend the selected Finish to that card.",
+      helper: "Normally set to Card. Set to Container when the SVS subwoofer card is contained in another card (e.g. Expander card) to extend the selected Finish to that card.",
       selector: select(FINISH_EXTENTS),
     }, {
       name: "features_style", label: "Features style",
@@ -168,7 +168,7 @@ export class SvsSubwooferCardEditor extends LitElement {
     if (this.svsPart === "tile") return html`${tile}`;
     if (this.svsPart === "style") return this._content();
     return html`${tile}<ha-expansion-panel outlined expanded>
-      <div slot="header" role="heading" aria-level="3">SVS Subwoofer</div>${this._content()}</ha-expansion-panel>`;
+      <div slot="header" role="heading" aria-level="3">SVS subwoofer</div>${this._content()}</ha-expansion-panel>`;
   }
 
   private _content(): TemplateResult | typeof nothing {

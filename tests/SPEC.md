@@ -1,4 +1,4 @@
-# SVS Subwoofer card: what it does
+# SVS subwoofer card: what it does
 
 Every behavior has an ID. Each names the check that covers it:
 
@@ -14,8 +14,9 @@ The gate: both suites pass on `reference/prototype.js` (the card before the rewr
 | ID | Why |
 | --- | --- |
 | L-1 | change: a feature with nothing to show takes no place (approved) |
-| C-1 | change: the panel card is named SVS Subwoofer panel, without "(prototype)" (approved) |
+| C-1 | change: one card in the picker, SVS subwoofer (approved) |
 | FE-4 | bug: a volume feature outside the panel offers Copy from main when a panel's volume with the same settings was opened before |
+| M-8 | change: without a group, a new card is one subwoofer on its own (approved) |
 | K-13 | bug: the driver ring is gray until the next state change when the card gets hass before it is on the page |
 | K-14, E-9 | change: Icon tap behavior offers Connect or disconnect, which has a name (approved) |
 
@@ -62,7 +63,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | M-5 | A group whose member subwoofers disagree shows their range, their presets and M (title Standby mode: Mixed (Auto, On)); its slider spans them and a drag moves them together, keeping their difference |
 | M-6 | The cards in the panel do not highlight on hover (they are parts of one surface); a card alone does |
 | M-7 | Wrong member settings are refused with a message |
-| M-8 | A new panel: the group, with every subwoofer below it, alphabetical by name |
+| M-8 | A new card: the group, with every subwoofer below it, alphabetical by name; without a group, one subwoofer on its own |
 | M-9 | The panel's Bluetooth badge, driver ring, standby badge and shake settings apply to its member subwoofers |
 
 ## Features, browser: features.html
@@ -90,14 +91,14 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 
 | ID | Behavior |
 | --- | --- |
-| E-1 | The tile card's own editor first, then the SVS Subwoofer section |
+| E-1 | The tile card's own editor first, then the SVS subwoofer section |
 | E-2 | The tile card's editor without the icon options; the entity picker offers only SVS Subwoofer volumes |
 | E-3 | The editor writes the card's options out |
 | E-5 | A finish adds Finish extent, Features style and Randomize, with their defaults |
 | E-6 | The labels and helpers, word for word |
 | E-7 | The State content picker sees the preset and standby mode |
 | E-9 | Icon tap behavior is a menu: Connect or disconnect (the default, not saved) or Home Assistant action, with help for the choice, and Home Assistant's own picker below the second only. With no action picked, Home Assistant's default (none) is saved. A card's own action is kept. On single subwoofers, member subwoofers and a panel's group with members; a group with no subwoofers to connect keeps Home Assistant's field |
-| PE-1 | Panel editor: the card's options, then SVS Subwoofer, then Member subwoofers with numbered tabs |
+| PE-1 | Panel editor: the card's options, then SVS subwoofer, then Member subwoofers with numbered tabs |
 | PE-2 | Adding a subwoofer: those not in the panel yet, alphabetical by name |
 | PE-3 | Duplicate, move and remove a member subwoofer |
 | PE-4 | A member subwoofer's tab: the tile card's editor, with only single subwoofers, saved without type |
@@ -112,8 +113,8 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 
 | ID | Behavior |
 | --- | --- |
-| B-1 | The console badge is GizmoGoody's card-badge: 🔊 SVS Subwoofer Card, its version and the repository |
-| C-1 | The card picker lists SVS Subwoofer and SVS Subwoofer panel, with previews and the README link |
+| B-1 | The console badge is GizmoGoody's card-badge: 🔊 SVS subwoofer card, its version and the repository |
+| C-1 | The card picker lists one card, SVS subwoofer (`svs-subwoofer-panel-card`), with a preview and the README link; `svs-subwoofer-card` still works |
 | W-1 | No contractions anywhere the card writes text |
 | W-2 | The standby mode is written On and Auto, never ON or Auto ON |
 | W-3 | The panel's subwoofers are called Member subwoofers |

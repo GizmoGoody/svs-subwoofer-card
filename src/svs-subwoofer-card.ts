@@ -9,9 +9,10 @@
 // for a subwoofer group controls the group, and a card for one subwoofer
 // controls that subwoofer.
 //
-// custom:svs-subwoofer-card is Home Assistant's tile card, wrapped (see
-// card/card.ts); custom:svs-subwoofer-panel-card is that card
-// for a group, with its member subwoofers below it on one surface.
+// custom:svs-subwoofer-panel-card is the SVS subwoofer card, as the card
+// picker offers it: one subwoofer, or a group with its member subwoofers
+// below it on one surface. Each card in it is custom:svs-subwoofer-card,
+// Home Assistant's tile card, wrapped (see card/card.ts).
 import { printBadge } from "@gizmogoody/card-badge";
 import { CARD_TYPE, EDITOR_TYPE, PANEL_EDITOR_TYPE, PANEL_TYPE, VERSION } from "./const";
 import { define, type HomeAssistant } from "./ha";
@@ -42,23 +43,19 @@ if (!customElements.get(CARD_TYPE)) {
   })));
 
   window.customCards = window.customCards || [];
+  // One card to add, for one subwoofer or a group with its member subwoofers.
+  // CARD_TYPE is each card inside it, and still works on dashboards that use it.
   window.customCards.push({
-    type: CARD_TYPE,
-    name: "SVS Subwoofer",
-    description: "A tile card for an SVS subwoofer or subwoofer group, with an optional SVS cabinet finish.",
+    type: PANEL_TYPE,
+    name: "SVS subwoofer",
+    description: "A tile card for an SVS subwoofer, or a group with its member subwoofers below it, with an optional SVS cabinet finish.",
     preview: true,
     documentationURL: "https://github.com/GizmoGoody/svs-subwoofer-card",
-  }, {
-    type: PANEL_TYPE,
-    name: "SVS Subwoofer panel",
-    description: "The SVS Subwoofer card with its member subwoofers below it, on one surface.",
-    preview: true,
-    documentationURL: "https://github.com/GizmoGoody/svs-subwoofer-card#svs-subwoofer-panel-card",
   });
 
   printBadge({
     icon: "🔊",
-    name: "SVS Subwoofer Card",
+    name: "SVS subwoofer card",
     version: VERSION,
     description: "Controls an SVS subwoofer's volume, presets, and standby mode.",
     repo: "svs-subwoofer-card",

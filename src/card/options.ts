@@ -109,9 +109,11 @@ export const newMember = (entity: string): Config => ({
   features_position: "inline",
 });
 
-/** A new panel: the group, with every subwoofer below it, alphabetical by name. */
-export const panelStub = (hass: HomeAssistant): Config =>
-  ({ ...cardStub(hass), members: subwoofers(hass).map(([id]) => newMember(id)) });
+/** A new card: the group, with every subwoofer below it, alphabetical by name; without a group, the first subwoofer alone. */
+export const panelStub = (hass: HomeAssistant): Config => {
+  const card = cardStub(hass);
+  return isGroup(hass, card.entity) ? { ...card, members: subwoofers(hass).map(([id]) => newMember(id)) } : card;
+};
 
 /** The panel's member subwoofers' settings: each with an entity. */
 export const membersOf = (config?: Config): Config[] =>

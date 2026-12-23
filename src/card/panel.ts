@@ -29,7 +29,7 @@ export class SvsSubwooferPanelCard extends LitElement {
     return document.createElement(PANEL_EDITOR_TYPE);
   }
 
-  /** A new panel: the group, with every subwoofer below it, alphabetical by name. */
+  /** A new card: the group, with every subwoofer below it, or the only subwoofer. */
   static getStubConfig(hass: HomeAssistant): Config {
     return panelStub(hass);
   }
