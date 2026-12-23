@@ -28,7 +28,7 @@
   runChecks(async () => {
     // N-1: the features' names, and the entities they are offered for
     const svs = customCardFeatures.filter((f) => f.type.startsWith("svs-"));
-    check("N-1 names", JSON.stringify(svs.map((f) => f.name)) === JSON.stringify(["SVS Subwoofer presets", "SVS Subwoofer volume", "SVS Subwoofer standby mode"]),
+    check("N-1 names", JSON.stringify(svs.map((f) => named(f.name))) === JSON.stringify(["SVS subwoofer presets", "SVS subwoofer volume", "SVS subwoofer standby mode"]),
       svs.map((f) => f.name).join(", "));
     const hass = makeHass();
     check("N-1 offered", svs.every((f) => f.isSupported(hass, { entity_id: BOTH }) && f.isSupported(hass, { entity_id: "select.subwoofer_left_preset" }))
