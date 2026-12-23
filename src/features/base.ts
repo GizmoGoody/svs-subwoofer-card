@@ -19,7 +19,7 @@ export class SvsFeature extends LitElement {
 
   constructor() {
     super();
-    // Keep taps on a control from reaching the cards around it (such as an expander card)
+    // Keep taps on a control from reaching the cards around it
     for (const type of ["click", "touchstart", "touchend", "mousedown", "mouseup"]) {
       this.addEventListener(type, (ev) => ev.stopPropagation());
     }

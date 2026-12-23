@@ -19,7 +19,15 @@ const KNOWN_ON_PROTOTYPE = {
   "K-13": "bug: the driver ring is gray until the next state change when the card gets hass before it is on the page",
   "K-14": "change: the card's own Icon tap behavior has a name",
   "E-9": "change: Icon tap behavior offers Connect or disconnect",
+  "E-5": "change: a finish has no extent of its own",
+  "E-6": "change: the Bluetooth badge's help names the member subwoofers",
 };
+
+// The card before the rewrite had two cards: one for a single subwoofer, and
+// one for a group with its members, made of the first. Now one card does both.
+window.GROUP_CARD = window.PROTOTYPE ? "svs-subwoofer-panel-card" : "svs-subwoofer-card";
+// The part of the card that shows one subwoofer
+window.PART = window.PROTOTYPE ? "svs-subwoofer-card" : "svs-subwoofer-tile";
 
 const problems = [];
 const known = [];
@@ -100,9 +108,9 @@ window.addCard = (title, config, { hass, ...size } = {}) => {
   return place(title, card, size);
 };
 
-/** The deployed panel card: the group above its two subwoofers. */
+/** The card as deployed: the group above its two subwoofers. */
 window.panelConfig = (config = {}) => ({
-  type: "custom:svs-subwoofer-panel-card", entity: BOTH, name: "Both", state_content: ["state", "preset"],
+  type: `custom:${GROUP_CARD}`, entity: BOTH, name: "Both", state_content: ["state", "preset"],
   features: [{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }],
   members: [
     { entity: LEFT, state_content: ["state", "preset", "standby_mode"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline" },
@@ -111,9 +119,9 @@ window.panelConfig = (config = {}) => ({
   ...config,
 });
 
-/** Add an SVS Subwoofer panel card to the page. */
+/** Add a card with member subwoofers to the page. */
 window.addPanel = (title, config, { hass, ...size } = {}) => {
-  const card = document.createElement("svs-subwoofer-panel-card");
+  const card = document.createElement(GROUP_CARD);
   card.setConfig(panelConfig(config));
   card.hass = hass ?? makeHass();
   return place(title, card, size);

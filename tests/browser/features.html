@@ -76,7 +76,7 @@
     check("P-2 load", JSON.stringify(pressHass.calls) === JSON.stringify([{ domain: "select", service: "select_option", data: { entity_id: "select.subwoofer_both_preset", option: "MEDIUM" } }]),
       JSON.stringify(pressHass.calls));
 
-    // P-6: a tap on a feature does not reach the cards around it (such as an expander card's header)
+    // P-6: a tap on a feature does not reach the cards around it
     let reached = 0;
     presets.parentElement.addEventListener("click", () => reached++);
     buttonsOf(presets)[0].click();

@@ -58,8 +58,8 @@ export function shortNames(names: string[]): string[] {
 
 /**
  * The connection sensors a card's badge shows and a tap on its driver acts
- * on: the subwoofer's own, or for a group in the panel card, its member
- * subwoofers'. A group outside the panel card has none.
+ * on: the subwoofer's own, or for a group, its member subwoofers'. A
+ * group without member subwoofers has none.
  */
 export function connectionSensors(hass: HomeAssistant | undefined, entityId: string | undefined, members: string[] = []): string[] {
   const own = sibling(hass, entityId, "connected");
@@ -107,7 +107,7 @@ export function withSubwooferAttributes(hass: HomeAssistant, entityId?: string):
 }
 
 /**
- * For a group in the panel card: its member subwoofers' different states
+ * For a group with member subwoofers: its member subwoofers' different states
  * for a role (preset, standby or volume), in member order, or undefined
  * when they all agree (or fewer than two have one).
  */

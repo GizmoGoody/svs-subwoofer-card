@@ -1,9 +1,8 @@
 // What the card measures and styles in the tile card it wraps: the areas
-// the feature controls take (for Flat and Console), the Console look of
-// the controls, and the finish across an expander card around it.
+// the feature controls take (for Flat and Console), and the Console look
+// of the controls.
 import { adopt, findAllDeep, findDeep, sheetOf } from "../ha";
 import { FEATURE_TAGS } from "../features";
-import { drawFinish } from "../subwoofer/finishes";
 import { HA_CONTROL_SHEET } from "./styles";
 
 export interface Area {
@@ -65,54 +64,4 @@ export function styleControls(tileRoot: ShadowRoot | null | undefined, keys: boo
     }
     el.toggleAttribute("svs-slide", keys);
   }
-}
-
-/** The expander card (custom:expander-card) an element sits in, and whether the element is its header (title card). */
-export function expanderOf(el: Element): { expander: HTMLElement; header: boolean } | undefined {
-  let header = false;
-  for (let node: Node | null = el; node; node = node.parentNode ?? (node as ShadowRoot).host ?? null) {
-    if ((node as Element).classList?.contains("title-card-container")) header = true;
-    if ((node as Element).localName === "expander-card") return { expander: node as HTMLElement, header };
-  }
-  return undefined;
-}
-
-const EXPANDER_STYLE = "svs-subwoofer-finish";
-
-/**
- * With Finish extent Container, the finish covers the whole expander card,
- * so the header and the cards inside it read as one card: the header card
- * draws it on the expander's own card. This styles the expander card from
- * outside; if a change to that card breaks it, the expander keeps its usual
- * background. Returns the expander's card, to be watched for its size.
- */
-export function paintExpander(expander: HTMLElement, finish: string | undefined, pattern: number): HTMLElement | undefined {
-  const root = expander.shadowRoot;
-  if (!root) return undefined;
-  let style = root.getElementById(EXPANDER_STYLE);
-  if (!finish) {
-    style?.remove();
-    return undefined;
-  }
-  const surface = root.querySelector<HTMLElement>("ha-card");
-  if (!surface) return undefined;
-  const w = surface.clientWidth, h = surface.clientHeight;
-  if (!w || !h) return surface;
-  const key = `${finish}|${pattern}|${w}x${h}`;
-  if (style?.dataset.drawn === key) return surface;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return surface;
-  drawFinish(ctx, finish, pattern, w, h);
-  if (!style) {
-    style = document.createElement("style");
-    style.id = EXPANDER_STYLE;
-    root.append(style);
-  }
-  style.dataset.drawn = key;
-  style.textContent = `ha-card { background: url("${canvas.toDataURL()}") center / 100% 100% no-repeat !important; ` +
-    "box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .4) !important; }";
-  return surface;
 }

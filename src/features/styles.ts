@@ -126,7 +126,7 @@ export const volumeStyles = [featureStyles, css`
       var(--loupe);
     box-shadow: inset 0 0 3px rgba(0,0,0,.5);
   }
-  /* Subwoofers at different volumes (a group in the panel card): the loupe
+  /* Subwoofers at different volumes (a group with member subwoofers): the loupe
      stretches from the quietest to the loudest */
   :host([svs-console]) .loupe.span {
     left: calc(2px + var(--lo) * (100% - var(--size) - 4px));

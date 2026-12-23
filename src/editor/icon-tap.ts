@@ -9,7 +9,7 @@ const ACTION = "icon_tap_action";
 // The menu's name in the tile editor's form (never saved)
 export const ICON_TAP_MENU = "svs_icon_tap";
 
-/** The subwoofers a tap on the driver connects or disconnects: the card's own, or in the panel card, a group's member subwoofers. */
+/** The subwoofers a tap on the driver connects or disconnects: the card's own, or a group's member subwoofers. */
 export type Connects = "subwoofer" | "members";
 
 const CHOICES: [string, string][] = [["connection", "Connect or disconnect"], ["action", "Home Assistant action"]];

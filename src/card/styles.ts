@@ -1,9 +1,9 @@
-// The card's and the panel's styles, and the sheets they add to Home
+// The card's and its tiles' styles, and the sheets they add to Home
 // Assistant's elements. Every corner, color and size comes from the theme.
 import { css, unsafeCSS } from "lit";
 import { BACKING } from "../subwoofer/finishes";
 
-export const cardStyles = css`
+export const tileStyles = css`
   :host { display: block; height: 100%; }
   .frame {
     position: relative; height: 100%; box-sizing: border-box; isolation: isolate;
@@ -42,7 +42,7 @@ export const cardStyles = css`
   /* Flat and Console: no finish shows through a control */
   .tile.dark.solid { --svs-feature-backing: ${unsafeCSS(BACKING.dark)}; }
   .tile.light.solid { --svs-feature-backing: ${unsafeCSS(BACKING.light)}; }
-  /* With the finish on the expander card or the panel, this card is see-through */
+  /* With member subwoofers the card draws the finish, and each tile is see-through */
   .through canvas, .through::after { display: none; }
   /* Features style: a flat patch of the finish's base color, or a channel
      pressed into the panel, behind each feature control */
@@ -86,9 +86,9 @@ export const cardStyles = css`
   .light-finish .standby-badge { color: rgba(0, 0, 0, .85); }
 `;
 
-export const panelStyles = css`
-  :host { display: block; }
-  .panel {
+export const cardStyles = css`
+  :host { display: block; height: 100%; }
+  .card {
     position: relative; isolation: isolate; box-sizing: border-box;
     border-radius: var(--ha-card-border-radius, var(--ha-border-radius-lg));
     background: var(--ha-card-background, var(--card-background-color, #fff));
@@ -99,7 +99,7 @@ export const panelStyles = css`
   }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
   /* Only the finish is clipped to the outline, so the members' callouts can
-     extend past the panel's edge */
+     extend past the card's edge */
   .clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: -1; }
   .finished { -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; }
   .finished canvas { display: block; }
@@ -110,11 +110,11 @@ export const panelStyles = css`
   .dark { --primary-text-color: rgba(255, 255, 255, .95); --divider-color: rgba(255, 255, 255, .14); }
   .light { --primary-text-color: rgba(0, 0, 0, .85); --divider-color: rgba(0, 0, 0, .12); }
   .members { display: grid; }
-  .panel:not(.open) .members { display: none; }
+  .card:not(.open) .members { display: none; }
 `;
 
 /**
- * In the panel card, the cards are parts of one surface: no hover highlight
+ * With member subwoofers, the tiles are parts of one surface: no hover highlight
  * of their own (a tap still shows). The tile card's container sets its own
  * hover opacity on itself, so it is overridden from the tile card's shadow
  * root, where the container sits.

@@ -39,7 +39,6 @@ Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One car
 
 - **Finish**: None (your theme's own card), Premium Black Ash, Black Oak Real Wood Veneer, Piano Gloss Black, Piano Gloss White, Fabric (a dark speaker cloth), or Grille (a perforated metal speaker grille).
 - **Randomize** draws a new grain (the wood finishes) or new reflections (the gloss finishes, Fabric, and Grille).
-- **Finish extent**: **Card**, or **Container**, which works only on cards of type `custom:svs-subwoofer-card`. In a `custom:expander-card`, choose **Container** on the header card and on each card inside: the header draws the finish across the whole expander card, and the cards inside let it show through, so they read as one card.
 - **Features style** (with a finish), the same option with the same values as on The Lampster card:
   - **Match style**: the controls sit on the finish, and it shows through them.
   - **Flat**: each control sits on a patch of the finish's base color, without grain or reflections.
@@ -53,12 +52,11 @@ Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One car
 In place of the tile card's icon, the card shows a subwoofer driver. Its size follows the volume.
 
 ```yaml
-type: custom:svs-subwoofer-panel-card
+type: custom:svs-subwoofer-card
 entity: number.subwoofer_left_volume
 finish: black_ash         # none, black_ash, black_oak, gloss_black, gloss_white, fabric, grille
 features_style: console   # match, flat or console
 pattern: 4242             # the grain or reflection pattern (Randomize sets it)
-finish_extent: card       # card or container
 bluetooth: show           # show, disconnected or off
 driver_ring: true
 standby_badge: true
@@ -88,7 +86,7 @@ The editor shows the main subwoofer's tile card options first, then the **SVS su
 When the card is for a group and its subwoofers disagree, the group itself reports Unknown, so the card shows its member subwoofers instead: the state content shows the range of their volumes (for example -20 to -12 dB) and their presets and standby modes (LOW / HIGH), and the standby badge shows M. The volume slider spans their volumes, and dragging it moves every subwoofer by the same amount, so the differences between them stay as they were.
 
 ```yaml
-type: custom:svs-subwoofer-panel-card
+type: custom:svs-subwoofer-card
 entity: number.subwoofer_both_volume
 finish: fabric
 members:
@@ -103,10 +101,6 @@ members:
 members_toggle: true      # a tap on the card shows or hides the member subwoofers
 members_open: false       # the member subwoofers are hidden when the dashboard loads
 ```
-
-### Cards from version 1.1 and earlier
-
-Earlier versions had two cards in the list. Cards of type `custom:svs-subwoofer-card` keep working on your dashboards; you do not need to change them.
 
 ## Troubleshooting
 

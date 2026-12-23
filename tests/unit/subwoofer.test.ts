@@ -1,6 +1,6 @@
 // The card's pure parts (tests/SPEC.md, U-1 to U-7)
 import { describe, expect, it } from "vitest";
-import { explicit, innerTileConfig, memberConfig, newMember } from "../../src/card/options";
+import { checkCard, explicit, innerTileConfig, memberConfig, newMember } from "../../src/card/options";
 import { fromIconTap, ICON_TAP_MENU, iconTapMenu, toIconTap, withIconTap } from "../../src/editor/icon-tap";
 import { DARK_TEXT, LIGHT_TEXT, textOnRgb } from "../../src/subwoofer/colors";
 import { connectionOf, connectionTargets } from "../../src/subwoofer/connection";
@@ -66,10 +66,10 @@ describe("U-4 saved config", () => {
     expect(Object.keys(explicit({ entity: "number.a", driver_ring: false, finish: "none" }))).toEqual(
       ["entity", "driver_ring", "finish", "vibration", "bluetooth", "standby_badge"]);
   });
-  it("keeps the pattern, finish extent and features style only with a finish", () => {
-    expect(explicit({ entity: "number.a", finish: "black_ash" })).toMatchObject({ pattern: 4242, finish_extent: "card", features_style: "match" });
-    const none = explicit({ entity: "number.a", finish: "none", pattern: 7, finish_extent: "container", features_style: "flat" });
-    expect(["pattern", "finish_extent", "features_style"].filter((k) => k in none)).toEqual([]);
+  it("keeps the pattern and features style only with a finish", () => {
+    expect(explicit({ entity: "number.a", finish: "black_ash" })).toMatchObject({ pattern: 4242, features_style: "match" });
+    const none = explicit({ entity: "number.a", finish: "none", pattern: 7, features_style: "flat" });
+    expect(["pattern", "features_style"].filter((k) => k in none)).toEqual([]);
   });
   it("saves the volume's settings that differ from the defaults; an emptied field stays out", () => {
     const type = "custom:svs-subwoofer-volume";
@@ -81,16 +81,27 @@ describe("U-4 saved config", () => {
     expect(volumeConfig({ type }, { colored: true }).config.volume_thresholds).toEqual(
       [{ below: -30, color: "green" }, { below: -15, color: "yellow" }, { color: "red" }]);
   });
-  it("keeps the panel's own options out of the card inside, and connects on a tap of the driver", () => {
+  it("keeps the member subwoofers' options out of the tile card, and connects on a tap of the driver", () => {
     const tile = innerTileConfig({ entity: "number.a", finish: "fabric", members: [], members_open: true });
     expect(tile).toEqual({
       entity: "number.a", type: "tile", show_entity_picture: true, icon_tap_action: { action: "fire-dom-event", svs_subwoofer: "connection" },
     });
     expect(innerTileConfig({ entity: "number.a", icon_tap_action: { action: "none" } }).icon_tap_action).toEqual({ action: "none" });
   });
-  it("gives member subwoofers the panel's look and badges, and their own name", () => {
+  it("gives member subwoofers the card's look and badges, and their own name", () => {
     const member = memberConfig({ finish: "black_oak", bluetooth: "off", standby_badge: true }, newMember("number.l"), "Left");
     expect(member).toMatchObject({ entity: "number.l", name: "Left", finish: "black_oak", bluetooth: "off", standby_badge: true, features_style: "match" });
+  });
+});
+
+describe("U-8 wrong options", () => {
+  const wrong = (config: Record<string, unknown>) => () => checkCard({ entity: "number.a", ...config });
+  it("refuses an unknown option, on the card and on a member subwoofer", () => {
+    expect(wrong({ finish_area: "card" })).toThrow("Unknown option: finish_area");
+    expect(wrong({ members: [{ entity: "number.l", members: [] }] })).toThrow("Unknown option: members");
+  });
+  it("accepts the card's options, and a member subwoofer's own badges", () => {
+    expect(wrong({ finish: "fabric", members_open: false, members: [{ entity: "number.l", standby_badge: true }] })).not.toThrow();
   });
 });
 

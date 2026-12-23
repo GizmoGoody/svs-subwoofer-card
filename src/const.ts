@@ -8,9 +8,11 @@ export const VERSION: string = __VERSION__;
 export const DOMAIN = "svs_subwoofer";
 export const CARD_TYPE = "svs-subwoofer-card";
 export const EDITOR_TYPE = "svs-subwoofer-card-editor";
+// Parts of the card and its editor, not cards of their own: the tile card with
+// the driver and badges, the options of one, and Home Assistant's tile card editor
+export const TILE_TYPE = "svs-subwoofer-tile";
+export const OPTIONS_EDITOR_TYPE = "svs-subwoofer-options-editor";
 export const TILE_EDITOR_TYPE = "svs-subwoofer-tile-card-editor";
-export const PANEL_TYPE = "svs-subwoofer-panel-card";
-export const PANEL_EDITOR_TYPE = "svs-subwoofer-panel-card-editor";
 export const PRESETS_TYPE = "svs-subwoofer-presets";
 export const VOLUME_TYPE = "svs-subwoofer-volume";
 export const STANDBY_TYPE = "svs-subwoofer-standby";
@@ -49,7 +51,6 @@ export const BLUETOOTH: [string, string][] = [
   ["disconnected", "Show only when not connected"],
   ["off", "Hide"],
 ];
-export const FINISH_EXTENTS: [string, string][] = [["card", "Card"], ["container", "Container"]];
 export const DEFAULT_PATTERN = 4242;
 
 // The Randomize button's name, by what it changes in each finish

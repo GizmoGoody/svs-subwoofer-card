@@ -77,7 +77,7 @@
     check("K-5 bluetooth", !shown(bluetoothBadgeOf(onlyOff)) && !shown(bluetoothBadgeOf(hidden)), "hidden while connected (only when not connected) and with Hide");
     check("K-5 bluetooth", shown(bluetoothBadgeOf(lost)) && bluetoothBadgeOf(lost).getAttribute("aria-label") === "Not connected",
       `shown when not connected (${bluetoothBadgeOf(lost)?.getAttribute("aria-label")})`);
-    check("K-5 bluetooth", !shown(bluetoothBadgeOf(group)), "a group outside the panel card has no badge");
+    check("K-5 bluetooth", !shown(bluetoothBadgeOf(group)), "a group without member subwoofers has no badge");
 
     // K-6: the standby mode badge: A, O or T at the driver's bottom left; off by default
     const letters = [];
@@ -146,16 +146,19 @@
     check("K-9 options", refused({ entity: LEFT, finish: "walnut" }) === "Unknown finish: walnut", `an unknown finish (${refused({ entity: LEFT, finish: "walnut" })})`);
     check("K-9 options", refused({ entity: LEFT, member_features: ["volume"] }) === "Unknown option: member_features",
       `an old option (${refused({ entity: LEFT, member_features: ["volume"] })})`);
-    check("K-9 options", refused({ entity: LEFT, members: [] }) === "Unknown option: members", `the panel's options on the card (${refused({ entity: LEFT, members: [] })})`);
 
     // K-10: a new card starts on the group's volume, with presets and volume
-    const stub = customElements.get("svs-subwoofer-card").getStubConfig(makeHass());
+    const stub = customElements.get(GROUP_CARD).getStubConfig(makeHass());
     check("K-10 stub", stub.entity === BOTH && stub.finish === "none" && stub.vibration === true && stub.features_position === "bottom"
       && JSON.stringify(stub.features) === JSON.stringify([{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }]), JSON.stringify(stub));
 
     // K-11: the tile card's size and grid options
     check("K-11 size", JSON.stringify(plain.getGridOptions()) === JSON.stringify(tileOf(plain).getGridOptions()) && plain.getCardSize() === tileOf(plain).getCardSize(),
       JSON.stringify(plain.getGridOptions()));
+
+    // The rows set for the card in a section reach the tile card
+    plain.layout = "grid";
+    check("K-11 size", tileOf(plain).layout === "grid", `the dashboard's layout (${tileOf(plain).layout})`);
 
     // K-12: nothing around the tile card clips it, so its callouts can pass the card's edge
     const clipped = [];
@@ -203,7 +206,7 @@
     const match = addCard("match", { entity: LEFT, finish: "black_ash", features_style: "match", features });
     await until(() => featureOf(flat, "svs-subwoofer-presets") && buttonsOf(featureOf(flat, "svs-subwoofer-presets")).length === 3);
     await wait(300);
-    const patches = (card) => [...card.shadowRoot.querySelectorAll("*")].filter((el) => getComputedStyle(el).backgroundColor === rgb("#1a1a1d"));
+    const patches = (card) => [...(deep(card, PART)[0] ?? card).shadowRoot.querySelectorAll("*")].filter((el) => getComputedStyle(el).backgroundColor === rgb("#1a1a1d"));
     check("F-4 flat", patches(flat).length === 5, `one patch per preset key, slider and toggle (${patches(flat).length})`);
     check("F-4 match", patches(match).length === 0, `Match style: the finish shows through (${patches(match).length})`);
 
@@ -225,22 +228,6 @@
     // F-7: the volume's loupe bezel is of the finish
     const bezel = getComputedStyle(featureOf(consoleCard, "svs-subwoofer-volume")).getPropertyValue("--svs-bezel").trim();
     check("F-7 bezel", bezel === "#24211f", `Black Ash's bezel (${bezel})`);
-
-    // F-5: Finish extent Container: in an expander card, the header draws the finish across it, the cards inside are see-through
-    const expander = document.createElement("expander-card");
-    document.getElementById("cards").append(expander);
-    const header = document.createElement("svs-subwoofer-card");
-    header.setConfig({ type: "custom:svs-subwoofer-card", entity: BOTH, finish: "black_ash", finish_extent: "container" });
-    const child = document.createElement("svs-subwoofer-card");
-    child.setConfig({ type: "custom:svs-subwoofer-card", entity: LEFT, finish: "black_ash", finish_extent: "container" });
-    expander.style.cssText = "display:block;width:420px";
-    expander.add(header, [child]);
-    header.hass = makeHass();
-    child.hass = makeHass();
-    await until(() => /url\(/.test(getComputedStyle(expander.shadowRoot.querySelector("ha-card")).backgroundImage), 3000);
-    check("F-5 container", /url\("?data:image\/png/.test(getComputedStyle(expander.shadowRoot.querySelector("ha-card")).backgroundImage), "the expander card carries the finish");
-    check("F-5 container", !shown(deep(header, "canvas")[0]) && !shown(deep(child, "canvas")[0])
-      && getComputedStyle(deep(tileOf(child), "ha-card")[0]).backgroundColor === "rgba(0, 0, 0, 0)", "the cards in it are see-through");
 
     // F-6: the card's corners are the theme's
     const frameRadius = getComputedStyle(tileOf(finished).parentElement).borderTopLeftRadius;

@@ -9,17 +9,16 @@
 // for a subwoofer group controls the group, and a card for one subwoofer
 // controls that subwoofer.
 //
-// custom:svs-subwoofer-panel-card is the SVS subwoofer card, as the card
-// picker offers it: one subwoofer, or a group with its member subwoofers
-// below it on one surface. Each card in it is custom:svs-subwoofer-card,
-// Home Assistant's tile card, wrapped (see card/card.ts).
+// custom:svs-subwoofer-card is the card: one subwoofer, or a group with its
+// member subwoofers below it on one surface (see card/card.ts). Each
+// subwoofer in it is Home Assistant's tile card, wrapped (see card/tile.ts).
 import { printBadge } from "@gizmogoody/card-badge";
-import { CARD_TYPE, EDITOR_TYPE, PANEL_EDITOR_TYPE, PANEL_TYPE, VERSION } from "./const";
+import { CARD_TYPE, EDITOR_TYPE, OPTIONS_EDITOR_TYPE, TILE_TYPE, VERSION } from "./const";
 import { define, type HomeAssistant } from "./ha";
 import { SvsSubwooferCard } from "./card/card";
-import { SvsSubwooferPanelCard } from "./card/panel";
+import { SvsSubwooferTile } from "./card/tile";
 import { SvsSubwooferCardEditor } from "./editor/card-editor";
-import { SvsSubwooferPanelCardEditor } from "./editor/panel-editor";
+import { SvsSubwooferOptionsEditor } from "./editor/options-editor";
 import { FEATURES, SvsPresetsEditor, SvsVolumeEditor } from "./features";
 import { isSvs, sibling } from "./subwoofer/device";
 
@@ -29,8 +28,8 @@ if (!customElements.get(CARD_TYPE)) {
   define(`${FEATURES[1][0]}-editor`, SvsVolumeEditor);
   define(CARD_TYPE, SvsSubwooferCard);
   define(EDITOR_TYPE, SvsSubwooferCardEditor);
-  define(PANEL_TYPE, SvsSubwooferPanelCard);
-  define(PANEL_EDITOR_TYPE, SvsSubwooferPanelCardEditor);
+  define(TILE_TYPE, SvsSubwooferTile);
+  define(OPTIONS_EDITOR_TYPE, SvsSubwooferOptionsEditor);
 
   // Each feature is offered for any entity of a subwoofer or group that has its entity
   window.customCardFeatures = window.customCardFeatures || [];
@@ -43,10 +42,8 @@ if (!customElements.get(CARD_TYPE)) {
   })));
 
   window.customCards = window.customCards || [];
-  // One card to add, for one subwoofer or a group with its member subwoofers.
-  // CARD_TYPE is each card inside it, and still works on dashboards that use it.
   window.customCards.push({
-    type: PANEL_TYPE,
+    type: CARD_TYPE,
     name: "SVS subwoofer",
     description: "A tile card for an SVS subwoofer, or a group with its member subwoofers below it, with an optional SVS cabinet finish.",
     preview: true,

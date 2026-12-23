@@ -9,20 +9,22 @@ Every behavior has an ID. Each names the check that covers it:
 
 Checks use only the card's public surface: element tags, config, hass, `data-key`, rendered text, roles and labels, computed styles, and the service calls the card makes. They never read private fields or class names.
 
-The gate: both suites pass on `reference/prototype.js` (the card before the rewrite) and on `dist/svs-subwoofer-card.js`. On the prototype, these are reported as KNOWN, not failures:
+The gate: both suites pass on `reference/prototype.js` (the card before the rewrite) and on `dist/svs-subwoofer-card.js`. The prototype had two cards, one for a subwoofer and one for a group with its members; the checks use whichever fits. On the prototype, these are reported as KNOWN, not failures:
 
 | ID | Why |
 | --- | --- |
 | L-1 | change: a feature with nothing to show takes no place (approved) |
 | C-1 | change: one card in the picker, SVS subwoofer (approved) |
-| FE-4 | bug: a volume feature outside the panel offers Copy from main when a panel's volume with the same settings was opened before |
+| FE-4 | bug: a volume feature outside the card offers Copy from main when a card's volume with the same settings was opened before |
 | M-8 | change: without a group, a new card is one subwoofer on its own (approved) |
 | K-13 | bug: the driver ring is gray until the next state change when the card gets hass before it is on the page |
+| E-5 | change: a finish has no extent of its own (approved) |
+| E-6 | change: the Bluetooth badge's help names the member subwoofers |
 | K-14, E-9 | change: Icon tap behavior offers Connect or disconnect, which has a name (approved) |
 
 Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory (theme-agnostic, alphabetical subwoofer lists, no legacy aliases), and the owner's feedback in past sessions.
 
-## Card (`svs-subwoofer-card`), browser: card.html
+## Card, one subwoofer, browser: card.html
 
 | ID | Behavior |
 | --- | --- |
@@ -36,7 +38,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | K-8 | The driver shakes when the preset or volume changes; not with Shake off or reduced motion |
 | K-9 | Wrong options are refused with a message |
 | K-10 | A new card starts on the group's volume, with presets and volume |
-| K-11 | The tile card's size and grid options |
+| K-11 | The tile card's size and grid options, and the rows set for the card in a section |
 | K-12 | Nothing around the tile card clips it, so its callouts can pass the card's edge |
 | K-13 | The ring has its color from the first render, even when the card gets hass before it is on the page |
 | K-14 | `icon_tap_action: { action: toggle-connection }` is the card's own tap on the driver (K-7), as when it is not set |
@@ -48,23 +50,22 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | F-1 | Every finish draws (Premium Black Ash, Black Oak, Gloss Black, Gloss White, Fabric, Grille) |
 | F-3 | On a finish, the text takes the finish's tone |
 | F-4 | Features style. Match: the theme's controls. Flat: a patch of the finish's base color behind each control (each preset key on its own). Console: keys that press in, one color selected or not; Home Assistant's toggles become a slide |
-| F-5 | Finish extent Container: in an expander card, the header draws the finish across it; the cards inside are see-through |
 | F-6 | The card's corners are the theme's |
 | F-7 | The volume's loupe bezel is of the finish |
 
-## Panel (`svs-subwoofer-panel-card`), browser: panel.html
+## Card with member subwoofers, browser: members.html
 
 | ID | Behavior |
 | --- | --- |
 | M-1 | The group's card above its member subwoofers, named without what they share (Left, Right); a tap on the card shows or hides them; this browser remembers which; Show at load off starts hidden |
 | M-2 | With Tap the card to show or hide off, they always show and the card keeps its own tap action |
-| M-3 | The finish covers the whole panel; its cards are see-through and take its finish and features style |
+| M-3 | The finish covers the whole card; its subwoofers are see-through and take its finish and features style, also when they are added to a card without them |
 | M-4 | The group's badge shows its member subwoofers together (All connected, 1 of 2 connected, None connected; blue or amber); a tap on its driver reconnects those not connected, or disconnects all; a member's driver acts on that subwoofer |
 | M-5 | A group whose member subwoofers disagree shows their range, their presets and M (title Standby mode: Mixed (Auto, On)); its slider spans them and a drag moves them together, keeping their difference |
-| M-6 | The cards in the panel do not highlight on hover (they are parts of one surface); a card alone does |
+| M-6 | The subwoofers in the card do not highlight on hover (they are parts of one surface); a card for one subwoofer does |
 | M-7 | Wrong member settings are refused with a message |
 | M-8 | A new card: the group, with every subwoofer below it, alphabetical by name; without a group, one subwoofer on its own |
-| M-9 | The panel's Bluetooth badge, driver ring, standby badge and shake settings apply to its member subwoofers |
+| M-9 | The card's Bluetooth badge, driver ring, standby badge and shake settings apply to its member subwoofers |
 
 ## Features, browser: features.html
 
@@ -76,7 +77,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | P-3 | The active preset filled in its color; LOW, MEDIUM and HIGH start green, yellow and red, with volume icons |
 | P-4 | The cycle button shows the active preset; a tap loads the next; from Manual, the first |
 | P-5 | The active key's text reads on its color: dark or white, whichever contrasts more (WCAG) |
-| P-6 | A tap on a feature does not reach the cards around it (such as an expander card's header) |
+| P-6 | A tap on a feature does not reach the cards around it |
 | S-1 | Standby mode as buttons: Auto, Trigger and On, styled like the preset buttons |
 | S-2 | The selected mode's text reads on the feature color from the first render |
 | V-1 | Volume slider range: the whole -60 to 0 dB, or Slider from and Slider to |
@@ -94,12 +95,12 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | E-1 | The tile card's own editor first, then the SVS subwoofer section |
 | E-2 | The tile card's editor without the icon options; the entity picker offers only SVS Subwoofer volumes |
 | E-3 | The editor writes the card's options out |
-| E-5 | A finish adds Finish extent, Features style and Randomize, with their defaults |
+| E-5 | A finish adds Features style and Randomize, with their defaults |
 | E-6 | The labels and helpers, word for word |
 | E-7 | The State content picker sees the preset and standby mode |
-| E-9 | Icon tap behavior is a menu: Connect or disconnect (the default, not saved) or Home Assistant action, with help for the choice, and Home Assistant's own picker below the second only. With no action picked, Home Assistant's default (none) is saved. A card's own action is kept. On single subwoofers, member subwoofers and a panel's group with members; a group with no subwoofers to connect keeps Home Assistant's field |
-| PE-1 | Panel editor: the card's options, then SVS subwoofer, then Member subwoofers with numbered tabs |
-| PE-2 | Adding a subwoofer: those not in the panel yet, alphabetical by name |
+| E-9 | Icon tap behavior is a menu: Connect or disconnect (the default, not saved) or Home Assistant action, with help for the choice, and Home Assistant's own picker below the second only. With no action picked, Home Assistant's default (none) is saved. A card's own action is kept. On single subwoofers, member subwoofers and a group with members; a group with no subwoofers to connect keeps Home Assistant's field |
+| PE-1 | With member subwoofers: the card's options, then SVS subwoofer, then Member subwoofers with numbered tabs |
+| PE-2 | Adding a subwoofer: those not in the card yet, alphabetical by name |
 | PE-3 | Duplicate, move and remove a member subwoofer |
 | PE-4 | A member subwoofer's tab: the tile card's editor, with only single subwoofers, saved without type |
 | PE-5 | The main entity's helper (With Member subwoofers, choose their group subwoofer.), and only there |
@@ -107,17 +108,17 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | FE-1 | The presets feature's settings: shown presets reorderable, each with color and icon; Default has none |
 | FE-2 | The volume feature's settings: Slider from, Slider to, thresholds |
 | FE-3 | Copy to members on the main volume; Copy from main on a member's; never grayed out |
-| FE-4 | Copy from main shows only on a member's volume inside a panel |
+| FE-4 | Copy from main shows only on a member subwoofer's volume |
 
 ## Wording and registration, browser: feedback.html
 
 | ID | Behavior |
 | --- | --- |
 | B-1 | The console badge is GizmoGoody's card-badge: 🔊 SVS subwoofer card, its version and the repository |
-| C-1 | The card picker lists one card, SVS subwoofer (`svs-subwoofer-panel-card`), with a preview and the README link; `svs-subwoofer-card` still works |
+| C-1 | The card picker lists one card, SVS subwoofer (`svs-subwoofer-card`), with a preview and the README link |
 | W-1 | No contractions anywhere the card writes text |
 | W-2 | The standby mode is written On and Auto, never ON or Auto ON |
-| W-3 | The panel's subwoofers are called Member subwoofers |
+| W-3 | The subwoofers below a group are called Member subwoofers |
 
 ## Pure parts, unit
 
@@ -129,6 +130,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | U-4 | Saved config: only what the user set, in a stable order; emptied fields stay out |
 | U-5 | Connection targets: reconnect those not connected, else disconnect all |
 | U-7 | Icon tap behavior: the menu's choice, and what each saves |
+| U-8 | Wrong options are refused, on the card and on a member subwoofer |
 | U-6 | Text on a color: dark or white, whichever contrasts more (WCAG) |
 
 ## Real Home Assistant frontend, real HA
@@ -163,12 +165,11 @@ Run on the real frontend with the SVS integration at v1.10.2, on both bundles. T
 
 The stand-ins cannot show how Home Assistant draws, loads images or applies the theme. Check these on a dashboard after each release:
 
-- R-1 Theme corners: the card's and the panel's finish follow your theme's card corners (`ha-card-border-radius`), and the Flat patches and Console keys follow the feature corners.
-- R-2 Hover: a card alone highlights on hover like any tile card; the cards inside a panel do not.
+- R-1 Theme corners: the card's finish follows your theme's card corners (`ha-card-border-radius`), and the Flat patches and Console keys follow the feature corners.
+- R-2 Hover: a card for one subwoofer highlights on hover like any tile card; with member subwoofers, none does.
 - R-3 Finishes: each finish's grain, weave or grille looks right at your card sizes and in light and dark themes; Randomize changes the grain.
 - R-4 Console: Home Assistant's own toggles (for example a switch feature) become a slide; the volume's loupe sits in a bezel of the finish.
-- R-5 Expander card: Finish extent Container draws one finish behind the expander's header and the cards inside.
 - R-6 The driver image: it loads at once, its size follows the volume, and it shakes on a preset or volume change.
 - R-7 Interactions: Perform action's target picker offers the subwoofer's Reconnect and Disconnect buttons.
-- R-8 Inline features: in the panel, the first feature sits in the right half of the card's first row.
+- R-8 Inline features: with member subwoofers, the first feature sits in the right half of the card's first row.
 - R-9 Tap to connect: a tap on the driver on your dashboard connects or disconnects the subwoofer (or the group's).
