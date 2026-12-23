@@ -21,6 +21,7 @@ The gate: both suites pass on `reference/prototype.js` (the card before the rewr
 | E-5 | change: a finish has no extent of its own (approved) |
 | E-6 | change: the Connection badge's name, and each menu's help for the choice made (approved) |
 | E-2, PE-4, PE-5 | change: a Subwoofer device field in place of the entity picker (approved) |
+| FE-1 | change: the presets settings leave out their defaults, and Style explains the choice made (approved) |
 | E-3 | change: the editor leaves out the card's options at their defaults (approved) |
 | PE-6 | change: Tap behavior's Expanded view shows or hides the member subwoofers, and When the card loads replaces Show at load (approved) |
 | K-14, E-9 | change: every gesture has a menu with the card's own actions, which have names (approved) |
@@ -109,7 +110,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | PE-4 | A member subwoofer's tab: Subwoofer with only single subwoofers, then the tile card's editor, saved without type |
 | PE-5 | The main Subwoofer field's helper (With Member subwoofers, choose their group subwoofer.), and only there |
 | PE-6 | When the card loads (Collapsed or Expanded), only while a gesture shows or hides the member subwoofers |
-| FE-1 | The presets feature's settings: shown presets reorderable, each with color and icon; Default has none |
+| FE-1 | The presets feature's settings: shown presets reorderable, each with color and icon; Default has none; Style's help for the choice made; defaults left out |
 | FE-2 | The volume feature's settings: Slider from, Slider to, thresholds |
 | FE-3 | Copy to members on the main volume; Copy from main on a member's; never grayed out |
 | FE-4 | Copy from main shows only on a member subwoofer's volume |

@@ -1,8 +1,8 @@
 // The features' settings, as Home Assistant's editor dialog opens them.
 import { html, LitElement, nothing, type TemplateResult } from "lit";
-import { copy, fire, same, type Config, type FeatureContext, type HomeAssistant } from "../ha";
+import { choiceHelp, copy, fire, same, type Config, type FeatureContext, type HomeAssistant } from "../ha";
 import { sibling } from "../subwoofer/device";
-import { defaultShown, presetLook, presetNames } from "../subwoofer/presets";
+import { defaultShown, presetDefaults, presetLook, presetNames } from "../subwoofer/presets";
 import { thresholdsOf, volumeConfig, volumeData } from "../subwoofer/volume";
 
 const label = (s: Config) => s.label ?? s.name;
@@ -56,6 +56,7 @@ export class SvsPresetsEditor extends LightEditor {
     if (!this._hass || !this._config) return nothing;
     const names = this._names();
     const shown: string[] = (this._config.presets_shown ?? defaultShown(names)).filter((n: string) => names.includes(n));
+    const style = this._config.style === "presets_cycle" ? "presets_cycle" : "presets_buttons";
     const schema = [
       {
         name: "presets_shown", label: "Presets",
@@ -64,6 +65,10 @@ export class SvsPresetsEditor extends LightEditor {
       },
       {
         name: "style", label: "Style",
+        helper: choiceHelp("", style, {
+          presets_buttons: "Buttons: a key for each preset; the active preset's key is lit.",
+          presets_cycle: "Cycle button: one key that shows the active preset; select it to load the next.",
+        }),
         selector: { select: { mode: "dropdown", options: [{ value: "presets_buttons", label: "Buttons" }, { value: "presets_cycle", label: "Cycle button" }] } },
       },
       ...shown.map((name) => ({
@@ -73,14 +78,14 @@ export class SvsPresetsEditor extends LightEditor {
         ],
       })),
     ];
-    const data: Config = { style: this._config.style === "presets_cycle" ? "presets_cycle" : "presets_buttons", presets_shown: shown };
+    const data: Config = { style, presets_shown: shown };
     for (const name of shown) {
       const look = presetLook(this._config, name);
       data[`color_${name}`] = look.color;
       data[`icon_${name}`] = look.icon;
     }
     return html`<ha-form .hass=${this._hass} .schema=${schema} .data=${data} .computeLabel=${label}
-      @value-changed=${this._changed}></ha-form>`;
+      .computeHelper=${helper} @value-changed=${this._changed}></ha-form>`;
   }
 
   private _changed = (ev: CustomEvent): void => {
@@ -88,11 +93,14 @@ export class SvsPresetsEditor extends LightEditor {
     const value = ev.detail.value;
     const names = this._names();
     const presets: Config = {};
+    // Each preset's color and icon only where they differ from its defaults; Buttons, the default style, left out
     for (const name of value.presets_shown ?? defaultShown(names)) {
+      const defaults = presetDefaults(name);
       const color = value[`color_${name}`], icon = value[`icon_${name}`];
-      if (color || icon) presets[name] = { ...(color ? { color } : {}), ...(icon ? { icon } : {}) };
+      const own = { ...(color && color !== defaults.color ? { color } : {}), ...(icon && icon !== defaults.icon ? { icon } : {}) };
+      if (Object.keys(own).length) presets[name] = own;
     }
-    const config: Config = { type: this._config!.type, style: value.style === "presets_cycle" ? "presets_cycle" : "presets_buttons", presets };
+    const config: Config = { type: this._config!.type, ...(value.style === "presets_cycle" ? { style: "presets_cycle" } : {}), ...(Object.keys(presets).length ? { presets } : {}) };
     // Kept only when it differs from the default (every preset but Default, in slot order)
     if (Array.isArray(value.presets_shown) && !same(value.presets_shown, defaultShown(names))) config.presets_shown = value.presets_shown;
     this._config = config;

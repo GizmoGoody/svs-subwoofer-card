@@ -339,6 +339,8 @@
       "LOW, MEDIUM and HIGH start in their colors; Default has no color or icon until added");
     pForm.edit({ presets_shown: ["HIGH", "LOW"] });
     check("FE-1 presets", sameJson(last(presets).presets_shown, ["HIGH", "LOW"]), `reordered presets keep their order (${JSON.stringify(last(presets))})`);
+    check("FE-1 saved", sameJson(last(presets), { type: "custom:svs-subwoofer-presets", presets_shown: ["HIGH", "LOW"] }), `without the defaults (${JSON.stringify(last(presets))})`);
+    check("FE-1 presets", pForm.helper("style") === "Buttons: a key for each preset; the active preset's key is lit.", `Style's help, for the choice made (${pForm.helper("style")})`);
 
     // FE-2: the volume's settings
     const volume = await featureEditor("svs-subwoofer-volume", { type: "custom:svs-subwoofer-volume" });

@@ -23,6 +23,7 @@ const KNOWN_ON_PROTOTYPE = {
   "E-6": "change: the Connection badge's name and help",
   "E-3": "change: the editor leaves out the card's options at their defaults",
   "E-2": "change: a Subwoofer device field in place of the entity picker",
+  "FE-1": "change: the presets settings leave out their defaults, and Style explains the choice made",
   "PE-5": "change: a Subwoofer device field in place of the entity picker",
   "PE-4": "change: a Subwoofer device field in place of the entity picker",
   "PE-6": "change: Tap behavior shows or hides the member subwoofers; When the card loads",
