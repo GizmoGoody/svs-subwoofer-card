@@ -13,12 +13,21 @@
  */
 const KNOWN_ON_PROTOTYPE = {
   "L-1": "change: a feature with nothing to show takes no place",
-  "C-1": "change: the panel card is named SVS Subwoofer panel, without (prototype)",
+  "C-1": "change: one card in the picker, SVS subwoofer",
+  "M-8": "change: without a group, a new card is one subwoofer on its own",
   "FE-4": "bug: a volume feature outside the panel offers Copy from main when a panel's volume with the same settings was opened before",
   "K-13": "bug: the driver ring is gray until the next state change when the card gets hass before it is on the page",
   "K-14": "change: the card's own Icon tap behavior has a name",
   "E-9": "change: Icon tap behavior offers Connect or disconnect",
+  "E-5": "change: a finish has no extent of its own",
+  "E-6": "change: the Bluetooth badge's help names the member subwoofers",
 };
+
+// The card before the rewrite had two cards: one for a single subwoofer, and
+// one for a group with its members, made of the first. Now one card does both.
+window.GROUP_CARD = window.PROTOTYPE ? "svs-subwoofer-panel-card" : "svs-subwoofer-card";
+// The part of the card that shows one subwoofer
+window.PART = window.PROTOTYPE ? "svs-subwoofer-card" : "svs-subwoofer-tile";
 
 const problems = [];
 const known = [];
@@ -46,6 +55,8 @@ window.check = (title, ok, message) => {
   if (window.PROTOTYPE && KNOWN_ON_PROTOTYPE[id]) known.push(`${title}: ${message} [${KNOWN_ON_PROTOTYPE[id]}]`);
   else problems.push(`${title}: ${message}`);
 };
+// The card's name as written now: the card before the rewrite wrote SVS Subwoofer
+window.named = (text) => (window.PROTOTYPE ? text?.replace(/SVS Subwoofer/g, "SVS subwoofer") : text);
 window.wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // After an action: the card's elements draw a moment later (Lit renders in a
 // microtask, as Home Assistant's own elements do)
@@ -97,9 +108,9 @@ window.addCard = (title, config, { hass, ...size } = {}) => {
   return place(title, card, size);
 };
 
-/** The deployed panel card: the group above its two subwoofers. */
+/** The card as deployed: the group above its two subwoofers. */
 window.panelConfig = (config = {}) => ({
-  type: "custom:svs-subwoofer-panel-card", entity: BOTH, name: "Both", state_content: ["state", "preset"],
+  type: `custom:${GROUP_CARD}`, entity: BOTH, name: "Both", state_content: ["state", "preset"],
   features: [{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }],
   members: [
     { entity: LEFT, state_content: ["state", "preset", "standby_mode"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline" },
@@ -108,9 +119,9 @@ window.panelConfig = (config = {}) => ({
   ...config,
 });
 
-/** Add an SVS Subwoofer panel card to the page. */
+/** Add a card with member subwoofers to the page. */
 window.addPanel = (title, config, { hass, ...size } = {}) => {
-  const card = document.createElement("svs-subwoofer-panel-card");
+  const card = document.createElement(GROUP_CARD);
   card.setConfig(panelConfig(config));
   card.hass = hass ?? makeHass();
   return place(title, card, size);

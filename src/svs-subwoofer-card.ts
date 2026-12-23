@@ -9,16 +9,16 @@
 // for a subwoofer group controls the group, and a card for one subwoofer
 // controls that subwoofer.
 //
-// custom:svs-subwoofer-card is Home Assistant's tile card, wrapped (see
-// card/card.ts); custom:svs-subwoofer-panel-card is that card
-// for a group, with its member subwoofers below it on one surface.
+// custom:svs-subwoofer-card is the card: one subwoofer, or a group with its
+// member subwoofers below it on one surface (see card/card.ts). Each
+// subwoofer in it is Home Assistant's tile card, wrapped (see card/tile.ts).
 import { printBadge } from "@gizmogoody/card-badge";
-import { CARD_TYPE, EDITOR_TYPE, PANEL_EDITOR_TYPE, PANEL_TYPE, VERSION } from "./const";
+import { CARD_TYPE, EDITOR_TYPE, OPTIONS_EDITOR_TYPE, TILE_TYPE, VERSION } from "./const";
 import { define, type HomeAssistant } from "./ha";
 import { SvsSubwooferCard } from "./card/card";
-import { SvsSubwooferPanelCard } from "./card/panel";
+import { SvsSubwooferTile } from "./card/tile";
 import { SvsSubwooferCardEditor } from "./editor/card-editor";
-import { SvsSubwooferPanelCardEditor } from "./editor/panel-editor";
+import { SvsSubwooferOptionsEditor } from "./editor/options-editor";
 import { FEATURES, SvsPresetsEditor, SvsVolumeEditor } from "./features";
 import { isSvs, sibling } from "./subwoofer/device";
 
@@ -28,8 +28,8 @@ if (!customElements.get(CARD_TYPE)) {
   define(`${FEATURES[1][0]}-editor`, SvsVolumeEditor);
   define(CARD_TYPE, SvsSubwooferCard);
   define(EDITOR_TYPE, SvsSubwooferCardEditor);
-  define(PANEL_TYPE, SvsSubwooferPanelCard);
-  define(PANEL_EDITOR_TYPE, SvsSubwooferPanelCardEditor);
+  define(TILE_TYPE, SvsSubwooferTile);
+  define(OPTIONS_EDITOR_TYPE, SvsSubwooferOptionsEditor);
 
   // Each feature is offered for any entity of a subwoofer or group that has its entity
   window.customCardFeatures = window.customCardFeatures || [];
@@ -44,21 +44,15 @@ if (!customElements.get(CARD_TYPE)) {
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: CARD_TYPE,
-    name: "SVS Subwoofer",
-    description: "A tile card for an SVS subwoofer or subwoofer group, with an optional SVS cabinet finish.",
+    name: "SVS subwoofer",
+    description: "A tile card for an SVS subwoofer, or a group with its member subwoofers below it, with an optional SVS cabinet finish.",
     preview: true,
     documentationURL: "https://github.com/GizmoGoody/svs-subwoofer-card",
-  }, {
-    type: PANEL_TYPE,
-    name: "SVS Subwoofer panel",
-    description: "The SVS Subwoofer card with its member subwoofers below it, on one surface.",
-    preview: true,
-    documentationURL: "https://github.com/GizmoGoody/svs-subwoofer-card#svs-subwoofer-panel-card",
   });
 
   printBadge({
     icon: "🔊",
-    name: "SVS Subwoofer Card",
+    name: "SVS subwoofer card",
     version: VERSION,
     description: "Controls an SVS subwoofer's volume, presets, and standby mode.",
     repo: "svs-subwoofer-card",

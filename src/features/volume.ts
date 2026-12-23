@@ -1,7 +1,6 @@
 // custom:svs-subwoofer-volume: a volume slider, optionally split into
-// volume thresholds, each in its own color. On a group in the panel card
-// whose member subwoofers' volumes differ, it spans them, and a drag moves
-// them together.
+// volume thresholds, each in its own color. On a group whose member
+// subwoofers' volumes differ, it spans them, and a drag moves them together.
 import { html, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
@@ -70,8 +69,8 @@ export class SvsVolume extends SvsFeature {
   }
 
   /**
-   * The member subwoofers' volumes when they differ: on a group in the
-   * panel card, the card lists them (svs_member_volumes); undefined when
+   * The member subwoofers' volumes when they differ: on a group with
+   * member subwoofers, the card lists them (svs_member_volumes); undefined when
    * there are fewer than two or they are all the same.
    */
   private get _span(): Span | undefined {

@@ -1,11 +1,20 @@
 /**
  * Runs in Home Assistant's own page, with its real frontend components: the
- * SVS Subwoofer card, the panel card, their editors and features,
+ * SVS subwoofer card, its editor and features,
  * against the fake subwoofers. Each test acts the way the editor's form does
  * (the same events), and plays Home Assistant's part of handing every saved
  * configuration back to the editor, as the dashboard editor does.
  */
 (() => {
+  // The card before the rewrite (and the original card) had two cards: one for
+  // a single subwoofer, and one for a group with its members, made of the
+  // first. Now one card does both.
+  const PROTOTYPE = !customElements.get("svs-subwoofer-card").elementProperties;
+  const GROUP_CARD = PROTOTYPE ? "svs-subwoofer-panel-card" : "svs-subwoofer-card";
+  // The parts of the card and of its editor that show one subwoofer
+  const PART = PROTOTYPE ? "svs-subwoofer-card" : "svs-subwoofer-tile";
+  const PART_EDITOR = PROTOTYPE ? "svs-subwoofer-card-editor" : "svs-subwoofer-options-editor";
+
   const hass = () => document.querySelector("home-assistant").hass;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function until(check, what, ms = 10000) {
@@ -73,6 +82,8 @@
   // The tile card's editor inside one of our editors, once it has rendered
   const tileEditorIn = (root, not) => until(() => [...(root.shadowRoot?.querySelectorAll("*") ?? [])].find(
     (e) => e !== not && e.tagName.toLowerCase().endsWith("tile-card-editor") && e.shadowRoot?.querySelector("ha-form")), "the tile card editor");
+  // A single subwoofer's tile card editor, in the card's editor
+  const mainTileEditorIn = async (el) => tileEditorIn(PROTOTYPE ? el : await until(() => mainCardEditor(el), "the main subwoofer's editor"));
   const mainForm = (tileEditor) => tileEditor.shadowRoot.querySelector("ha-form");
   const setFormValue = (form, changes) => form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, ...changes } } }));
   const featuresEditor = (tileEditor) => tileEditor.shadowRoot.querySelector("hui-card-features-editor");
@@ -108,12 +119,14 @@
     return found;
   };
   const tileOf = (card) => deepAll(card.shadowRoot, "hui-tile-card")[0];
-  const headerOf = (panel) => deepAll(panel.shadowRoot, "svs-subwoofer-card")[0];
-  const membersOf = (panel) => deepAll(panel.shadowRoot, "svs-subwoofer-card").slice(1);
+  const headerOf = (panel) => deepAll(panel.shadowRoot, PART)[0];
+  const membersOf = (panel) => deepAll(panel.shadowRoot, PART).slice(1);
+  // The part that draws a single subwoofer's card (before the rewrite, the card itself)
+  const partOf = (card) => headerOf(card) ?? card;
   const membersShown = (panel) => membersOf(panel).some((c) => c.getBoundingClientRect().height > 0);
   // The finish a card or panel draws itself: its own canvas, shown
   const ownCanvas = (el) => [...el.shadowRoot.querySelectorAll("canvas")].find((c) => getComputedStyle(c).display !== "none");
-  const bluetoothBadge = (card) => [...card.shadowRoot.querySelectorAll('[role="img"][aria-label]')]
+  const bluetoothBadge = (card) => [...partOf(card).shadowRoot.querySelectorAll('[role="img"][aria-label]')]
     .find((b) => /connected/i.test(b.getAttribute("aria-label")) && getComputedStyle(b).display !== "none");
   const standbyBadge = (card) => [...card.shadowRoot.querySelectorAll("[title]")].find((b) => /^Standby mode/.test(b.title));
   const sliderOf = (feature) => feature.shadowRoot.querySelector('[role="slider"]');
@@ -121,8 +134,8 @@
   const calloutOf = (feature) => [...feature.shadowRoot.querySelectorAll("*")]
     .find((el) => !el.children.length && / dB$/.test(el.textContent) && !sliderOf(feature)?.contains(el));
   const visible = (el) => !!el && Number(getComputedStyle(el).opacity) > 0.5 && getComputedStyle(el).display !== "none";
-  // The main card's editor inside the panel's editor: the one showing the tile card's options
-  const mainCardEditor = (panelEditor) => [...panelEditor.shadowRoot.querySelectorAll("svs-subwoofer-card-editor")]
+  // The main subwoofer's part of the editor: the one showing the tile card's options
+  const mainCardEditor = (panelEditor) => [...panelEditor.shadowRoot.querySelectorAll(PART_EDITOR)]
     .find((e) => [...e.shadowRoot.querySelectorAll("*")].some((n) => n.localName.endsWith("tile-card-editor")));
   // What clips between an element and the card or panel around it
   const clippedBetween = (el, host) => {
@@ -163,7 +176,7 @@
     return states;
   };
 
-  // The panel card as deployed on the user's dashboard (the regression
+  // The card as deployed on the user's dashboard (the regression
   // baseline), for the given group and subwoofer volumes
   const deployedPanel = (group, left, right) => {
     const member = (entity, name) => ({
@@ -180,7 +193,7 @@
       features_position: "inline",
     });
     return {
-      type: "custom:svs-subwoofer-panel-card", entity: group, name: "Both", state_content: ["state", "preset"], vertical: false,
+      type: `custom:${GROUP_CARD}`, entity: group, name: "Both", state_content: ["state", "preset"], vertical: false,
       features: [
         {
           type: "custom:svs-subwoofer-presets",
@@ -190,7 +203,7 @@
         { type: "custom:svs-subwoofer-volume", min: -30, volume_thresholds: [{ below: -19.999, color: "green" }, { below: -10, color: "yellow" }, { color: "red" }] },
       ],
       features_position: "inline", finish: "fabric", pattern: 47618, vibration: true, bluetooth: "show", standby_badge: true,
-      driver_ring: true, finish_extent: "card", features_style: "console",
+      driver_ring: true, features_style: "console",
       members: [member(left, "Left"), member(right)], members_open: false, members_toggle: true,
     };
   };
@@ -246,8 +259,8 @@
       card.setConfig({ type: "custom:svs-subwoofer-card", entity: first, features: [{ type: "custom:svs-subwoofer-volume" }] });
       card.hass = hass();
       stage().append(card);
-      await until(() => card.shadowRoot.querySelector("hui-tile-card")?.shadowRoot?.querySelector("ha-tile-icon"), "the tile card");
-      const img = await until(() => card.shadowRoot.querySelector("hui-tile-card").shadowRoot.querySelector("ha-tile-icon")
+      await until(() => tileOf(card)?.shadowRoot?.querySelector("ha-tile-icon"), "the tile card");
+      const img = await until(() => tileOf(card).shadowRoot.querySelector("ha-tile-icon")
         .shadowRoot?.querySelector("img"), "the driver picture");
       if (!img.src.startsWith("data:image/svg")) throw new Error(`the icon is not the driver: ${img.src.slice(0, 40)}`);
       await until(() => bluetoothBadge(card), "the Bluetooth badge");
@@ -258,8 +271,8 @@
       if (!group) throw new Error("no subwoofer group volume found");
       if (!second) throw new Error("two subwoofers are needed");
       const config = deployedPanel(group, first, second);
-      try { localStorage.removeItem(`svs-subwoofer-panel:${group}`); } catch (err) { /* no storage */ }
-      const panel = document.createElement("svs-subwoofer-panel-card");
+      try { localStorage.removeItem(`${PROTOTYPE ? "svs-subwoofer-panel" : GROUP_CARD}:${group}`); } catch (err) { /* no storage */ }
+      const panel = document.createElement(GROUP_CARD);
       panel.setConfig(config);
       panel.hass = hass();
       stage().append(panel);
@@ -286,7 +299,7 @@
       for (const row of rows) {
         await until(() => tileOf(row)?.shadowRoot?.querySelector("ha-tile-icon"), "a row's tile card");
       }
-      try { localStorage.removeItem(`svs-subwoofer-panel:${group}`); } catch (err) { /* no storage */ }
+      try { localStorage.removeItem(`${PROTOTYPE ? "svs-subwoofer-panel" : GROUP_CARD}:${group}`); } catch (err) { /* no storage */ }
     });
 
     // What the "states" context gives an element (as Home Assistant's parts
@@ -303,7 +316,7 @@
       if (!group || !second) throw new Error("a group of two subwoofers is needed");
       const states = { ...hass().states };
       for (const id of [group, first, second]) states[onDevice(id, "preset")] = { ...states[onDevice(id, "preset")], state: "MEDIUM" };
-      const panel = document.createElement("svs-subwoofer-panel-card");
+      const panel = document.createElement(GROUP_CARD);
       panel.setConfig({ ...deployedPanel(group, first, second), members_open: true, members_toggle: false });
       panel.hass = { ...hass(), states };
       stage().append(panel);
@@ -329,16 +342,16 @@
       const { el } = hosted("svs-subwoofer-card-editor");
       el.hass = withPreset;
       el.setConfig({ type: "custom:svs-subwoofer-card", entity: first });
-      const tile = await tileEditorIn(el);
+      const tile = await mainTileEditorIn(el);
       const states = await contextStates(mainForm(tile));
       const attributes = Object.keys(states?.[first]?.attributes ?? {});
       for (const name of ["preset", "standby_mode"]) {
         if (!attributes.includes(name)) throw new Error(`the card editor's states context has no ${name}: ${attributes.join(", ")}`);
       }
       stage().replaceChildren();
-      const panel = hosted("svs-subwoofer-panel-card-editor").el;
+      const panel = hosted(`${GROUP_CARD}-editor`).el;
       panel.hass = withPreset;
-      panel.setConfig({ type: "custom:svs-subwoofer-panel-card", entity: groupVolume() ?? first, members: [{ entity: first }] });
+      panel.setConfig({ type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first, members: [{ entity: first }] });
       const row = await tileEditorIn(panel);
       const rowAttributes = Object.keys((await contextStates(mainForm(row)))?.[first]?.attributes ?? {});
       if (!rowAttributes.includes("preset")) throw new Error(`the row editor's states context has no preset: ${rowAttributes.join(", ")}`);
@@ -347,7 +360,7 @@
     await test("card editor: a removed state content stays removed", async () => {
       const { el, saved } = hosted("svs-subwoofer-card-editor");
       el.setConfig({ type: "custom:svs-subwoofer-card", entity: first, state_content: ["state", "preset", "standby_mode"] });
-      const tile = await tileEditorIn(el);
+      const tile = await mainTileEditorIn(el);
       setFormValue(mainForm(tile), { state_content: ["state", "preset"] });
       await until(() => same(mainForm(tile).data?.state_content, ["state", "preset"]), "the form to show two state contents");
       expectEqual(saved.at(-1).state_content, ["state", "preset"], "saved state content");
@@ -356,15 +369,14 @@
     await test("card editor: an added feature appears in the list", async () => {
       const { el, saved } = hosted("svs-subwoofer-card-editor");
       el.setConfig({ type: "custom:svs-subwoofer-card", entity: first });
-      const tile = await tileEditorIn(el);
+      const tile = await mainTileEditorIn(el);
       setFeatures(tile, [{ type: "custom:svs-subwoofer-volume" }]);
       await until(() => featuresEditor(tile)?.features?.length === 1, "the features list to show the new feature");
       expectEqual(saved.at(-1).features, [{ type: "custom:svs-subwoofer-volume" }], "saved features");
     });
 
     // The card before the rewrite has Home Assistant's own field instead
-    const prototype = !customElements.get("svs-subwoofer-card").elementProperties;
-    if (!prototype) await test("icon tap behavior: Connect or disconnect by default, Home Assistant's own picker for an action", async () => {
+    if (!PROTOTYPE) await test("icon tap behavior: Connect or disconnect by default, Home Assistant's own picker for an action", async () => {
       const MENU = "svs_icon_tap";
       const field = (schema, name) => {
         for (const item of schema ?? []) {
@@ -375,7 +387,7 @@
       };
       const { el, saved } = hosted("svs-subwoofer-card-editor");
       el.setConfig({ type: "custom:svs-subwoofer-card", entity: first });
-      const tile = await tileEditorIn(el);
+      const tile = await mainTileEditorIn(el);
       const form = mainForm(tile);
       const menu = await until(() => field(form.schema, MENU), "the menu");
       expectEqual([form.data[MENU], form.computeLabel(menu)], ["connection", "Icon tap behavior"], "the menu's choice and label");
@@ -399,16 +411,16 @@
       stage().replaceChildren();
       const group = hosted("svs-subwoofer-card-editor").el;
       group.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume() });
-      const alone = mainForm(await tileEditorIn(group));
-      if (field(alone.schema, MENU) || !field(alone.schema, "icon_tap_action")) throw new Error("a group outside the panel offers Connect or disconnect");
+      const alone = mainForm(await mainTileEditorIn(group));
+      if (field(alone.schema, MENU) || !field(alone.schema, "icon_tap_action")) throw new Error("a group without member subwoofers offers Connect or disconnect");
     });
 
     await test("panel editor: the card above numbered tabs, duplicate, and edits that stay", async () => {
       if (!second) throw new Error("two subwoofers are needed");
-      const { el, saved } = hosted("svs-subwoofer-panel-card-editor");
+      const { el, saved } = hosted(`${GROUP_CARD}-editor`);
       const thresholds = [{ below: -20, color: "green" }, { color: "red" }];
       el.setConfig({
-        type: "custom:svs-subwoofer-panel-card", entity: groupVolume() ?? first,
+        type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first,
         features: [{ type: "custom:svs-subwoofer-volume", min: -50, max: 0, volume_thresholds: thresholds }],
         members: [{ entity: first, state_content: ["state", "preset", "standby_mode"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline" }],
       });
@@ -419,7 +431,7 @@
       // untouched, then the SVS Subwoofer section, then the rows' section
       const top = [...el.shadowRoot.children];
       const sections = top.filter((n) => n.localName === "ha-expansion-panel");
-      expectEqual(sections.map((p) => p.querySelector('[slot="header"]')?.textContent), ["SVS Subwoofer", "Member subwoofers"], "the sections");
+      expectEqual(sections.map((p) => p.querySelector('[slot="header"]')?.textContent.replace("SVS Subwoofer", "SVS subwoofer")), ["SVS subwoofer", "Member subwoofers"], "the sections");
       if (!sections.every((p) => p.expanded)) throw new Error("a section starts collapsed");
       const [svsSection, rowsSection] = sections;
       const cardAbove = await until(() => mainCardEditor(el), "the main subwoofer's editor");
@@ -430,7 +442,7 @@
       const helperOf = (name) => mainForm(mainTile).computeHelper?.({ name });
       expectEqual(helperOf("entity"), "With Member subwoofers, choose their group subwoofer.", "the main entity helper");
       if (helperOf("features_position") === helperOf("entity")) throw new Error("the other fields show the main entity's helper");
-      const style = await until(() => svsSection.querySelector("svs-subwoofer-card-editor"), "the card's style options");
+      const style = await until(() => svsSection.querySelector(PART_EDITOR), "the card's style options");
       await until(() => [...style.shadowRoot.querySelectorAll("ha-form")].some((f) => f.schema?.some((s) => s.name === "finish")), "the Finish field");
       if ([...style.shadowRoot.querySelectorAll("*")].some((n) => n.localName.endsWith("tile-card-editor"))) throw new Error("the SVS Subwoofer section shows the tile card's options");
       if (!rowsSection.querySelector('[role="tablist"]')) throw new Error("the tabs are not in the rows' section");
@@ -462,10 +474,10 @@
     });
 
     await test("unknown options are errors", async () => {
-      const panel = document.createElement("svs-subwoofer-panel-card");
+      const panel = document.createElement(GROUP_CARD);
       let message = "";
       try {
-        panel.setConfig({ type: "custom:svs-subwoofer-panel-card", entity: first, member_features: ["volume"] });
+        panel.setConfig({ type: `custom:${GROUP_CARD}`, entity: first, member_features: ["volume"] });
       } catch (err) {
         message = String(err.message);
       }
@@ -525,10 +537,10 @@
       // Only the finish is clipped to the card's outline, not the tile card
       const clips = clippedBetween(tileOf(card), card);
       if (clips.length) throw new Error(`the card clips its tile card (${clips.join(", ")})`);
-      const canvas = await until(() => ownCanvas(card), "the finish");
+      const canvas = await until(() => ownCanvas(partOf(card)), "the finish");
       if (!clippedBetween(canvas, card).length) throw new Error("the finish is not clipped to the outline");
-      const panel = document.createElement("svs-subwoofer-panel-card");
-      panel.setConfig({ type: "custom:svs-subwoofer-panel-card", entity: first, finish: "black_ash", members: [{ entity: first }] });
+      const panel = document.createElement(GROUP_CARD);
+      panel.setConfig({ type: `custom:${GROUP_CARD}`, entity: first, finish: "black_ash", members: [{ entity: first }] });
       panel.hass = hass();
       stage().append(panel);
       const row = await until(() => membersOf(panel)[0], "the panel's row");
@@ -541,9 +553,9 @@
       if (!second) throw new Error("two subwoofers are needed");
       const main = { type: "custom:svs-subwoofer-volume", min: -40, volume_thresholds: [{ below: -20, color: "green" }, { color: "red" }] };
       const rowVolume = { type: "custom:svs-subwoofer-volume", max: -5 };
-      const { el: panel, saved: savedPanel } = hosted("svs-subwoofer-panel-card-editor");
+      const { el: panel, saved: savedPanel } = hosted(`${GROUP_CARD}-editor`);
       panel.setConfig({
-        type: "custom:svs-subwoofer-panel-card", entity: first, features: [main],
+        type: `custom:${GROUP_CARD}`, entity: first, features: [main],
         members: [{ entity: second, features: [rowVolume] }],
       });
       // Opens a feature's settings the way Home Assistant's features list does;
@@ -668,8 +680,7 @@
       stage().append(el);
       const moreInfo = [];
       el.addEventListener("hass-more-info", (ev) => moreInfo.push(ev.detail?.entityId), true);
-      const card = el.localName === "svs-subwoofer-panel-card" ? await until(() => headerOf(el), "the header card") : el;
-      const icon = await until(() => tileOf(card)?.shadowRoot?.querySelector("ha-tile-icon"), "the driver");
+      const icon = await until(() => tileOf(el)?.shadowRoot?.querySelector("ha-tile-icon"), "the driver");
       await sleep(500);
       return { calls, moreInfo, tap: () => realClick(icon) };
     };
@@ -693,7 +704,7 @@
       const group = groupVolume();
       if (!group || !second) throw new Error("a group of two subwoofers is needed");
       const { calls, tap } = await tapCard(
-        { type: "custom:svs-subwoofer-panel-card", entity: group, members: [{ entity: first }, { entity: second }] },
+        { type: `custom:${GROUP_CARD}`, entity: group, members: [{ entity: first }, { entity: second }] },
         { [onDevice(first, "connected")]: true, [onDevice(second, "connected")]: false },
       );
       await tap();
@@ -705,7 +716,7 @@
       const group = groupVolume();
       if (!group || !second) throw new Error("a group of two subwoofers is needed");
       const { calls, tap } = await tapCard(
-        { type: "custom:svs-subwoofer-panel-card", entity: group, members: [{ entity: first }, { entity: second }] },
+        { type: `custom:${GROUP_CARD}`, entity: group, members: [{ entity: first }, { entity: second }] },
         { [onDevice(first, "connected")]: true, [onDevice(second, "connected")]: true },
       );
       await tap();
@@ -746,7 +757,7 @@
     await test("real click: the panel's group driver disconnects both", async () => {
       if (!groupVolume() || !second) throw new Error("a group of two subwoofers is needed");
       expectPressed(await clickDriver(
-        { type: "custom:svs-subwoofer-panel-card", entity: groupVolume(), members: [{ entity: first }, { entity: second }], members_open: true },
+        { type: `custom:${GROUP_CARD}`, entity: groupVolume(), members: [{ entity: first }, { entity: second }], members_open: true },
         { [onDevice(first, "connected")]: true, [onDevice(second, "connected")]: true },
         (el) => headerOf(el),
       ), [onDevice(first, "disconnect"), onDevice(second, "disconnect")]);
@@ -755,7 +766,7 @@
     await test("real click: a row's driver in the panel reconnects that subwoofer", async () => {
       if (!groupVolume() || !second) throw new Error("a group of two subwoofers is needed");
       expectPressed(await clickDriver(
-        { type: "custom:svs-subwoofer-panel-card", entity: groupVolume(), members: [{ entity: first }, { entity: second }], members_open: true, members_toggle: false },
+        { type: `custom:${GROUP_CARD}`, entity: groupVolume(), members: [{ entity: first }, { entity: second }], members_open: true, members_toggle: false },
         { [onDevice(first, "connected")]: false, [onDevice(second, "connected")]: true },
         (el) => membersOf(el)[0],
       ), [onDevice(first, "reconnect")]);
@@ -766,7 +777,7 @@
       if (!group || !second) throw new Error("a group of two subwoofers is needed");
       const calls = [];
       const fake = { ...hass(), states: mixedStates(), callService: async (domain, service, data) => { calls.push({ domain, service, data }); } };
-      const panel = document.createElement("svs-subwoofer-panel-card");
+      const panel = document.createElement(GROUP_CARD);
       panel.setConfig({ ...deployedPanel(group, first, second), state_content: ["state", "preset", "standby_mode"] });
       panel.hass = fake;
       stage().append(panel);
@@ -859,13 +870,13 @@
       const offered = (tile) => entityField(mainForm(tile).schema)?.selector?.entity?.include_entities;
       const { el } = hosted("svs-subwoofer-card-editor");
       el.setConfig({ type: "custom:svs-subwoofer-card", entity: first });
-      const tile = await tileEditorIn(el);
+      const tile = await mainTileEditorIn(el);
       const cardList = await until(() => offered(tile), "the card's entity list");
       expectEqual(cardList, [...subVolumes(), ...(groupVolume() ? [groupVolume()] : [])].sort(), "the card's entities");
 
       stage().replaceChildren();
-      const panel = hosted("svs-subwoofer-panel-card-editor").el;
-      panel.setConfig({ type: "custom:svs-subwoofer-panel-card", entity: groupVolume() ?? first, members: [{ entity: first }] });
+      const panel = hosted(`${GROUP_CARD}-editor`).el;
+      panel.setConfig({ type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first, members: [{ entity: first }] });
       const row = await tileEditorIn(panel);
       expectEqual(await until(() => offered(row), "the row's entity list"), subVolumes(), "a row's entities");
     });
@@ -942,19 +953,19 @@
   function under(el) {
     const page = rgba(getComputedStyle(document.body).backgroundColor);
     for (const n of ancestors(el).slice(1)) {
-      // The card's and the panel's own boxes are below their finish: they
-      // are handled with the card (its canvas, or its background)
-      if (n.parentNode instanceof ShadowRoot && n.parentNode.host.localName.startsWith("svs-subwoofer-")) continue;
-      if (n.localName === "svs-subwoofer-card" || n.localName === "svs-subwoofer-panel-card") {
+      if (n.localName === PART || n.localName === GROUP_CARD) {
         const box = [...n.shadowRoot.children].find((c) => c.localName !== "style");
         const canvas = ownCanvas(n);
         if (canvas) return samples(canvas, el).map((s) => over(s, page));
-        if (n.localName === "svs-subwoofer-panel-card") {
+        if (n.localName === GROUP_CARD) {
           const bg = rgba(getComputedStyle(box).backgroundColor);
           if (bg[3] > 0.99) return [bg];
         }
         continue;
       }
+      // The boxes inside them are below their finish: handled with the
+      // card itself (its canvas, or its background), above
+      if (n.parentNode instanceof ShadowRoot && n.parentNode.host.localName.startsWith("svs-subwoofer-")) continue;
       const bg = rgba(getComputedStyle(n).backgroundColor);
       if (bg[3] > 0.99) return [bg];
     }
@@ -1002,9 +1013,9 @@
     }
     for (const finish of ["fabric", "gloss_white"]) {
       for (const style of ["match", "flat", "console"]) {
-        const panel = document.createElement("svs-subwoofer-panel-card");
+        const panel = document.createElement(GROUP_CARD);
         panel.setConfig({
-          type: "custom:svs-subwoofer-panel-card", entity: first, finish, features_style: style, features: [features[0]],
+          type: `custom:${GROUP_CARD}`, entity: first, finish, features_style: style, features: [features[0]],
           members: [{ entity: first, features: [features[1], features[3]], features_position: "inline" }],
         });
         panel.hass = { ...hass(), callService: () => {} };
@@ -1108,9 +1119,9 @@
     plain.hass = shown;
     box.append(plain);
     if (second) {
-      const panel = document.createElement("svs-subwoofer-panel-card");
+      const panel = document.createElement(GROUP_CARD);
       panel.setConfig({
-        type: "custom:svs-subwoofer-panel-card", entity: groupVolume() ?? first, name: "Panel",
+        type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first, name: "Panel",
         finish: "black_ash", features_style: "match", features: [{ type: "custom:svs-subwoofer-presets" }, features[1]], features_position: "inline",
         members: [first, second].map((entity) => ({
           entity, state_content: ["state", "preset"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline",
@@ -1121,14 +1132,14 @@
     }
     // The panel as deployed (the regression baseline), with its rows open
     if (second && groupVolume()) {
-      const deployed = document.createElement("svs-subwoofer-panel-card");
+      const deployed = document.createElement(GROUP_CARD);
       deployed.setConfig({ ...deployedPanel(groupVolume(), first, second), members_open: true, members_toggle: false });
       deployed.hass = shown;
       box.append(deployed);
     }
     // The same panel with its subwoofers disagreeing (new in this card)
     if (extras && second && groupVolume()) {
-      const mixed = document.createElement("svs-subwoofer-panel-card");
+      const mixed = document.createElement(GROUP_CARD);
       mixed.setConfig({
         ...deployedPanel(groupVolume(), first, second), name: "Both (mixed)",
         state_content: ["state", "preset", "standby_mode"], members_open: true, members_toggle: false,

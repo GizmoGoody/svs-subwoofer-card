@@ -106,29 +106,29 @@ export class SvsPresetsEditor extends LightEditor {
 // ---------------------------------------------------------------------------
 
 /**
- * The panel's volume feature whose settings are being opened: a member
+ * The card's volume feature whose settings are being opened: a member
  * subwoofer's, which can copy the main subwoofer's (volume), or the main
  * subwoofer's, which can be copied to every member (copyTo). Home
  * Assistant's editor dialog opens a feature's settings itself, outside the
- * panel's editor, so the panel editor marks here which feature it is, and
+ * card's editor, so the card's editor marks here which feature it is, and
  * the volume settings editor opened next for that feature takes the mark.
  */
-export interface PanelVolume {
+export interface CardVolume {
   key: string;
   volume?: () => Config | undefined;
   members?: () => number;
   copyTo?: (volume: Config) => void;
 }
-let panelVolume: PanelVolume | null = null;
-export const markPanelVolume = (mark: PanelVolume | null): void => {
-  panelVolume = mark;
+let cardVolume: CardVolume | null = null;
+export const markCardVolume = (mark: CardVolume | null): void => {
+  cardVolume = mark;
 };
 
-/** The mark for this configuration, taken once: another editor opened later with the same settings is not the panel's. */
-function takePanelVolume(config: Config): PanelVolume | null {
-  if (panelVolume?.key !== JSON.stringify(config)) return null;
-  const mark = panelVolume;
-  panelVolume = null;
+/** The mark for this configuration, taken once: another editor opened later with the same settings is not the card's. */
+function takeCardVolume(config: Config): CardVolume | null {
+  if (cardVolume?.key !== JSON.stringify(config)) return null;
+  const mark = cardVolume;
+  cardVolume = null;
   return mark;
 }
 
@@ -136,14 +136,14 @@ export class SvsVolumeEditor extends LightEditor {
   // What the form shows: the configuration's values, or what is being typed
   private _data: Config = {};
   private _note = "";
-  // Opened for a panel's volume feature (see PanelVolume)
-  private _panel?: PanelVolume | null;
+  // Opened for a card's volume feature (see CardVolume)
+  private _card?: CardVolume | null;
 
   setConfig(config: Config): void {
     // The configuration this editor just sent comes back here: the fields
     // already show it (an emptied field included), so they are left alone
     const echo = !!this._config && same(config, this._config);
-    if (this._panel === undefined) this._panel = takePanelVolume(config);
+    if (this._card === undefined) this._card = takeCardVolume(config);
     this._config = config;
     if (!echo) this._data = volumeData(config);
     this.requestUpdate();
@@ -170,9 +170,9 @@ export class SvsVolumeEditor extends LightEditor {
       ] : []),
     ];
     // Copy from main: on a member's volume, when the main subwoofer has one.
-    // Copy to members: on the main subwoofer's volume, when the panel has members.
-    const toMembers = !!this._panel?.copyTo && (this._panel.members?.() ?? 0) > 0;
-    const fromMain = !!this._panel?.volume?.();
+    // Copy to members: on the main subwoofer's volume, when the card has members.
+    const toMembers = !!this._card?.copyTo && (this._card.members?.() ?? 0) > 0;
+    const fromMain = !!this._card?.volume?.();
     return html`<style>.note { color: var(--secondary-text-color); font-size: var(--ha-font-size-s, 12px); margin-top: 8px; min-height: 1em; }</style>
       <ha-button style=${toMembers || fromMain ? "" : "display: none"} @click=${this._copy}>${toMembers ? "Copy to members" : "Copy from main"}</ha-button>
       <ha-form .hass=${this._hass} .schema=${schema} .data=${this._data} .computeLabel=${label} .computeHelper=${helper}
@@ -182,14 +182,14 @@ export class SvsVolumeEditor extends LightEditor {
 
   private _copy = (): void => {
     // The main subwoofer's range and thresholds go to every member
-    if (this._panel?.copyTo) {
-      this._panel.copyTo(copy(this._config!));
+    if (this._card?.copyTo) {
+      this._card.copyTo(copy(this._config!));
       this._note = "Copied to every member subwoofer.";
       this.requestUpdate();
       return;
     }
     // The main subwoofer's range and thresholds replace this member's
-    const volume = this._panel?.volume?.();
+    const volume = this._card?.volume?.();
     if (!volume) return;
     this._config = { ...copy(volume), type: this._config!.type };
     this._data = volumeData(this._config);

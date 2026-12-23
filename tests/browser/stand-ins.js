@@ -567,21 +567,6 @@ customElements.define("ha-icon-button", class extends HTMLElement {
   }
 });
 
-// expander-card (custom:expander-card): its card (ha-card) holds the header
-// card in .title-card-container and the cards inside below it
-customElements.define("expander-card", class extends HTMLElement {
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" }).innerHTML = `<style>ha-card { display: block; background: #333; }</style>
-      <ha-card><div class="title-card-container"></div><div class="children-container"></div></ha-card>`;
-  }
-
-  add(header, children) {
-    this.shadowRoot.querySelector(".title-card-container").append(header);
-    this.shadowRoot.querySelector(".children-container").append(...children);
-  }
-});
-
 window.cardHelperCalls = [];
 window.loadCardHelpers = async () => ({
   createCardElement: (config) => {

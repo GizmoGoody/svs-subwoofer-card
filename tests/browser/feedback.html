@@ -32,21 +32,21 @@
   }
 
   runChecks(async () => {
-    // B-1: the console badge is GizmoGoody's card-badge: 🔊 SVS Subwoofer Card, its version and the repository
-    check("B-1 badge", consoleLines.some((l) => l.includes("🔊") && l.includes("SVS Subwoofer Card") && l.includes("GizmoGoody")),
+    // B-1: the console badge is GizmoGoody's card-badge: 🔊 SVS subwoofer card, its version and the repository
+    check("B-1 badge", consoleLines.some((l) => l.includes("🔊") && /SVS subwoofer card/i.test(l) && l.includes("GizmoGoody")),
       `the GizmoGoody badge (${consoleLines.find((l) => /svs/i.test(l))})`);
     check("B-1 badge", consoleLines.some((l) => l.includes("https://github.com/GizmoGoody/svs-subwoofer-card")), "with the repository's link");
 
     // C-1: the cards in the card picker
     const cards = customCards.filter((c) => c.type.startsWith("svs-"));
-    check("C-1 picker", JSON.stringify(cards.map((c) => [c.type, c.name, c.preview])) === JSON.stringify([["svs-subwoofer-card", "SVS Subwoofer", true], ["svs-subwoofer-panel-card", "SVS Subwoofer panel", true]]),
+    check("C-1 picker", JSON.stringify(cards.map((c) => [c.type, c.name, c.preview])) === JSON.stringify([["svs-subwoofer-card", "SVS subwoofer", true]]),
       JSON.stringify(cards.map((c) => [c.type, c.name])));
     check("C-1 picker", cards.every((c) => c.documentationURL?.startsWith("https://github.com/GizmoGoody/svs-subwoofer-card")), "linked to the README");
 
     // W-1: no contractions anywhere the card writes text (editors, cards, features)
     const hass = makeHass();
     const editor = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: BOTH, finish: "black_ash" }, { hass });
-    const panelEditor = addEditor("svs-subwoofer-panel-card-editor", panelConfig({ finish: "fabric" }), { hass });
+    const panelEditor = addEditor(`${GROUP_CARD}-editor`, panelConfig({ finish: "fabric" }), { hass });
     const presets = customElements.get("svs-subwoofer-presets").getConfigElement();
     presets.hass = hass;
     presets.context = { entity_id: BOTH };

@@ -16,7 +16,7 @@
   const tileEditorsOf = (editor) => deep(editor, "*").filter((el) => el instanceof TileEditor());
   const ownForms = (editor) => [...editor.shadowRoot.querySelectorAll("ha-form")];
   const formWith = (editor, name) => deep(editor, "ha-form").find((f) => f.fields.includes(name));
-  const headings = (editor) => deep(editor, '[slot="header"]').filter((h) => h.checkVisibility()).map(textOf);
+  const headings = (editor) => deep(editor, '[slot="header"]').filter((h) => h.checkVisibility()).map((h) => named(textOf(h)));
   const buttonNamed = (root, text) => deep(root, "ha-button").find((b) => textOf(b) === text);
   const iconButton = (root, label) => deep(root, "ha-icon-button").find((b) => b.getAttribute("aria-label") === label);
   const optionLabels = (field) => field.selector.select.options.map((o) => (typeof o === "string" ? o : o.label));
@@ -44,10 +44,10 @@
     await until(() => tileEditorsOf(editor).length === 1);
     const tile = tileEditorsOf(editor)[0];
 
-    // E-1: the tile card's own editor first, then the SVS Subwoofer section
-    const order = [...editor.shadowRoot.children].filter((el) => el.localName !== "style").map((el) => (el instanceof TileEditor() ? "tile" : el.localName));
-    check("E-1 layout", order[0] === "tile" && order.includes("ha-expansion-panel") && JSON.stringify(headings(editor)) === '["SVS Subwoofer"]',
-      `${order.join(", ")}; ${headings(editor).join(", ")}`);
+    // E-1: the tile card's own editor first, then the SVS subwoofer section
+    const firstHeading = deep(editor, '[slot="header"]').find((h) => h.checkVisibility());
+    check("E-1 layout", tile.getBoundingClientRect().top <= firstHeading.getBoundingClientRect().top && headings(editor)[0] === "SVS subwoofer",
+      headings(editor).join(", "));
     const finishForm = formWith(editor, "finish");
     check("E-1 finishes", sameJson(optionLabels(finishForm.field("finish")), ["None (theme)", "Premium Black Ash", "Black Oak Real Wood Veneer", "Piano Gloss Black", "Piano Gloss White", "Fabric", "Grille"]),
       optionLabels(finishForm.field("finish")).join(", "));
@@ -56,7 +56,7 @@
 
     // E-6: the labels and helpers
     const texts = {
-      bluetooth: ["Bluetooth badge", "A tap on the driver connects or disconnects, unless Icon tap behavior (under Interactions) is set to something else. On a group subwoofer in the panel card, the badge and the tap cover its member subwoofers."],
+      bluetooth: ["Bluetooth badge", "A tap on the driver connects or disconnects, unless Icon tap behavior (under Interactions) is set to something else. On a group with member subwoofers, the badge and the tap cover them."],
       driver_ring: ["Driver ring", "In the active preset's color, or the volume threshold's color."],
       standby_badge: ["Standby mode badge", "A letter on the driver for the standby mode: A (Auto), O (On) or T (Trigger)."],
       vibration: ["Shake when the volume or preset changes", "The driver shakes harder at a higher volume. It stays still for anyone who has reduced motion turned on."],
@@ -86,19 +86,18 @@
     check("E-8 handed back", sameJson(tile.config.state_content, []) && sameJson(tile.config.features, [{ type: "custom:svs-subwoofer-volume" }]),
       `a removed state content stays removed, an added feature shows (${JSON.stringify(tile.config)})`);
 
-    // E-5: a finish adds Finish extent, Features style and Randomize, with their defaults
+    // E-5: a finish adds Features style and Randomize, with their defaults
     finishForm.edit({ finish: "black_ash" });
-    check("E-5 finish", last(editor).finish === "black_ash" && last(editor).pattern === 4242 && last(editor).finish_extent === "card" && last(editor).features_style === "match",
+    check("E-5 finish", last(editor).finish === "black_ash" && last(editor).pattern === 4242 && last(editor).features_style === "match",
       JSON.stringify(last(editor)));
     editor.setConfig(last(editor));
     await settle();
     const finished = formWith(editor, "bluetooth");
-    check("E-5 finish", sameJson(finished.fields, ["finish_extent", "features_style", "bluetooth", "driver_ring", "standby_badge", "vibration"]), finished.fields.join(", "));
-    check("E-5 finish", sameJson(optionLabels(finished.field("features_style")), ["Match style", "Flat", "Console"]) && sameJson(optionLabels(finished.field("finish_extent")), ["Card", "Container"]),
-      `${optionLabels(finished.field("features_style")).join(", ")}; ${optionLabels(finished.field("finish_extent")).join(", ")}`);
-    check("E-6 texts", finished.helper("finish_extent") === "Normally set to Card. Set to Container when the SVS Subwoofer card is contained in another card (e.g. Expander card) to extend the selected Finish to that card."
-      && finished.helper("features_style") === "Match style: the finish shows through the feature controls. Flat: similar to match but without grain or reflections. Console: 3D machine appearance.",
-      "Finish extent and Features style helpers");
+    check("E-5 finish", sameJson(finished.fields, ["features_style", "bluetooth", "driver_ring", "standby_badge", "vibration"]), finished.fields.join(", "));
+    check("E-5 finish", sameJson(optionLabels(finished.field("features_style")), ["Match style", "Flat", "Console"]),
+      optionLabels(finished.field("features_style")).join(", "));
+    check("E-6 texts", finished.helper("features_style") === "Match style: the finish shows through the feature controls. Flat: similar to match but without grain or reflections. Console: 3D machine appearance.",
+      "Features style helper");
     const randomize = deep(editor, "ha-button").find((b) => /^Randomize/.test(textOf(b)));
     check("E-5 randomize", textOf(randomize) === "Randomize grain" && randomize.checkVisibility(), `named for what it changes (${textOf(randomize)})`);
     randomize.click();
@@ -109,7 +108,7 @@
     await settle();
     check("E-5 randomize", textOf(randomize) === "Randomize reflections", textOf(randomize));
     finishForm.edit({ finish: "none" });
-    check("E-5 none", !("pattern" in last(editor)) && !("finish_extent" in last(editor)) && !("features_style" in last(editor)), JSON.stringify(last(editor)));
+    check("E-5 none", !("pattern" in last(editor)) && !("features_style" in last(editor)), JSON.stringify(last(editor)));
     editor.setConfig(last(editor));
     await settle();
     check("E-5 none", !randomize.checkVisibility(), "no Randomize without a finish");
@@ -156,16 +155,16 @@
       check("E-9 group alone", both.fields.includes(MENU), "changed to one subwoofer, the menu shows");
     }
 
-    // The panel's editor
-    const panel = addEditor("svs-subwoofer-panel-card-editor", panelConfig({ finish: "none", vibration: true, bluetooth: "show", standby_badge: false, driver_ring: true }));
+    // The editor of a card with member subwoofers
+    const panel = addEditor(`${GROUP_CARD}-editor`, panelConfig({ finish: "none", vibration: true, bluetooth: "show", standby_badge: false, driver_ring: true }));
     await until(() => tileEditorsOf(panel).length === 2);
     // The main card's tile editor, and the member subwoofer's on the selected tab
     const main = tileEditorsOf(panel).find((t) => t.config.entity === BOTH);
     const member = tileEditorsOf(panel).find((t) => t.config.entity !== BOTH);
     const tabs = deep(panel, '[role="tab"]');
 
-    // PE-1: the card's options, then SVS Subwoofer, then Member subwoofers with numbered tabs
-    check("PE-1 layout", sameJson(headings(panel), ["SVS Subwoofer", "Member subwoofers"]), headings(panel).join(", "));
+    // PE-1: the card's options, then SVS subwoofer, then Member subwoofers with numbered tabs
+    check("PE-1 layout", sameJson(headings(panel), ["SVS subwoofer", "Member subwoofers"]), headings(panel).join(", "));
     const top = (el) => el.getBoundingClientRect().top;
     check("PE-1 layout", top(main) <= top(deep(panel, '[slot="header"]').find((h) => h.checkVisibility())) && top(member) > top(tabs[0]),
       `the main card's tile editor first; a member's below the tabs (${top(main)}, ${top(deep(panel, '[slot="header"]').find((h) => h.checkVisibility()))}, ${top(member)}, ${top(tabs[0])})`);
@@ -185,7 +184,7 @@
       check("E-9 panel", sameJson(last(panel).members[0].icon_tap_action, { action: "none" }) && !(MENU in last(panel).members[0]) && member.fields.includes("icon_tap_action"), JSON.stringify(last(panel).members[0]));
       member.change({ ...member.config, [MENU]: "connection" });
       check("E-9 panel", !("icon_tap_action" in last(panel).members[0]) && !(MENU in last(panel)), JSON.stringify(last(panel).members[0]));
-      const bare = addEditor("svs-subwoofer-panel-card-editor", panelConfig({ members: [{ entity: LEFT }] }));
+      const bare = addEditor(`${GROUP_CARD}-editor`, panelConfig({ members: [{ entity: LEFT }] }));
       await until(() => tileEditorsOf(bare).length === 2);
       const bareMain = tileEditorsOf(bare).find((t) => t.config.entity === BOTH);
       const withMember = bareMain.fields.includes(MENU);
@@ -233,7 +232,7 @@
     check("FE-3 copy", sameJson(last(fromMain), { type: "custom:svs-subwoofer-volume", min: -40 }), JSON.stringify(last(fromMain)));
 
     // PE-3: duplicate, move and remove a member subwoofer
-    const one = addEditor("svs-subwoofer-panel-card-editor", panelConfig({ members: [{ entity: LEFT, name: "L", features: [{ type: "custom:svs-subwoofer-volume" }] }] }));
+    const one = addEditor(`${GROUP_CARD}-editor`, panelConfig({ members: [{ entity: LEFT, name: "L", features: [{ type: "custom:svs-subwoofer-volume" }] }] }));
     await until(() => tileEditorsOf(one).length === 2);
     check("PE-3 buttons", ["Duplicate", "Move before", "Move after", "Remove this subwoofer"].every((l) => iconButton(one, l)) && iconButton(one, "Move before").disabled && iconButton(one, "Move after").disabled,
       "Duplicate, Move before, Move after, Remove; moves disabled at the ends");
@@ -250,7 +249,7 @@
     check("PE-3 remove", last(one).members.length === 1, JSON.stringify(last(one).members));
 
     // PE-2: adding a subwoofer: those not in the panel yet, by name
-    const empty = addEditor("svs-subwoofer-panel-card-editor", panelConfig({ members: [] }));
+    const empty = addEditor(`${GROUP_CARD}-editor`, panelConfig({ members: [] }));
     await until(() => formWith(empty, "entity") && formWith(empty, "entity").field("entity")?.selector.select);
     const addForm = deep(empty, "ha-form").find((f) => f.field("entity")?.selector.select);
     check("PE-2 add", addForm.label("entity") === "Subwoofer to add" && sameJson(optionLabels(addForm.field("entity")), ["Subwoofer Left", "Subwoofer Right"]),
