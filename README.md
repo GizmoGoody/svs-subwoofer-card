@@ -84,7 +84,7 @@ features_position: inline
 
 Below a group, the card can show the group's subwoofers, all on one surface: the finish covers the whole card. A new card starts this way when you have a subwoofer group. Each member subwoofer has its own name, state content and features.
 
-The editor shows the main subwoofer's tile card options first, then the **SVS subwoofer** section, then the **Member subwoofers** section, one numbered tab each. With member subwoofers, set the main card's entity to their group subwoofer. For a single subwoofer, leave out the member subwoofers.
+The editor shows the main subwoofer's tile card options first, then the **SVS subwoofer** section, with **Member subwoofers** inside it, one numbered tab each. With member subwoofers, set the main card's entity to their group subwoofer. For a single subwoofer, leave out the member subwoofers.
 
 When the card is for a group and its subwoofers disagree, the group itself reports Unknown, so the card shows its member subwoofers instead: the state content shows the range of their volumes (for example -20 to -12 dB) and their presets and standby modes (LOW / HIGH), and the standby badge shows M. The volume slider spans their volumes, and dragging it moves every subwoofer by the same amount, so the differences between them stay as they were.
 
