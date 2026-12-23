@@ -49,7 +49,10 @@
     }
     throw new Error(`Timed out waiting for ${what}${last ? ` (${last})` : ""}`);
   }
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // The same values: an object's keys in any order (the saved YAML keeps no order that matters), an array's in its own
+  const sorted = (value) => (Array.isArray(value) ? value.map(sorted)
+    : value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value);
+  const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
   function expectEqual(actual, expected, what) {
     if (!same(actual, expected)) throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
   }
