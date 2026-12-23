@@ -341,6 +341,34 @@
     check("FE-1 presets", sameJson(last(presets).presets_shown, ["HIGH", "LOW"]), `reordered presets keep their order (${JSON.stringify(last(presets))})`);
     check("FE-1 saved", sameJson(last(presets), { type: "custom:svs-subwoofer-presets", presets_shown: ["HIGH", "LOW"] }), `without the defaults (${JSON.stringify(last(presets))})`);
     check("FE-1 presets", pForm.helper("style") === "Buttons: a key for each preset; the active preset's key is lit.", `Style's help, for the choice made (${pForm.helper("style")})`);
+    check("FE-1 show", pForm.label("show") === "Show" && sameJson(optionLabels(pForm.field("show") ?? {}), ["Icons", "Names", "Icons and names"]) && pForm.data.show === "icons"
+      && pForm.helper("show") === "Icons: each key shows its icon.", `Show: icons by default, with its help (${pForm.data.show}: ${pForm.helper("show")})`);
+    await settle();
+    pForm.edit({ show: "names" });
+    check("FE-1 show", sameJson(last(presets), { type: "custom:svs-subwoofer-presets", show: "names", presets_shown: ["HIGH", "LOW"] }), JSON.stringify(last(presets)));
+    await settle();
+    pForm.edit({ show: "icons", style: "cycle" });
+    check("FE-1 show", sameJson(last(presets), { type: "custom:svs-subwoofer-presets", style: "cycle", show: "icons", presets_shown: ["HIGH", "LOW"] }),
+      `the cycle button shows its icon and name unless chosen (${JSON.stringify(last(presets))})`);
+    const oldStyle = await featureEditor("svs-subwoofer-presets", { type: "custom:svs-subwoofer-presets", style: "presets_cycle" });
+    check("FE-1 saved", sameJson(oldStyle.sent.at(-1), { type: "custom:svs-subwoofer-presets", style: "cycle" }), `a style saved before 2.2.0, saved as cycle (${JSON.stringify(oldStyle.sent.at(-1))})`);
+    const oldButtons = await featureEditor("svs-subwoofer-presets", { type: "custom:svs-subwoofer-presets", style: "presets_buttons" });
+    check("FE-1 saved", sameJson(oldButtons.sent.at(-1), { type: "custom:svs-subwoofer-presets" }), `presets_buttons, the default, left out (${JSON.stringify(oldButtons.sent.at(-1))})`);
+    const slotEditor = await featureEditor("svs-subwoofer-presets", { type: "custom:svs-subwoofer-presets", presets_shown: ["LOW", "Default"] });
+    check("FE-1 presets", slotEditor.querySelector("ha-form").data.icon_Default === "mdi:restore", `Default starts with the restore icon (${slotEditor.querySelector("ha-form").data.icon_Default})`);
+
+    // FE-5: the standby mode's settings: Show, names by default
+    const standbyTag = customElements.get("svs-subwoofer-standby");
+    check("FE-5 standby", !!standbyTag.getConfigElement, "the standby mode has settings");
+    if (standbyTag.getConfigElement) {
+      const standby = await featureEditor("svs-subwoofer-standby", { type: "custom:svs-subwoofer-standby" });
+      const sForm = standby.querySelector("ha-form");
+      check("FE-5 standby", sameJson(sForm.fields, ["show"]) && sForm.data.show === "names" && sForm.helper("show") === "Names: each key shows its name.", `${sForm.fields}: ${sForm.data.show}`);
+      sForm.edit({ show: "icons" });
+      check("FE-5 standby", sameJson(last(standby), { type: "custom:svs-subwoofer-standby", show: "icons" }), JSON.stringify(last(standby)));
+      sForm.edit({ show: "names" });
+      check("FE-5 standby", sameJson(last(standby), { type: "custom:svs-subwoofer-standby" }), `Names, the default, left out (${JSON.stringify(last(standby))})`);
+    }
 
     // FE-2: the volume's settings
     const volume = await featureEditor("svs-subwoofer-volume", { type: "custom:svs-subwoofer-volume" });

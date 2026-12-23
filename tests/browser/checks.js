@@ -27,6 +27,9 @@ const KNOWN_ON_PROTOTYPE = {
   "PE-5": "change: a Subwoofer device field in place of the entity picker",
   "PE-4": "change: a Subwoofer device field in place of the entity picker",
   "PE-6": "change: Tap behavior shows or hides the member subwoofers; When the card loads",
+  "P-7": "change: the presets have Show, and an icon for each slot",
+  "S-3": "change: the standby mode has Show, with an icon for each mode",
+  "FE-5": "change: the standby mode has settings: Show",
 };
 
 // The card before the rewrite had two cards: one for a single subwoofer, and

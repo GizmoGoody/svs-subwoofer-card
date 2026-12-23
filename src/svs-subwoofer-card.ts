@@ -19,13 +19,14 @@ import { SvsSubwooferCard } from "./card/card";
 import { SvsSubwooferTile } from "./card/tile";
 import { SvsSubwooferCardEditor } from "./editor/card-editor";
 import { SvsSubwooferOptionsEditor } from "./editor/options-editor";
-import { FEATURES, SvsPresetsEditor, SvsVolumeEditor } from "./features";
+import { FEATURES, SvsPresetsEditor, SvsStandbyEditor, SvsVolumeEditor } from "./features";
 import { isSvs, sibling } from "./subwoofer/device";
 
 if (!customElements.get(CARD_TYPE)) {
   for (const [tag, feature] of FEATURES) define(tag, feature);
   define(`${FEATURES[0][0]}-editor`, SvsPresetsEditor);
   define(`${FEATURES[1][0]}-editor`, SvsVolumeEditor);
+  define(`${FEATURES[2][0]}-editor`, SvsStandbyEditor);
   define(CARD_TYPE, SvsSubwooferCard);
   define(EDITOR_TYPE, SvsSubwooferCardEditor);
   define(TILE_TYPE, SvsSubwooferTile);

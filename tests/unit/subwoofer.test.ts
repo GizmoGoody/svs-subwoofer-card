@@ -6,6 +6,8 @@ import { fromGestures, gestureMenus, menuName, toGestures, withGestures } from "
 import { DARK_TEXT, LIGHT_TEXT, textOnRgb } from "../../src/subwoofer/colors";
 import { connectionOf, connectionTargets } from "../../src/subwoofer/connection";
 import { shortNames, standbyLabel } from "../../src/subwoofer/device";
+import { presetDefaults, presetStyleOf } from "../../src/subwoofer/presets";
+import { standbyIcon } from "../../src/features/standby";
 import { levelOf, sliderRange, thresholdColor, thresholdsOf, valueAt, volumeConfig } from "../../src/subwoofer/volume";
 
 const THRESHOLDS = [{ color: "red" }, { below: -15, color: "yellow" }, { below: -30, color: "green" }];
@@ -152,8 +154,27 @@ describe("U-9 old options", () => {
     expect(convert({ entity: "number.a", members, members_toggle: false, tap_action: tap })).toEqual({ entity: "number.a", members, tap_action: tap });
     expect(convert({ entity: "number.a", members_toggle: true })).toEqual({ entity: "number.a" });
   });
+  it("reads the presets' old style values, on the card's features and its member subwoofers'", () => {
+    const volume = { type: "custom:svs-subwoofer-volume", style: "presets_cycle" };
+    expect(convert({ entity: "number.a", features: [{ type: "custom:svs-subwoofer-presets", style: "presets_cycle" }, volume], members: [{ entity: "number.l", features: [{ type: "custom:svs-subwoofer-presets", style: "presets_buttons", show: "names" }] }] })).toEqual({
+      entity: "number.a", features: [{ type: "custom:svs-subwoofer-presets", style: "cycle" }, volume], members: [{ entity: "number.l", features: [{ type: "custom:svs-subwoofer-presets", show: "names" }] }],
+    });
+    const now = { entity: "number.a", features: [{ type: "custom:svs-subwoofer-presets", style: "cycle" }] };
+    expect(convert(now)).toBe(now);
+    expect([presetStyleOf({ style: "presets_cycle" }), presetStyleOf({ style: "cycle" }), presetStyleOf({ style: "presets_buttons" }), presetStyleOf({})]).toEqual(["cycle", "cycle", "buttons", "buttons"]);
+  });
   it("gives a card's member subwoofers its badges, except their own", () => {
     expect(memberConfig({ badges: { connection: false, standby: true } }, { entity: "number.l", badges: { standby: false } }, "Left").badges).toEqual({ connection: false, standby: false });
+  });
+});
+
+describe("U-10 feature icons", () => {
+  it("gives presets their volume icon, else their slot's number; Default the restore icon", () => {
+    const names = ["Movie", "LOW", "Night", "Default", "Manual"];
+    expect(names.slice(0, 4).map((n) => presetDefaults(n, names).icon)).toEqual(["mdi:numeric-1-circle-outline", "mdi:volume-low", "mdi:numeric-3-circle-outline", "mdi:restore"]);
+  });
+  it("gives each standby mode its letter", () => {
+    expect(["Auto ON", "ON", "Trigger"].map(standbyIcon)).toEqual(["mdi:alpha-a-circle-outline", "mdi:alpha-o-circle-outline", "mdi:alpha-t-circle-outline"]);
   });
 });
 

@@ -29,6 +29,8 @@
   // The member subwoofers shown at load, and always shown (no gesture hides
   // them): before the rewrite, members_open and members_toggle
   const EXPANDED = PROTOTYPE ? { members_open: true } : { views: { card_load: "expanded" } };
+  // The presets' Cycle button, as the card before the rewrite wrote it too
+  const CYCLE = PROTOTYPE ? "presets_cycle" : "cycle";
   const ALWAYS_SHOWN = PROTOTYPE ? { members_open: true, members_toggle: false } : { tap_action: { action: "more-info" } };
 
   const hass = () => document.querySelector("home-assistant").hass;
@@ -513,7 +515,7 @@
       setFormValue(mainForm(tile), { state_content: ["state", "preset"] });
       await until(() => same(mainForm(tile).data?.state_content, ["state", "preset"]), "the row's form to show two state contents");
       expectEqual(saved.at(-1).members[0].state_content, ["state", "preset"], "saved row state content");
-      setFeatures(tile, [{ type: "custom:svs-subwoofer-volume" }, { type: "custom:svs-subwoofer-presets", style: "presets_cycle" }]);
+      setFeatures(tile, [{ type: "custom:svs-subwoofer-volume" }, { type: "custom:svs-subwoofer-presets", style: CYCLE }]);
       await until(() => featuresEditor(tile)?.features?.length === 2, "the row's features list to show two features");
       expectEqual(saved.at(-1).members[0].features.length, 2, "saved row features");
 
@@ -1084,7 +1086,7 @@
     const thresholds = [{ below: -30, color: "green" }, { below: -15, color: "yellow" }, { color: "red" }];
     const features = [
       { type: "custom:svs-subwoofer-presets", presets_shown: ["LOW", "MEDIUM", "HIGH", "Default"] },
-      { type: "custom:svs-subwoofer-presets", style: "presets_cycle" },
+      { type: "custom:svs-subwoofer-presets", style: CYCLE },
       { type: "custom:svs-subwoofer-volume", volume_thresholds: thresholds },
       { type: "custom:svs-subwoofer-standby" },
     ];

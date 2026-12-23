@@ -23,15 +23,39 @@ export interface PresetLook {
   icon?: string;
 }
 
-/** The usual preset names start in green, yellow and red, with volume icons; others in the feature color. */
-export function presetDefaults(name: string): PresetLook {
+/**
+ * The usual preset names start in green, yellow and red, with volume icons;
+ * others in the feature color, with their slot's number (names: the
+ * subwoofer's presets, in slot order). Default, the factory settings, has
+ * the restore icon.
+ */
+export function presetDefaults(name: string, names: string[] = []): PresetLook {
   const n = name.toLowerCase();
   if (n.includes("low")) return { color: "green", icon: "mdi:volume-low" };
   if (n.includes("med")) return { color: "yellow", icon: "mdi:volume-medium" };
   if (n.includes("high")) return { color: "red", icon: "mdi:volume-high" };
-  return {};
+  if (name === FACTORY_PRESET) return { icon: "mdi:restore" };
+  const slot = defaultShown(names).indexOf(name) + 1;
+  return slot > 0 && slot < 10 ? { icon: `mdi:numeric-${slot}-circle-outline` } : {};
 }
 
 /** A preset's color and icon: its own from the feature's settings, else its defaults. */
-export const presetLook = (config: Config | undefined, name: string): PresetLook =>
-  ({ ...presetDefaults(name), ...(config?.presets?.[name] ?? {}) });
+export const presetLook = (config: Config | undefined, name: string, names: string[] = []): PresetLook =>
+  ({ ...presetDefaults(name, names), ...(config?.presets?.[name] ?? {}) });
+
+// The presets' styles: their values, and before version 2.2.0
+export const PRESET_STYLES: [string, string][] = [["buttons", "Buttons"], ["cycle", "Cycle button"]];
+const OLD_STYLES: Record<string, string> = { presets_buttons: "buttons", presets_cycle: "cycle" };
+
+/** The presets' style: Buttons unless Cycle button is chosen; read as saved before version 2.2.0 too (TEMPORARY, see card/convert.ts). */
+export const presetStyleOf = (config?: Config): string => (OLD_STYLES[config?.style] ?? config?.style) === "cycle" ? "cycle" : "buttons";
+
+/**
+ * TEMPORARY (see card/convert.ts): the presets' settings with the style's
+ * value now (Buttons, the default, left out), the same object when it is.
+ */
+export function convertPresetStyle(config: Config): Config {
+  if (!(config && typeof config.style === "string" && config.style in OLD_STYLES)) return config;
+  const { style, ...rest } = config;
+  return OLD_STYLES[style] === "cycle" ? { ...rest, style: "cycle" } : rest;
+}

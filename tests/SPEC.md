@@ -25,6 +25,7 @@ The gate: both suites pass on `reference/prototype.js` (the card before the rewr
 | E-3 | change: the editor leaves out the card's options at their defaults (approved) |
 | PE-6 | change: Tap behavior's Expanded view shows or hides the member subwoofers, and When the card loads replaces Show at load (approved) |
 | K-14, E-9 | change: every gesture has a menu with the card's own actions, which have names (approved) |
+| P-7, S-3, FE-5 | change: the presets and standby mode have Show (Icons, Names, or Icons and names), with an icon for each preset slot and each standby mode (approved) |
 
 Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory (theme-agnostic, alphabetical subwoofer lists, no legacy aliases), and the owner's feedback in past sessions.
 
@@ -79,11 +80,13 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | P-1 | Presets: one button per preset, in the subwoofer's slot order; Default and Manual left out |
 | P-2 | A preset button always loads its preset, even the one shown |
 | P-3 | The active preset filled in its color; LOW, MEDIUM and HIGH start green, yellow and red, with volume icons |
-| P-4 | The cycle button shows the active preset; a tap loads the next; from Manual, the first |
+| P-4 | The cycle button shows the active preset, with its icon and name unless Show is chosen; a tap loads the next; from Manual, the first; presets_cycle, saved before 2.2.0, still read |
 | P-5 | The active key's text reads on its color: dark or white, whichever contrasts more (WCAG) |
 | P-6 | A tap on a feature does not reach the cards around it |
+| P-7 | Show: Icons (the default), Names, or Icons and names; a preset with no icon of its own has its slot's number (1, 2, 3), Default the restore icon; each key named for assistive technology |
 | S-1 | Standby mode as buttons: Auto, Trigger and On, styled like the preset buttons |
 | S-2 | The selected mode's text reads on the feature color from the first render |
+| S-3 | Show: Names (the default), Icons (A, O and T for Auto, On and Trigger), or Icons and names; each key named for assistive technology |
 | V-1 | Volume slider range: the whole -60 to 0 dB, or Slider from and Slider to |
 | V-2 | Thresholds: three ranges shown faintly; the filled part in the color of the range it ends in |
 | V-3 | A drag sets the volume once, where it ends, and the slider stays there until the subwoofer reports it |
@@ -110,10 +113,11 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | PE-4 | A member subwoofer's tab: Subwoofer with only single subwoofers, then the tile card's editor, saved without type |
 | PE-5 | The main Subwoofer field's helper (With Member subwoofers, choose their group subwoofer.), and only there |
 | PE-6 | When the card loads (Collapsed or Expanded), only while a gesture shows or hides the member subwoofers |
-| FE-1 | The presets feature's settings: shown presets reorderable, each with color and icon; Default has none; Style's help for the choice made; defaults left out |
+| FE-1 | The presets feature's settings: shown presets reorderable, each with color and icon; Style (Buttons or Cycle button) and Show, each with its help for the choice made; defaults left out; presets_buttons and presets_cycle, saved before 2.2.0, saved as they are now |
 | FE-2 | The volume feature's settings: Slider from, Slider to, thresholds |
 | FE-3 | Copy to members on the main volume; Copy from main on a member's; never grayed out |
 | FE-4 | Copy from main shows only on a member subwoofer's volume |
+| FE-5 | The standby mode feature's settings: Show, Names by default, left out when Names |
 
 ## Options saved before version 2.1.0, browser: card.html and editor.html
 
@@ -121,7 +125,7 @@ Temporary: remove with `src/card/convert.ts`.
 
 | ID | Behavior |
 | --- | --- |
-| O-1 | Old options (finish, pattern, features_style, bluetooth, standby_badge) draw the same as in their groups (style, features_options, badges); the connection badge's old values, show and off, as true and false; members_toggle as Tap behavior, members_open as When the card loads |
+| O-1 | Old options (finish, pattern, features_style, bluetooth, standby_badge) draw the same as in their groups (style, features_options, badges); the connection badge's old values, show and off, as true and false; members_toggle as Tap behavior, members_open as When the card loads; the presets' style values presets_buttons and presets_cycle as buttons and cycle |
 | O-2 | A card with old options says so while the dashboard is edited, until it is saved |
 | O-3 | Opening the editor puts them in their groups, with their values now, for Save, on member subwoofers too |
 | O-4 | Handed back, nothing more changes |
@@ -147,7 +151,8 @@ Temporary: remove with `src/card/convert.ts`.
 | U-5 | Connection targets: reconnect those not connected, else disconnect all |
 | U-7 | Gesture menus: each menu's choice, what each saves, and the actions the tile card gets |
 | U-8 | Wrong options and values are refused, on the card and on a member subwoofer |
-| U-9 | Old options move into their groups; an option already in its group wins (temporary) |
+| U-9 | Old options move into their groups; an option already in its group wins; the presets' old style values on the features (temporary) |
+| U-10 | Presets have their volume icon, else their slot's number, Default the restore icon; standby modes their letter |
 | U-6 | Text on a color: dark or white, whichever contrasts more (WCAG) |
 
 ## Real Home Assistant frontend, real HA
