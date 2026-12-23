@@ -1,14 +1,25 @@
 // The features' settings, as Home Assistant's editor dialog opens them.
 import { html, LitElement, nothing, type TemplateResult } from "lit";
-import { copy, fire, same, type Config, type FeatureContext, type HomeAssistant } from "../ha";
+import { choiceHelp, copy, fire, same, type Config, type FeatureContext, type HomeAssistant } from "../ha";
 import { sibling } from "../subwoofer/device";
-import { defaultShown, presetLook, presetNames } from "../subwoofer/presets";
+import { convertPresetStyle, defaultShown, PRESET_STYLES, presetDefaults, presetLook, presetNames, presetStyleOf } from "../subwoofer/presets";
 import { thresholdsOf, volumeConfig, volumeData } from "../subwoofer/volume";
+import { presetsShowOf } from "./presets";
+import { SHOW_HELP, SHOWS, showOf } from "./show";
+import { STANDBY_SHOW } from "./standby";
 
 const label = (s: Config) => s.label ?? s.name;
 const helper = (s: Config) => s.helper;
 
 /** The editors render in the light DOM, as Home Assistant's own feature editors are styled from outside. */
+const options = (choices: [string, string][]) => choices.map(([value, label]) => ({ value, label }));
+
+/** Show: the keys' icons, names or both, with the help for the one chosen. */
+const showField = (show: string) => ({
+  name: "show", label: "Show", helper: choiceHelp("", show, SHOW_HELP),
+  selector: { select: { mode: "dropdown", options: options(SHOWS) } },
+});
+
 class LightEditor extends LitElement {
   protected _hass?: HomeAssistant;
   protected _config?: Config;
@@ -44,6 +55,12 @@ export class SvsPresetsEditor extends LightEditor {
 
   setConfig(config: Config): void {
     this._config = config;
+    // TEMPORARY (see card/convert.ts): a style saved before version 2.2.0 is saved with its value now
+    const now = convertPresetStyle(config);
+    if (now !== config) {
+      this._config = now;
+      fire(this, "config-changed", { config: this._config });
+    }
     this.requestUpdate();
   }
 
@@ -56,6 +73,7 @@ export class SvsPresetsEditor extends LightEditor {
     if (!this._hass || !this._config) return nothing;
     const names = this._names();
     const shown: string[] = (this._config.presets_shown ?? defaultShown(names)).filter((n: string) => names.includes(n));
+    const style = presetStyleOf(this._config), show = presetsShowOf(this._config);
     const schema = [
       {
         name: "presets_shown", label: "Presets",
@@ -64,8 +82,13 @@ export class SvsPresetsEditor extends LightEditor {
       },
       {
         name: "style", label: "Style",
-        selector: { select: { mode: "dropdown", options: [{ value: "presets_buttons", label: "Buttons" }, { value: "presets_cycle", label: "Cycle button" }] } },
+        helper: choiceHelp("", style, {
+          buttons: "Buttons: a key for each preset; the active preset's key is lit.",
+          cycle: "Cycle button: one key that shows the active preset; select it to load the next.",
+        }),
+        selector: { select: { mode: "dropdown", options: options(PRESET_STYLES) } },
       },
+      showField(show),
       ...shown.map((name) => ({
         type: "grid", name: "", schema: [
           { name: `color_${name}`, label: `${name} color`, selector: { ui_color: {} } },
@@ -73,14 +96,14 @@ export class SvsPresetsEditor extends LightEditor {
         ],
       })),
     ];
-    const data: Config = { style: this._config.style === "presets_cycle" ? "presets_cycle" : "presets_buttons", presets_shown: shown };
+    const data: Config = { style, show, presets_shown: shown };
     for (const name of shown) {
-      const look = presetLook(this._config, name);
+      const look = presetLook(this._config, name, names);
       data[`color_${name}`] = look.color;
       data[`icon_${name}`] = look.icon;
     }
     return html`<ha-form .hass=${this._hass} .schema=${schema} .data=${data} .computeLabel=${label}
-      @value-changed=${this._changed}></ha-form>`;
+      .computeHelper=${helper} @value-changed=${this._changed}></ha-form>`;
   }
 
   private _changed = (ev: CustomEvent): void => {
@@ -88,13 +111,48 @@ export class SvsPresetsEditor extends LightEditor {
     const value = ev.detail.value;
     const names = this._names();
     const presets: Config = {};
+    // Each preset's color and icon only where they differ from its defaults; the default style and Show left out
     for (const name of value.presets_shown ?? defaultShown(names)) {
+      const defaults = presetDefaults(name, names);
       const color = value[`color_${name}`], icon = value[`icon_${name}`];
-      if (color || icon) presets[name] = { ...(color ? { color } : {}), ...(icon ? { icon } : {}) };
+      const own = { ...(color && color !== defaults.color ? { color } : {}), ...(icon && icon !== defaults.icon ? { icon } : {}) };
+      if (Object.keys(own).length) presets[name] = own;
     }
-    const config: Config = { type: this._config!.type, style: value.style === "presets_cycle" ? "presets_cycle" : "presets_buttons", presets };
+    const config: Config = {
+      type: this._config!.type,
+      ...(value.style === "cycle" ? { style: "cycle" } : {}),
+      ...(value.show && value.show !== presetsShowOf({ style: value.style }) ? { show: value.show } : {}),
+      ...(Object.keys(presets).length ? { presets } : {}),
+    };
     // Kept only when it differs from the default (every preset but Default, in slot order)
     if (Array.isArray(value.presets_shown) && !same(value.presets_shown, defaultShown(names))) config.presets_shown = value.presets_shown;
+    this._config = config;
+    this.requestUpdate();
+    fire(this, "config-changed", { config });
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The standby mode
+// ---------------------------------------------------------------------------
+export class SvsStandbyEditor extends LightEditor {
+  setConfig(config: Config): void {
+    this._config = config;
+    this.requestUpdate();
+  }
+
+  protected override render(): TemplateResult | typeof nothing {
+    if (!this._hass || !this._config) return nothing;
+    const show = showOf(this._config, STANDBY_SHOW);
+    return html`<ha-form .hass=${this._hass} .schema=${[showField(show)]} .data=${{ show }} .computeLabel=${label}
+      .computeHelper=${helper} @value-changed=${this._changed}></ha-form>`;
+  }
+
+  private _changed = (ev: CustomEvent): void => {
+    ev.stopPropagation();
+    const show = ev.detail.value.show;
+    // Names, the default, left out
+    const config: Config = { type: this._config!.type, ...(show && show !== STANDBY_SHOW ? { show } : {}) };
     this._config = config;
     this.requestUpdate();
     fire(this, "config-changed", { config });

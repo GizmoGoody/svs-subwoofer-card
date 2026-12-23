@@ -14,6 +14,8 @@
   // Each check is named by its line in tests/SPEC.md
   const labels = (feature) => buttonsOf(feature).map((b) => b.getAttribute("aria-label") ?? textOf(b));
   const pressedOf = (feature) => buttonsOf(feature).find((b) => b.getAttribute("aria-pressed") === "true");
+  // The presets' Cycle button, as the card before the rewrite wrote it too
+  const CYCLE = window.PROTOTYPE ? "presets_cycle" : "cycle";
   const THRESHOLDS = [{ below: -30, color: "green" }, { below: -15, color: "yellow" }, { color: "red" }];
   // The colors shown in the slider, and how often each one is used
   const colorsIn = (slider) => {
@@ -84,25 +86,46 @@
 
     // P-4: the cycle button shows the active preset; a tap loads the next; from Manual, the first
     const cycleHass = makeHass();
-    const cycle = addFeature({ type: "custom:svs-subwoofer-presets", style: "presets_cycle" }, { hass: cycleHass });
+    const cycle = addFeature({ type: "custom:svs-subwoofer-presets", style: CYCLE }, { hass: cycleHass });
     await wait(50);
     check("P-4 cycle", buttonsOf(cycle).length === 1 && textOf(buttonsOf(cycle)[0]) === "MEDIUM", `one button, MEDIUM (${textOf(buttonsOf(cycle)[0])})`);
     buttonsOf(cycle)[0].click();
     check("P-4 cycle", cycleHass.calls.at(-1)?.data.option === "HIGH", `loads HIGH (${JSON.stringify(cycleHass.calls.at(-1))})`);
     const manualHass = makeHass({ "select.subwoofer_both_preset": "Manual" });
-    const fromManual = addFeature({ type: "custom:svs-subwoofer-presets", style: "presets_cycle" }, { hass: manualHass });
+    const fromManual = addFeature({ type: "custom:svs-subwoofer-presets", style: CYCLE }, { hass: manualHass });
     await wait(50);
     buttonsOf(fromManual)[0].click();
     check("P-4 cycle", manualHass.calls.at(-1)?.data.option === "LOW", `from Manual, the first (${JSON.stringify(manualHass.calls.at(-1))})`);
-    const unknown = addFeature({ type: "custom:svs-subwoofer-presets", style: "presets_cycle" }, { hass: makeHass({ "select.subwoofer_both_preset": "unknown" }) });
+    const unknown = addFeature({ type: "custom:svs-subwoofer-presets", style: CYCLE }, { hass: makeHass({ "select.subwoofer_both_preset": "unknown" }) });
     await wait(50);
     check("P-4 cycle", textOf(buttonsOf(unknown)[0]) === "Preset", `"Preset" while unknown (${textOf(buttonsOf(unknown)[0])})`);
+    check("P-4 cycle", !!buttonsOf(cycle)[0].querySelector("ha-icon") && textOf(buttonsOf(cycle)[0]) === "MEDIUM", "its icon and the active preset's name");
+    // The style's value saved before version 2.2.0 is still read
+    const oldCycle = addFeature({ type: "custom:svs-subwoofer-presets", style: "presets_cycle" });
+    await wait(50);
+    check("P-4 cycle", buttonsOf(oldCycle).length === 1, `presets_cycle is the cycle button (${buttonsOf(oldCycle).length})`);
+
+    // P-7: Show: icons by default, names, or both; presets without their own icon have their slot's number, Default the restore icon
+    const faces = (feature) => buttonsOf(feature).map((b) => [b.querySelector("ha-icon")?.getAttribute("icon") ?? "", textOf(b)].join("|"));
+    const iconsOnly = addFeature({ type: "custom:svs-subwoofer-presets" });
+    const namesOnly = addFeature({ type: "custom:svs-subwoofer-presets", show: "names" });
+    const both = addFeature({ type: "custom:svs-subwoofer-presets", show: "both" });
+    await wait(50);
+    check("P-7 show", JSON.stringify(faces(iconsOnly)) === '["mdi:volume-low|","mdi:volume-medium|","mdi:volume-high|"]', faces(iconsOnly).join(", "));
+    check("P-7 show", JSON.stringify(faces(namesOnly)) === '["|LOW","|MEDIUM","|HIGH"]', faces(namesOnly).join(", "));
+    check("P-7 show", JSON.stringify(faces(both)) === '["mdi:volume-low|LOW","mdi:volume-medium|MEDIUM","mdi:volume-high|HIGH"]', faces(both).join(", "));
+    const slotHass = makeHass({ "select.subwoofer_both_preset": { state: "Music", attributes: { options: ["Movie", "Music", "Night", "Default", "Manual"] } } });
+    const slots = addFeature({ type: "custom:svs-subwoofer-presets", presets_shown: ["Movie", "Music", "Night", "Default"], presets: { Night: { icon: "mdi:weather-night" } } }, { hass: slotHass });
+    await wait(50);
+    check("P-7 icons", JSON.stringify(faces(slots)) === '["mdi:numeric-1-circle-outline|","mdi:numeric-2-circle-outline|","mdi:weather-night|","mdi:restore|"]', faces(slots).join(", "));
+    check("P-7 icons", JSON.stringify(labels(slots)) === '["Movie","Music","Night","Default"]', `each named for assistive technology (${labels(slots).join(", ")})`);
 
     // S-1: the standby mode as buttons: Auto, Trigger and On, styled like the preset buttons
     const standbyHass = makeHass();
     const standby = addFeature({ type: "custom:svs-subwoofer-standby" }, { hass: standbyHass });
     await wait(50);
     check("S-1 standby", JSON.stringify(buttonsOf(standby).map(textOf)) === '["Auto","Trigger","On"]', buttonsOf(standby).map(textOf).join(", "));
+    check("S-1 standby", buttonsOf(standby).every((b) => !b.querySelector("ha-icon")), "names only, by default");
     check("S-1 standby", textOf(pressedOf(standby)) === "Auto", "Auto is pressed");
     buttonsOf(standby)[2].click();
     check("S-1 standby", standbyHass.calls.at(-1)?.data.option === "ON" && standbyHass.calls.at(-1)?.data.entity_id === "select.subwoofer_both_standby_mode",
@@ -114,6 +137,15 @@
     const first = addFeature({ type: "custom:svs-subwoofer-standby" });
     await wait(50);
     check("S-2 readable", getComputedStyle(pressedOf(first)).color === "rgba(0, 0, 0, 0.85)", `dark on the light blue (${getComputedStyle(pressedOf(first)).color})`);
+
+    // S-3: Show: names by default, icons (A, O and T for Auto, On and Trigger), or both
+    const standbyFaces = (feature) => buttonsOf(feature).map((b) => [b.querySelector("ha-icon")?.getAttribute("icon") ?? "", textOf(b)].join("|"));
+    const standbyIcons = addFeature({ type: "custom:svs-subwoofer-standby", show: "icons" });
+    const standbyBoth = addFeature({ type: "custom:svs-subwoofer-standby", show: "both" });
+    await wait(50);
+    check("S-3 show", JSON.stringify(standbyFaces(standbyIcons)) === '["mdi:alpha-a-circle-outline|","mdi:alpha-t-circle-outline|","mdi:alpha-o-circle-outline|"]', standbyFaces(standbyIcons).join(", "));
+    check("S-3 show", JSON.stringify(labels(standbyIcons)) === '["Auto","Trigger","On"]', `each named for assistive technology (${labels(standbyIcons).join(", ")})`);
+    check("S-3 show", JSON.stringify(standbyFaces(standbyBoth)) === '["mdi:alpha-a-circle-outline|Auto","mdi:alpha-t-circle-outline|Trigger","mdi:alpha-o-circle-outline|On"]', standbyFaces(standbyBoth).join(", "));
 
     // V-1: the slider's range: the whole -60 to 0 dB, or Slider from and Slider to
     const ranges = [{}, { min: -30, max: -5 }, { min: -5, max: -30 }, { min: -20, max: -20 }].map((config) => addFeature({ type: "custom:svs-subwoofer-volume", ...config }));

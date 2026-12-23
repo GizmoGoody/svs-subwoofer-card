@@ -20,7 +20,7 @@
   const buttonNamed = (root, text) => deep(root, "ha-button").find((b) => textOf(b) === text);
   const iconButton = (root, label) => deep(root, "ha-icon-button").find((b) => b.getAttribute("aria-label") === label);
   const optionLabels = (field) => field.selector.select.options.map((o) => (typeof o === "string" ? o : o.label));
-  const last = (editor) => editor.sent.at(-1);
+  const last = (editor) => editor.sent.at(-1) ?? editor.opened;
   // The same options, in any order
   const sorted = (v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
   const sameOptions = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
@@ -40,10 +40,11 @@
   }
 
   runChecks(async () => {
-    // E-3: the editor writes the card's options out
-    const editor = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: LEFT });
-    check("E-3 saved", sameOptions(last(editor), { type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "none" }, vibration: true, badges: { connection: true, standby: false }, driver_ring: true }),
-      JSON.stringify(last(editor)));
+    // E-3: the editor leaves out the card's options at their defaults
+    const editor = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "none" }, vibration: true, badges: { connection: true, standby: false }, driver_ring: true });
+    check("E-3 saved", sameOptions(last(editor), { type: "custom:svs-subwoofer-card", entity: LEFT }), JSON.stringify(last(editor)));
+    // The finish, as saved or by default
+    const finishIn = (config) => config.style?.finish ?? "none";
     await until(() => tileEditorsOf(editor).length === 1);
     const tile = tileEditorsOf(editor)[0];
 
@@ -59,7 +60,7 @@
 
     // E-6: the labels and helpers
     const texts = {
-      bluetooth: ["Bluetooth badge", "A tap on the driver connects or disconnects, unless Icon tap behavior (under Interactions) is set to something else. On a group with member subwoofers, the badge and the tap cover them."],
+      bluetooth: ["Connection badge", "Shown at the bottom right of the driver. Show: whether the subwoofer is connected. On a group with member subwoofers: whether all, some or none are."],
       driver_ring: ["Driver ring", "In the active preset's color, or the volume threshold's color."],
       standby_badge: ["Standby mode badge", "A letter on the driver for the standby mode: A (Auto), O (On) or T (Trigger)."],
       vibration: ["Shake when the volume or preset changes", "The driver shakes harder at a higher volume. It stays still for anyone who has reduced motion turned on."],
@@ -68,18 +69,34 @@
     check("E-6 texts", !wrong.length, `labels and helpers (${wrong.join(", ") || "as written"})`);
     check("E-6 texts", sameJson(optionLabels(options.field("bluetooth")), ["Show", "Show only when not connected", "Hide"]), optionLabels(options.field("bluetooth")).join(", "));
 
-    // E-2: the tile card's editor without the icon options; the entity picker offers only SVS Subwoofer volumes
+    // E-2: the tile card's editor without the icon options; above it, the Subwoofer field: a device of the integration, saved as its volume
     check("E-2 tile editor", !tile.fields.includes("icon") && !tile.fields.includes("show_entity_picture") && tile.fields.includes("color"), tile.fields.join(", "));
-    const entityField = tile.schema.find((s) => s.name === "entity");
-    check("E-2 entities", sameJson(entityField.selector.entity.include_entities, [BOTH, LEFT, RIGHT]), JSON.stringify(entityField.selector));
+    const picker = formWith(editor, "device");
+    check("E-2 subwoofer", !!picker && !tile.fields.includes("entity"), "a Subwoofer field in place of the entity picker");
+    if (picker) {
+      check("E-2 subwoofer", picker.label("device") === "Subwoofer" && picker.data.device === "dev_left"
+        && sameJson(picker.field("device").selector, { device: { integration: "svs_subwoofer", entity: [{ integration: "svs_subwoofer", domain: "number" }] } }),
+        JSON.stringify(picker.field("device").selector));
+      check("E-2 subwoofer", !!(picker.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING), "above the tile card's options");
+    }
 
     // E-7: the State content picker sees the preset and standby mode
     check("E-7 states", tile.contextStates?.[LEFT]?.attributes.preset === "MEDIUM" && tile.contextStates?.[LEFT]?.attributes.standby_mode === "Auto",
       JSON.stringify(tile.contextStates?.[LEFT]?.attributes));
 
+    if (picker) {
+      picker.edit({ device: "dev_right" });
+      check("E-2 subwoofer", last(editor).entity === RIGHT, `the device's volume is saved (${last(editor).entity})`);
+      editor.setConfig(last(editor));
+      picker.edit({ device: "dev_left" });
+      editor.setConfig(last(editor));
+      await wait(30);
+      check("E-7 states", tile.contextStates?.[LEFT]?.attributes.preset === "MEDIUM", "after picking another subwoofer and back, the State content picker still sees the preset");
+    }
+
     // E-4, E-8: a change in the tile card's editor keeps the card's options; handed back, the editor shows it
     tile.change({ ...tile.config, name: "Sub", state_content: ["state"], features: [{ type: "custom:svs-subwoofer-volume" }] });
-    check("E-4 tile changes", last(editor).name === "Sub" && last(editor).style.finish === "none" && last(editor).type === "custom:svs-subwoofer-card" && !("show_entity_picture" in last(editor)),
+    check("E-4 tile changes", last(editor).name === "Sub" && finishIn(last(editor)) === "none" && last(editor).type === "custom:svs-subwoofer-card" && !("show_entity_picture" in last(editor)),
       JSON.stringify(last(editor)));
     editor.setConfig(last(editor));
     await wait(30);
@@ -91,7 +108,7 @@
 
     // E-5: a finish adds Features style and Randomize, with their defaults
     finishForm.edit({ finish: "black_ash" });
-    check("E-5 finish", last(editor).style.finish === "black_ash" && last(editor).style.pattern === 4242 && last(editor).features_options.style === "match",
+    check("E-5 finish", finishIn(last(editor)) === "black_ash" && (last(editor).style.pattern ?? 4242) === 4242 && (last(editor).features_options?.style ?? "match") === "match",
       JSON.stringify(last(editor)));
     editor.setConfig(last(editor));
     await settle();
@@ -99,8 +116,8 @@
     check("E-5 finish", sameJson(finished.fields, ["features_style", "bluetooth", "driver_ring", "standby_badge", "vibration"]), finished.fields.join(", "));
     check("E-5 finish", sameJson(optionLabels(finished.field("features_style")), ["Match style", "Flat", "Console"]),
       optionLabels(finished.field("features_style")).join(", "));
-    check("E-6 texts", finished.helper("features_style") === "Match style: the finish shows through the feature controls. Flat: similar to match but without grain or reflections. Console: 3D machine appearance.",
-      "Features style helper");
+    check("E-6 texts", finished.helper("features_style") === "Match style: the controls sit on the finish, and it shows through them.",
+      `Features style helper, for the choice made (${finished.helper("features_style")})`);
     const randomize = deep(editor, "ha-button").find((b) => /^Randomize/.test(textOf(b)));
     check("E-5 randomize", textOf(randomize) === "Randomize grain" && randomize.checkVisibility(), `named for what it changes (${textOf(randomize)})`);
     randomize.click();
@@ -111,7 +128,7 @@
     await settle();
     check("E-5 randomize", textOf(randomize) === "Randomize reflections", textOf(randomize));
     finishForm.edit({ finish: "none" });
-    check("E-5 none", !("pattern" in last(editor).style) && !("features_options" in last(editor)), JSON.stringify(last(editor)));
+    check("E-5 none", !("pattern" in (last(editor).style ?? {})) && !("features_options" in last(editor)), JSON.stringify(last(editor)));
     editor.setConfig(last(editor));
     await settle();
     check("E-5 none", !randomize.checkVisibility(), "no Randomize without a finish");
@@ -122,10 +139,10 @@
         vibration: false, driver_ring: true, members: [{ entity: LEFT, bluetooth: "off" }] });
       await until(() => tileEditorsOf(old).length === 2);
       check("O-3 editor", sameOptions(last(old), { type: "custom:svs-subwoofer-card", entity: BOTH, style: { finish: "black_oak", pattern: 5 }, features_options: { style: "console" }, badges: { connection: "disconnected", standby: true },
-        vibration: false, driver_ring: true, members: [{ entity: LEFT, badges: { connection: false } }] }), JSON.stringify(last(old)));
+        vibration: false, members: [{ entity: LEFT, badges: { connection: false } }] }), JSON.stringify(last(old)));
       // E-3: the badge's list holds text; what is saved is true, disconnected or false
       const badge = formWith(old, "bluetooth");
-      const savedAs = (choice) => { badge.edit({ bluetooth: choice }); return last(old).badges.connection; };
+      const savedAs = (choice) => { badge.edit({ bluetooth: choice }); return last(old).badges?.connection ?? true; };
       check("E-3 badge", sameJson(["false", "true", "disconnected"].map(savedAs), [false, true, "disconnected"]), "Hide, Show and Show only when not connected");
       const sent = old.sent.length;
       old.setConfig(last(old));
@@ -136,12 +153,13 @@
       check("E-10 icons", icons.length === 1 && icons.every((i) => i.slot === "leading-icon" && i.domain === "svs_subwoofer" && i.hasAttribute("brand-fallback")), `on the SVS subwoofer section only (${icons.length})`);
     }
 
-    // E-9: Icon tap behavior: the card's own action, or Home Assistant's
-    const MENU = "svs_icon_tap";
+    // E-9: each gesture's menu: the card's own action, or Home Assistant's
+    const MENU = (gesture) => `svs_${gesture}`;
+    const ICON = MENU("icon_tap_action"), TAP = MENU("tap_action"), HOLD = MENU("hold_action");
     const single = "Disconnects a connected subwoofer, and reconnects one that is not connected.";
     const together = "Disconnects the member subwoofers when all are connected, and otherwise reconnects those that are not.";
     // The card before the rewrite has no menu to act on
-    if (window.PROTOTYPE) check("E-9 menu", tile.fields.includes(MENU), "Icon tap behavior is the card's menu");
+    if (window.PROTOTYPE) check("E-9 menu", tile.fields.includes(ICON), "Icon tap behavior is the card's menu");
     const tapEditor = async (config) => {
       const el = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", ...config });
       await until(() => tileEditorsOf(el).length === 1 && tileEditorsOf(el)[0].config);
@@ -149,33 +167,41 @@
     };
     if (!window.PROTOTYPE) {
       const [tapCard, tap] = await tapEditor({ entity: LEFT });
-      const menu = tap.field(MENU);
-      check("E-9 default", tap.config[MENU] === "connection" && !tap.fields.includes("icon_tap_action") && !("icon_tap_action" in last(tapCard)), `Connect or disconnect, not saved (${JSON.stringify(last(tapCard))})`);
-      check("E-9 texts", !!menu && sameJson(optionLabels(menu), ["Connect or disconnect", "Home Assistant action"]) && tap.labelFor(MENU) === "Icon tap behavior" && tap.helperFor(MENU) === single,
-        `${tap.labelFor(MENU)}: ${tap.helperFor(MENU)}`);
+      const menu = tap.field(ICON);
+      check("E-9 default", tap.config[ICON] === "connection" && !tap.fields.includes("icon_tap_action") && !("icon_tap_action" in last(tapCard)), `Toggle connection, not saved (${JSON.stringify(last(tapCard))})`);
+      check("E-9 texts", !!menu && sameJson(optionLabels(menu), ["Toggle connection", "Home Assistant action"]) && tap.labelFor(ICON) === "Icon tap behavior" && tap.helperFor(ICON) === single,
+        `${tap.labelFor(ICON)}: ${tap.helperFor(ICON)}`);
+      check("E-9 gestures", tap.config[TAP] === "action" && tap.fields.includes("tap_action") && tap.labelFor(TAP) === "Tap behavior" && tap.labelFor("tap_action") === "Home Assistant tap action",
+        "Tap behavior: Home Assistant action, with its picker below");
+      const optional = tap.schema.find((s) => s.name === "interactions").schema.find((s) => s.type === "optional_actions").schema;
+      check("E-9 gestures", sameJson(optional.map((s) => [s.name, s.label]), [["hold_action", "Hold behavior"], ["icon_hold_action", "Icon hold behavior"], ["double_tap_action", "Double tap behavior"], ["icon_double_tap_action", "Icon double tap behavior"]]),
+        "the others under Add interaction, each with its menu");
       const pick = async (el, t, changes) => {
         t.change({ ...t.config, ...changes });
         el.setConfig(last(el));
         await wait(30);
       };
-      await pick(tapCard, tap, { [MENU]: "action" });
-      check("E-9 action", sameJson(last(tapCard).icon_tap_action, { action: "none" }) && !(MENU in last(tapCard)) && tap.fields.includes("icon_tap_action"),
+      await pick(tapCard, tap, { [ICON]: "action" });
+      check("E-9 action", sameJson(last(tapCard).icon_tap_action, { action: "none" }) && !(ICON in last(tapCard)) && tap.fields.includes("icon_tap_action"),
         `Home Assistant's picker below, its default saved (${JSON.stringify(last(tapCard))})`);
-      check("E-9 texts", tap.labelFor("icon_tap_action") === "Home Assistant icon tap action" && tap.helperFor(MENU) === "Runs the Home Assistant action chosen below.", tap.helperFor(MENU));
+      check("E-9 texts", tap.labelFor("icon_tap_action") === "Home Assistant icon tap action" && tap.helperFor(ICON) === "Runs the Home Assistant action chosen below.", tap.helperFor(ICON));
       await pick(tapCard, tap, { icon_tap_action: { action: "more-info" } });
       await pick(tapCard, tap, { name: "Sub" });
-      check("E-9 action", sameJson(last(tapCard).icon_tap_action, { action: "more-info" }) && tap.config[MENU] === "action", `the action picked is kept (${JSON.stringify(last(tapCard))})`);
-      await pick(tapCard, tap, { [MENU]: "connection" });
+      check("E-9 action", sameJson(last(tapCard).icon_tap_action, { action: "more-info" }) && tap.config[ICON] === "action", `the action picked is kept (${JSON.stringify(last(tapCard))})`);
+      await pick(tapCard, tap, { [ICON]: "connection" });
       check("E-9 back", !("icon_tap_action" in last(tapCard)) && !tap.fields.includes("icon_tap_action"), JSON.stringify(last(tapCard)));
+      await pick(tapCard, tap, { [HOLD]: "connection" });
+      check("E-9 gestures", sameJson(last(tapCard).hold_action, { action: "toggle-connection" }) && tap.config[HOLD] === "connection" && "hold_action" in tap.config,
+        `Hold behavior saves the card's action by name, and stays shown under Add interaction (${JSON.stringify(last(tapCard))})`);
       const own = { action: "perform-action", perform_action: "switch.toggle", target: { entity_id: "switch.x" } };
       const [ownCard, ownTile] = await tapEditor({ entity: LEFT, icon_tap_action: own });
-      check("E-9 own", sameJson(last(ownCard).icon_tap_action, own) && ownTile.config[MENU] === "action" && sameJson(ownTile.config.icon_tap_action, own), "a card's own action shows, unchanged");
+      check("E-9 own", sameJson(last(ownCard).icon_tap_action, own) && ownTile.config[ICON] === "action" && sameJson(ownTile.config.icon_tap_action, own), "a card's own action shows, unchanged");
       const [, namedTile] = await tapEditor({ entity: LEFT, icon_tap_action: { action: "toggle-connection" } });
-      check("E-9 named", namedTile.config[MENU] === "connection" && !("icon_tap_action" in namedTile.config), JSON.stringify(namedTile.config));
+      check("E-9 named", namedTile.config[ICON] === "connection" && !("icon_tap_action" in namedTile.config), JSON.stringify(namedTile.config));
       const [bothCard, both] = await tapEditor({ entity: BOTH });
-      check("E-9 group alone", !both.fields.includes(MENU) && both.field("icon_tap_action")?.selector.ui_action.default_action === "none" && !(MENU in both.config), "Home Assistant's own field");
+      check("E-9 group alone", !both.fields.includes(ICON) && !both.fields.includes(TAP) && both.field("icon_tap_action")?.selector.ui_action.default_action === "none" && !(ICON in both.config), "Home Assistant's own fields");
       await pick(bothCard, both, { entity: LEFT });
-      check("E-9 group alone", both.fields.includes(MENU), "changed to one subwoofer, the menu shows");
+      check("E-9 group alone", both.fields.includes(ICON), "changed to one subwoofer, the menus show");
     }
 
     // The editor of a card with member subwoofers
@@ -199,41 +225,58 @@
     check("PE-1 hint", hint === "Recommended: the subwoofers in the main subwoofer's group, so each one can also be adjusted on its own. Each numbered tab is one member subwoofer; the plus button adds one.", hint);
     check("PE-1 add", !!iconButton(panel, "Add a subwoofer"), "a plus button: Add a subwoofer");
 
-    // PE-5: the main entity's helper, and only there
-    check("PE-5 helper", main.helperFor("entity") === "With Member subwoofers, choose their group subwoofer." && main.helperFor("features_position") === "Where the features go",
-      `${main.helperFor("entity")}; ${main.helperFor("features_position")}`);
+    // PE-5: the main subwoofer's helper, and only there; a member's Subwoofer field offers single subwoofers
+    const pickers = deep(panel, "ha-form").filter((f) => f.fields.includes("device")).sort((a) => (a.data.device === "dev_both" ? -1 : 1));
+    check("PE-5 helper", pickers.length === 2, `a Subwoofer field for the main subwoofer and the member subwoofer's tab (${pickers.length})`);
+    if (pickers.length === 2) {
+      check("PE-5 helper", pickers[0].helper("device") === "With Member subwoofers, choose their group subwoofer." && !pickers[1].helper("device") && main.helperFor("features_position") === "Where the features go",
+        `${pickers[0].helper("device")}; ${pickers[1].helper("device")}`);
+      check("PE-4 member", sameJson(pickers[1].field("device").selector.device.entity, [{ integration: "svs_subwoofer", domain: "binary_sensor", device_class: "connectivity" }]) && pickers[1].data.device === "dev_left",
+        `only single subwoofers (a group has no connection sensor): ${JSON.stringify(pickers[1].field("device").selector)}`);
+    }
 
     // E-9 in the panel: the main group covers its member subwoofers, a member itself
     if (!window.PROTOTYPE) {
-      check("E-9 panel", main.config[MENU] === "connection" && main.helperFor(MENU) === together && member.helperFor(MENU) === single, `${main.helperFor(MENU)}; ${member.helperFor(MENU)}`);
-      member.change({ ...member.config, [MENU]: "action" });
-      check("E-9 panel", sameJson(last(panel).members[0].icon_tap_action, { action: "none" }) && !(MENU in last(panel).members[0]) && member.fields.includes("icon_tap_action"), JSON.stringify(last(panel).members[0]));
-      member.change({ ...member.config, [MENU]: "connection" });
-      check("E-9 panel", !("icon_tap_action" in last(panel).members[0]) && !(MENU in last(panel)), JSON.stringify(last(panel).members[0]));
+      check("E-9 panel", main.config[ICON] === "connection" && main.helperFor(ICON) === together && member.helperFor(ICON) === single, `${main.helperFor(ICON)}; ${member.helperFor(ICON)}`);
+      check("E-9 panel", main.config[TAP] === "expanded" && main.helperFor(TAP) === "Shows the member subwoofers, or collapses the card from the expanded view." && !main.fields.includes("tap_action")
+        && sameJson(optionLabels(main.field(TAP)), ["Toggle connection", "Expanded view", "Home Assistant action"])
+        && sameJson(optionLabels(member.field(TAP)), ["Toggle connection", "Home Assistant action"]) && !("tap_action" in last(panel)),
+        "the main subwoofer's Tap behavior is Expanded view by default, not saved; a member's does not offer it");
+      member.change({ ...member.config, [ICON]: "action" });
+      check("E-9 panel", sameJson(last(panel).members[0].icon_tap_action, { action: "none" }) && !(ICON in last(panel).members[0]) && member.fields.includes("icon_tap_action"), JSON.stringify(last(panel).members[0]));
+      member.change({ ...member.config, [ICON]: "connection" });
+      check("E-9 panel", !("icon_tap_action" in last(panel).members[0]) && !(ICON in last(panel)), JSON.stringify(last(panel).members[0]));
       const bare = addEditor(`${GROUP_CARD}-editor`, panelConfig({ members: [{ entity: LEFT }] }));
       await until(() => tileEditorsOf(bare).length === 2);
       const bareMain = tileEditorsOf(bare).find((t) => t.config.entity === BOTH);
-      const withMember = bareMain.fields.includes(MENU);
+      const withMember = bareMain.fields.includes(ICON) && bareMain.fields.includes(TAP);
       iconButton(bare, "Remove this subwoofer").click();
       await wait(30);
-      check("E-9 panel", withMember && !bareMain.fields.includes(MENU), "a group with no members left keeps Home Assistant's field");
+      check("E-9 panel", withMember && !bareMain.fields.includes(ICON) && !bareMain.fields.includes(TAP), "a group with no members left keeps Home Assistant's fields");
     }
 
-    // PE-6: how the member subwoofers show
-    const rowsForm = formWith(panel, "members_toggle");
-    check("PE-6 rows", rowsForm.label("members_toggle") === "Tap the card to show or hide the member subwoofers"
-      && rowsForm.helper("members_toggle") === "While this is on, a tap on the card does this instead of its Tap behavior (under Interactions). Icon tap behavior still works."
-      && rowsForm.label("members_open") === "Show the member subwoofers at load", "labels and helper");
-    rowsForm.edit({ members_toggle: false });
-    await settle();
-    check("PE-6 rows", last(panel).members_toggle === false && !rowsForm.fields.includes("members_open"), `Show at load only with the tap (${rowsForm.fields.join(", ")})`);
-    panel.setConfig(last(panel));
-    rowsForm.edit({ members_toggle: true });
-    panel.setConfig(last(panel));
+    // PE-6: When the card loads, only while a gesture shows or hides the member subwoofers
+    const loadForm = () => formWith(panel, "card_load");
+    check("PE-6 load", !!loadForm(), "When the card loads, under Member subwoofers");
+    if (!window.PROTOTYPE) {
+      const form = loadForm();
+      check("PE-6 load", form.label("card_load") === "When the card loads" && sameJson(optionLabels(form.field("card_load")), ["Collapsed", "Expanded"])
+        && form.helper("card_load") === "The first time the card loads in this browser; after that, the card loads as it was left. Expanded: the member subwoofers show below it.", form.helper("card_load"));
+      form.edit({ card_load: "collapsed" });
+      check("PE-6 load", sameJson(last(panel).views, { card_load: "collapsed" }), JSON.stringify(last(panel).views));
+      panel.setConfig(last(panel));
+      main.change({ ...main.config, [TAP]: "action" });
+      panel.setConfig(last(panel));
+      await settle();
+      check("PE-6 load", sameJson(last(panel).tap_action, { action: "more-info" }) && !("views" in last(panel)) && !loadForm(),
+        `with Tap behavior set to Home Assistant action, the member subwoofers always show (${JSON.stringify(last(panel))})`);
+      main.change({ ...main.config, [TAP]: "expanded" });
+      panel.setConfig(last(panel));
+      await settle();
+      check("PE-6 load", !("tap_action" in last(panel)) && !!loadForm(), "back to Expanded view");
+    }
 
     // PE-4: a member subwoofer's tab: the tile card's editor, with only single subwoofers, saved without type
-    const memberEntity = member.schema.find((s) => s.name === "entity");
-    check("PE-4 member", sameJson(memberEntity.selector.entity.include_entities, [LEFT, RIGHT]), JSON.stringify(memberEntity.selector));
     member.change({ ...member.config, name: "Sub L" });
     check("PE-4 member", sameJson(last(panel).members[0], { entity: LEFT, state_content: ["state", "preset", "standby_mode"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline", name: "Sub L" }),
       JSON.stringify(last(panel).members[0]));
@@ -296,6 +339,36 @@
       "LOW, MEDIUM and HIGH start in their colors; Default has no color or icon until added");
     pForm.edit({ presets_shown: ["HIGH", "LOW"] });
     check("FE-1 presets", sameJson(last(presets).presets_shown, ["HIGH", "LOW"]), `reordered presets keep their order (${JSON.stringify(last(presets))})`);
+    check("FE-1 saved", sameJson(last(presets), { type: "custom:svs-subwoofer-presets", presets_shown: ["HIGH", "LOW"] }), `without the defaults (${JSON.stringify(last(presets))})`);
+    check("FE-1 presets", pForm.helper("style") === "Buttons: a key for each preset; the active preset's key is lit.", `Style's help, for the choice made (${pForm.helper("style")})`);
+    check("FE-1 show", pForm.label("show") === "Show" && sameJson(optionLabels(pForm.field("show") ?? {}), ["Icons", "Names", "Icons and names"]) && pForm.data.show === "icons"
+      && pForm.helper("show") === "Icons: each key shows its icon.", `Show: icons by default, with its help (${pForm.data.show}: ${pForm.helper("show")})`);
+    await settle();
+    pForm.edit({ show: "names" });
+    check("FE-1 show", sameJson(last(presets), { type: "custom:svs-subwoofer-presets", show: "names", presets_shown: ["HIGH", "LOW"] }), JSON.stringify(last(presets)));
+    await settle();
+    pForm.edit({ show: "icons", style: "cycle" });
+    check("FE-1 show", sameJson(last(presets), { type: "custom:svs-subwoofer-presets", style: "cycle", show: "icons", presets_shown: ["HIGH", "LOW"] }),
+      `the cycle button shows its icon and name unless chosen (${JSON.stringify(last(presets))})`);
+    const oldStyle = await featureEditor("svs-subwoofer-presets", { type: "custom:svs-subwoofer-presets", style: "presets_cycle" });
+    check("FE-1 saved", sameJson(oldStyle.sent.at(-1), { type: "custom:svs-subwoofer-presets", style: "cycle" }), `a style saved before 2.2.0, saved as cycle (${JSON.stringify(oldStyle.sent.at(-1))})`);
+    const oldButtons = await featureEditor("svs-subwoofer-presets", { type: "custom:svs-subwoofer-presets", style: "presets_buttons" });
+    check("FE-1 saved", sameJson(oldButtons.sent.at(-1), { type: "custom:svs-subwoofer-presets" }), `presets_buttons, the default, left out (${JSON.stringify(oldButtons.sent.at(-1))})`);
+    const slotEditor = await featureEditor("svs-subwoofer-presets", { type: "custom:svs-subwoofer-presets", presets_shown: ["LOW", "Default"] });
+    check("FE-1 presets", slotEditor.querySelector("ha-form").data.icon_Default === "mdi:restore", `Default starts with the restore icon (${slotEditor.querySelector("ha-form").data.icon_Default})`);
+
+    // FE-5: the standby mode's settings: Show, names by default
+    const standbyTag = customElements.get("svs-subwoofer-standby");
+    check("FE-5 standby", !!standbyTag.getConfigElement, "the standby mode has settings");
+    if (standbyTag.getConfigElement) {
+      const standby = await featureEditor("svs-subwoofer-standby", { type: "custom:svs-subwoofer-standby" });
+      const sForm = standby.querySelector("ha-form");
+      check("FE-5 standby", sameJson(sForm.fields, ["show"]) && sForm.data.show === "names" && sForm.helper("show") === "Names: each key shows its name.", `${sForm.fields}: ${sForm.data.show}`);
+      sForm.edit({ show: "icons" });
+      check("FE-5 standby", sameJson(last(standby), { type: "custom:svs-subwoofer-standby", show: "icons" }), JSON.stringify(last(standby)));
+      sForm.edit({ show: "names" });
+      check("FE-5 standby", sameJson(last(standby), { type: "custom:svs-subwoofer-standby" }), `Names, the default, left out (${JSON.stringify(last(standby))})`);
+    }
 
     // FE-2: the volume's settings
     const volume = await featureEditor("svs-subwoofer-volume", { type: "custom:svs-subwoofer-volume" });

@@ -35,6 +35,7 @@ export const buttonRowStyles = [featureStyles, css`
   button {
     flex: 1 1 0; min-width: 0; height: 100%; padding: 0 4px; border: 0; cursor: pointer;
     position: relative; overflow: hidden; display: grid; place-items: center;
+    grid-auto-flow: column; justify-content: center; gap: 6px;
     border-radius: var(--feature-border-radius, 12px);
     background: var(--svs-feature-backing, var(--svs-feature-scrim, transparent));
     color: var(--svs-text, var(--primary-text-color)); font: inherit; font-size: var(--ha-font-size-s, 12px); font-weight: 500;
@@ -59,7 +60,6 @@ export const buttonRowStyles = [featureStyles, css`
 // key's shading lies over the color, so a key still looks raised, and
 // pressed in when selected.
 export const presetStyles = [...buttonRowStyles, css`
-  .cycle { gap: 6px; grid-auto-flow: column; justify-content: center; align-items: center; }
   :host([svs-console]) button::before,
   :host([svs-console]) button:hover::before,
   :host([svs-console]) button[aria-pressed="true"]::before,

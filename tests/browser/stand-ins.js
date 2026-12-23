@@ -428,7 +428,14 @@ customElements.define("hui-tile-card-editor", class extends HTMLElement {
           { name: "state_content", selector: { ui_state_content: {} } },
         ],
       },
-      { name: "interactions", type: "expandable", flatten: true, schema: [{ name: "tap_action" }, { name: "icon_tap_action", selector: { ui_action: { default_action: "none" } } }] },
+      // As Home Assistant's: Tap and Icon tap shown, the others under Add interaction
+      { name: "interactions", type: "expandable", flatten: true, schema: [
+        { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
+        { name: "", type: "divider" },
+        { name: "icon_tap_action", selector: { ui_action: { default_action: "none" } } },
+        { name: "", type: "optional_actions", flatten: true, schema: ["hold_action", "icon_hold_action", "double_tap_action", "icon_double_tap_action"]
+          .map((name) => ({ name, selector: { ui_action: { default_action: "none" } } })) },
+      ] },
       { name: "features_position", selector: { select: { options: ["bottom", "inline"] } } },
     ];
     this._computeLabelCallback = (schema) => schema.name;

@@ -67,6 +67,10 @@ export const select = (options: [string, string][]) => ({
   select: { mode: "dropdown", options: options.map(([value, label]) => ({ value, label })) },
 });
 
+/** Help for a menu, as the Prusa Connect card's: what it is for, then what the choice made does. */
+export const choiceHelp = (lead: string, chosen: unknown, help: Record<string, string>): string =>
+  [lead, help[String(chosen)]].filter(Boolean).join(" ");
+
 /** Whether two option values are the same (lists and sets of options by their contents). */
 export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 

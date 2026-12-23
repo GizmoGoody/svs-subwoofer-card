@@ -4,9 +4,10 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { CONNECTION_BADGE, FEATURES_STYLES, FINISHES, RANDOMIZE_LABEL } from "../const";
-import { fire, same, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
-import { connectionSensors, svsVolumes, withSubwooferAttributes } from "../subwoofer/device";
-import { badgesOf, explicit, featuresStyleOf, finishOf, OWN_KEYS, patternOf, tileConfig } from "../card/options";
+import { choiceHelp, fire, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
+import { connectionSensors, withSubwooferAttributes } from "../subwoofer/device";
+import { badgesOf, featuresStyleOf, finishOf, OWN_KEYS, patternOf, tileConfig } from "../card/options";
+import { subwooferPicker } from "./subwoofer-picker";
 import { createTileEditor, type TileEditor } from "./tile-editor";
 
 const label = (s: Config) => s.label ?? s.name;
@@ -22,21 +23,31 @@ export const editorStyles = css`
   ha-expansion-panel > [slot="header"] { margin: 0; font-size: inherit; font-weight: inherit; }
   .content { padding: 12px; display: grid; gap: 16px; }
   .row { display: flex; align-items: center; gap: 12px; }
+  ha-form.subwoofer { display: block; margin-bottom: 24px; }
 `;
 
 const FINISH_SCHEMA = [{ name: "finish", label: "Finish", selector: select(FINISHES) }];
 
-/** The card's own options, as the form shows them: Features style only with a finish. */
-function optionsSchema(finish: string): Config[] {
+/** The card's own options, as the form shows them: Features style only with a finish; each menu's help for the choice made. */
+function optionsSchema(c: Config): Config[] {
+  const finish = finishOf(c);
   return [
     ...(finish === "none" ? [] : [{
       name: "features_style", label: "Features style",
-      helper: "Match style: the finish shows through the feature controls. Flat: similar to match but without grain or reflections. Console: 3D machine appearance.",
+      helper: choiceHelp("", featuresStyleOf(c), {
+        match: "Match style: the controls sit on the finish, and it shows through them.",
+        flat: "Flat: each control sits on a patch of the finish's base color, without grain or reflections.",
+        console: "Console: each control sits in a channel pressed into the finish, and the preset and standby buttons are keys that press in.",
+      }),
       selector: select(FEATURES_STYLES),
     }]),
     {
-      name: "bluetooth", label: "Bluetooth badge",
-      helper: "A tap on the driver connects or disconnects, unless Icon tap behavior (under Interactions) is set to something else. On a group with member subwoofers, the badge and the tap cover them.",
+      name: "bluetooth", label: "Connection badge",
+      helper: choiceHelp("Shown at the bottom right of the driver.", badgesOf(c).connection, {
+        true: "Show: whether the subwoofer is connected. On a group with member subwoofers: whether all, some or none are.",
+        disconnected: "Show only when not connected: only while the subwoofer is not connected. On a group with member subwoofers: while any of them is not.",
+        false: "Hide: never shown.",
+      }),
       selector: select(CONNECTION_BADGE.map(([value, label]) => [String(value), label])),
     },
     { name: "driver_ring", label: "Driver ring", helper: "In the active preset's color, or the volume threshold's color.", selector: { boolean: {} } },
@@ -92,10 +103,10 @@ export class SvsSubwooferOptionsEditor extends LitElement {
     return this._lovelace;
   }
 
-  /** A helper under the entity picker of the tile card's options. */
+  /** A helper under the Subwoofer field. */
   set entityHelper(text: string | undefined) {
     this._entityHelper = text;
-    if (this._tileEditor) this._tileEditor.svsEntityHelper = text;
+    this.requestUpdate();
   }
 
   get entityHelper(): string | undefined {
@@ -112,14 +123,14 @@ export class SvsSubwooferOptionsEditor extends LitElement {
     return this._memberEntities;
   }
 
+  // The card's editor saves the configuration without the defaults (see minimal)
   setConfig(config: Config): void {
-    this._config = explicit(config);
+    this._config = config;
     this._setTileEditorConfig();
     this.requestUpdate();
-    if (!same(this._config, config)) this._fire();
   }
 
-  /** The tile editor's hass, the states its State content picker reads, with the subwoofer attributes, and what Icon tap behavior offers. */
+  /** The tile editor's hass, the states its State content picker reads, with the subwoofer attributes, and what the gesture menus offer. */
   private _setTileEditorHass(): void {
     if (!this._hass || !this._tileEditor) return;
     const hass = withSubwooferAttributes(this._hass, this._config?.entity);
@@ -128,6 +139,7 @@ export class SvsSubwooferOptionsEditor extends LitElement {
     const entity = this._config?.entity;
     this._tileEditor.svsConnects = connectionSensors(hass, entity).length ? "subwoofer"
       : connectionSensors(hass, entity, this._memberEntities).length ? "members" : undefined;
+    this._tileEditor.svsMembers = this._memberEntities.length > 0;
   }
 
   private async _setTileEditorConfig(): Promise<void> {
@@ -145,8 +157,6 @@ export class SvsSubwooferOptionsEditor extends LitElement {
         this._config = next;
         this._fire();
       });
-      editor.svsEntities = svsVolumes(this._hass);
-      editor.svsEntityHelper = this._entityHelper;
       if (this._lovelace) editor.lovelace = this._lovelace;
       this._tileEditor = editor;
       this._setTileEditorHass();
@@ -158,7 +168,9 @@ export class SvsSubwooferOptionsEditor extends LitElement {
   }
 
   protected override render(): TemplateResult | typeof nothing {
-    return this.svsPart === "style" ? this._content() : html`${this._tileEditor ?? nothing}`;
+    if (this.svsPart === "style") return this._content();
+    return html`${subwooferPicker(this._hass, this._config?.entity, false, this._entityHelper, (entity) => entity !== this._config?.entity && this._update({ entity }))}
+      ${this._tileEditor ?? nothing}`;
   }
 
   private _content(): TemplateResult | typeof nothing {
@@ -171,7 +183,7 @@ export class SvsSubwooferOptionsEditor extends LitElement {
       <div class="row" style=${styleMap({ display: randomize ? undefined : "none" })}>
         <ha-button @click=${this._randomize}>${randomize ?? ""}</ha-button>
       </div>
-      <ha-form .hass=${this._hass} .schema=${optionsSchema(finish)} .data=${optionsData(c)} .computeLabel=${label}
+      <ha-form .hass=${this._hass} .schema=${optionsSchema(c)} .data=${optionsData(c)} .computeLabel=${label}
         .computeHelper=${helper} @value-changed=${this._changed}></ha-form>
     </div>`;
   }
@@ -192,7 +204,7 @@ export class SvsSubwooferOptionsEditor extends LitElement {
   };
 
   private _update(changes: Config): void {
-    this._config = explicit({ ...this._config, ...changes });
+    this._config = { ...this._config, ...changes };
     this.requestUpdate();
     this._fire();
   }

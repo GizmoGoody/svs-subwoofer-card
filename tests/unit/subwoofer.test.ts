@@ -1,11 +1,13 @@
 // The card's pure parts (tests/SPEC.md, U-1 to U-7)
 import { describe, expect, it } from "vitest";
 import { convert } from "../../src/card/convert";
-import { checkCard, explicit, innerTileConfig, memberConfig, newMember } from "../../src/card/options";
-import { fromIconTap, ICON_TAP_MENU, iconTapMenu, toIconTap, withIconTap } from "../../src/editor/icon-tap";
+import { checkCard, innerTileConfig, mainConfig, memberConfig, minimal, newMember, togglesMembers } from "../../src/card/options";
+import { fromGestures, gestureMenus, menuName, toGestures, withGestures } from "../../src/editor/gestures";
 import { DARK_TEXT, LIGHT_TEXT, textOnRgb } from "../../src/subwoofer/colors";
 import { connectionOf, connectionTargets } from "../../src/subwoofer/connection";
 import { shortNames, standbyLabel } from "../../src/subwoofer/device";
+import { presetDefaults, presetStyleOf } from "../../src/subwoofer/presets";
+import { standbyIcon } from "../../src/features/standby";
 import { levelOf, sliderRange, thresholdColor, thresholdsOf, valueAt, volumeConfig } from "../../src/subwoofer/volume";
 
 const THRESHOLDS = [{ color: "red" }, { below: -15, color: "yellow" }, { below: -30, color: "green" }];
@@ -60,17 +62,24 @@ describe("U-3 short names", () => {
 });
 
 describe("U-4 saved config", () => {
-  it("writes the card's options out, in a stable order", () => {
-    expect(explicit({ type: "custom:svs-subwoofer-card", entity: "number.a" })).toEqual({
-      type: "custom:svs-subwoofer-card", entity: "number.a", style: { finish: "none" }, vibration: true, badges: { connection: true, standby: false }, driver_ring: true,
-    });
-    expect(Object.keys(explicit({ entity: "number.a", driver_ring: false, style: { finish: "none" } }))).toEqual(
-      ["entity", "driver_ring", "style", "badges", "vibration"]);
+  it("leaves out the card's options at their defaults", () => {
+    const defaults = {
+      type: "custom:svs-subwoofer-card", entity: "number.a", style: { finish: "none", pattern: 4242 }, features_options: { style: "match" },
+      badges: { connection: true, standby: false }, vibration: true, driver_ring: true, icon_tap_action: { action: "toggle-connection" },
+    };
+    expect(minimal(defaults)).toEqual({ type: "custom:svs-subwoofer-card", entity: "number.a" });
+    expect(minimal({ entity: "number.a", badges: { connection: "disconnected", standby: false }, vibration: false })).toEqual({ entity: "number.a", badges: { connection: "disconnected" }, vibration: false });
   });
   it("keeps the pattern and features style only with a finish", () => {
-    expect(explicit({ entity: "number.a", style: { finish: "black_ash" } })).toMatchObject({ style: { finish: "black_ash", pattern: 4242 }, features_options: { style: "match" } });
-    const none = explicit({ entity: "number.a", style: { finish: "none", pattern: 7 }, features_options: { style: "flat" } });
-    expect([none.style, "features_options" in none]).toEqual([{ finish: "none" }, false]);
+    expect(minimal({ entity: "number.a", style: { finish: "black_ash", pattern: 7 }, features_options: { style: "flat" } }))
+      .toEqual({ entity: "number.a", style: { finish: "black_ash", pattern: 7 }, features_options: { style: "flat" } });
+    expect(minimal({ entity: "number.a", style: { finish: "none", pattern: 7 }, features_options: { style: "flat" } })).toEqual({ entity: "number.a" });
+  });
+  it("keeps When the card loads only when a gesture shows or hides the member subwoofers", () => {
+    const members = [{ entity: "number.l" }];
+    expect(minimal({ entity: "number.a", members, views: { card_load: "collapsed" }, tap_action: { action: "view-expanded" } })).toEqual({ entity: "number.a", members, views: { card_load: "collapsed" } });
+    expect(minimal({ entity: "number.a", members, views: { card_load: "expanded" } })).toEqual({ entity: "number.a", members });
+    expect(minimal({ entity: "number.a", members, views: { card_load: "collapsed" }, tap_action: { action: "more-info" } })).toEqual({ entity: "number.a", members, tap_action: { action: "more-info" } });
   });
   it("saves the volume's settings that differ from the defaults; an emptied field stays out", () => {
     const type = "custom:svs-subwoofer-volume";
@@ -83,7 +92,7 @@ describe("U-4 saved config", () => {
       [{ below: -30, color: "green" }, { below: -15, color: "yellow" }, { color: "red" }]);
   });
   it("keeps the member subwoofers' options out of the tile card, and connects on a tap of the driver", () => {
-    const tile = innerTileConfig({ entity: "number.a", style: { finish: "fabric" }, members: [], members_open: true });
+    const tile = innerTileConfig({ entity: "number.a", style: { finish: "fabric" }, members: [], views: { card_load: "collapsed" } });
     expect(tile).toEqual({
       entity: "number.a", type: "tile", show_entity_picture: true, icon_tap_action: { action: "fire-dom-event", svs_subwoofer: "connection" },
     });
@@ -107,7 +116,13 @@ describe("U-8 wrong options", () => {
     expect(wrong({ features_style: "flat" })).toThrow("Unknown option: features_style");
   });
   it("accepts the card's options, and a member subwoofer's own badges", () => {
-    expect(wrong({ style: { finish: "fabric" }, members_open: false, members: [{ entity: "number.l", badges: { standby: true } }] })).not.toThrow();
+    expect(wrong({ style: { finish: "fabric" }, views: { card_load: "collapsed" }, members: [{ entity: "number.l", badges: { standby: true } }] })).not.toThrow();
+  });
+  it("refuses an unknown value for the connection badge or When the card loads", () => {
+    expect(wrong({ badges: { connection: "show" } })).toThrow("Unknown badges.connection: show (true, false or disconnected)");
+    expect(wrong({ members: [{ entity: "number.l", badges: { connection: "yes" } }] })).toThrow("Unknown badges.connection: yes");
+    expect(wrong({ views: { card_load: "compact" } })).toThrow("Unknown views.card_load: compact (collapsed or expanded)");
+    expect(wrong({ features_options: { style: "flatt" } })).toThrow("Unknown features_options.style: flatt (match, flat or console)");
   });
 });
 
@@ -131,8 +146,35 @@ describe("U-9 old options", () => {
     expect(convert(now)).toBe(now);
     expect(convert({ finish: "grille", style: { finish: "fabric" } })).toEqual({ style: { finish: "fabric" } });
   });
+  it("makes members_toggle Tap behavior, and members_open When the card loads", () => {
+    const members = [{ entity: "number.l" }];
+    const tap = { action: "perform-action", perform_action: "script.turn_on" };
+    expect(convert({ entity: "number.a", members, members_toggle: true, members_open: false, tap_action: tap })).toEqual({ entity: "number.a", members, views: { card_load: "collapsed" } });
+    expect(convert({ entity: "number.a", members, members_toggle: false, members_open: true })).toEqual({ entity: "number.a", members, tap_action: { action: "more-info" }, views: { card_load: "expanded" } });
+    expect(convert({ entity: "number.a", members, members_toggle: false, tap_action: tap })).toEqual({ entity: "number.a", members, tap_action: tap });
+    expect(convert({ entity: "number.a", members_toggle: true })).toEqual({ entity: "number.a" });
+  });
+  it("reads the presets' old style values, on the card's features and its member subwoofers'", () => {
+    const volume = { type: "custom:svs-subwoofer-volume", style: "presets_cycle" };
+    expect(convert({ entity: "number.a", features: [{ type: "custom:svs-subwoofer-presets", style: "presets_cycle" }, volume], members: [{ entity: "number.l", features: [{ type: "custom:svs-subwoofer-presets", style: "presets_buttons", show: "names" }] }] })).toEqual({
+      entity: "number.a", features: [{ type: "custom:svs-subwoofer-presets", style: "cycle" }, volume], members: [{ entity: "number.l", features: [{ type: "custom:svs-subwoofer-presets", show: "names" }] }],
+    });
+    const now = { entity: "number.a", features: [{ type: "custom:svs-subwoofer-presets", style: "cycle" }] };
+    expect(convert(now)).toBe(now);
+    expect([presetStyleOf({ style: "presets_cycle" }), presetStyleOf({ style: "cycle" }), presetStyleOf({ style: "presets_buttons" }), presetStyleOf({})]).toEqual(["cycle", "cycle", "buttons", "buttons"]);
+  });
   it("gives a card's member subwoofers its badges, except their own", () => {
     expect(memberConfig({ badges: { connection: false, standby: true } }, { entity: "number.l", badges: { standby: false } }, "Left").badges).toEqual({ connection: false, standby: false });
+  });
+});
+
+describe("U-10 feature icons", () => {
+  it("gives presets their volume icon, else their slot's number; Default the restore icon", () => {
+    const names = ["Movie", "LOW", "Night", "Default", "Manual"];
+    expect(names.slice(0, 4).map((n) => presetDefaults(n, names).icon)).toEqual(["mdi:numeric-1-circle-outline", "mdi:volume-low", "mdi:numeric-3-circle-outline", "mdi:restore"]);
+  });
+  it("gives each standby mode its letter", () => {
+    expect(["Auto ON", "ON", "Trigger"].map(standbyIcon)).toEqual(["mdi:alpha-a-circle-outline", "mdi:alpha-o-circle-outline", "mdi:alpha-t-circle-outline"]);
   });
 });
 
@@ -149,35 +191,60 @@ describe("U-5 connection targets", () => {
   });
 });
 
-describe("U-7 Icon tap behavior", () => {
+describe("U-7 gesture menus", () => {
   const own = { action: "perform-action", perform_action: "switch.toggle" };
-  const named = { action: "toggle-connection" };
   const connection = { action: "fire-dom-event", svs_subwoofer: "connection" };
-  it("is Connect or disconnect when not set or named, else Home Assistant action", () => {
-    expect([undefined, named, { action: "none" }, own, connection].map((icon_tap_action) => iconTapMenu({ icon_tap_action })))
-      .toEqual(["connection", "connection", "action", "action", "action"]);
-    expect(innerTileConfig({ entity: "number.a", icon_tap_action: named }).icon_tap_action).toEqual(connection);
+  const toggle = { action: "fire-dom-event", svs_subwoofer: "members" };
+  const members = [{ entity: "number.l" }];
+  it("connects on a tap of the driver and, with member subwoofers, shows or hides them on a tap of the card, unless set otherwise", () => {
+    expect(innerTileConfig({ entity: "number.a", icon_tap_action: { action: "toggle-connection" } }).icon_tap_action).toEqual(connection);
+    expect(innerTileConfig(mainConfig({ entity: "number.a", members }))).toMatchObject({ tap_action: toggle, icon_tap_action: connection });
+    expect(innerTileConfig(mainConfig({ entity: "number.a" })).tap_action).toBeUndefined();
+    expect(innerTileConfig(mainConfig({ entity: "number.a", members, tap_action: own, hold_action: { action: "view-expanded" } })))
+      .toMatchObject({ tap_action: own, hold_action: toggle });
+    expect([togglesMembers({ entity: "number.a", members }), togglesMembers({ entity: "number.a", members, tap_action: own }),
+      togglesMembers({ entity: "number.a", members, tap_action: own, icon_hold_action: { action: "view-expanded" } })]).toEqual([true, false, true]);
   });
-  it("gives the tile editor only actions the tile card knows", () => {
-    expect(toIconTap({ entity: "number.a", icon_tap_action: named }, "subwoofer")).toEqual({ tile: { entity: "number.a" }, menu: "connection" });
-    expect(toIconTap({ icon_tap_action: own }, "members")).toEqual({ tile: { icon_tap_action: own }, menu: "action" });
-    expect(toIconTap({ icon_tap_action: own })).toEqual({ tile: { icon_tap_action: own }, menu: undefined });
+  it("chooses each menu from the action: the card's own, as set or by default, else Home Assistant action", () => {
+    expect(gestureMenus({ hold_action: { action: "view-expanded" }, icon_tap_action: own }, true)).toEqual({
+      tap_action: "expanded", icon_tap_action: "action", hold_action: "expanded", icon_hold_action: "action", double_tap_action: "action", icon_double_tap_action: "action",
+    });
+    expect(gestureMenus({}, false)).toMatchObject({ tap_action: "action", icon_tap_action: "connection" });
   });
-  it("saves nothing for the default, and Home Assistant's default when no action is picked", () => {
-    expect(fromIconTap({ entity: "number.a", icon_tap_action: own, [ICON_TAP_MENU]: "connection" }, {})).toEqual({ entity: "number.a" });
-    expect(fromIconTap({ [ICON_TAP_MENU]: "action" }, {})).toEqual({ icon_tap_action: { action: "none" } });
-    expect(fromIconTap({ icon_tap_action: own, [ICON_TAP_MENU]: "action" }, {})).toEqual({ icon_tap_action: own });
+  it("gives the tile editor only actions the tile card knows, and its form the menus", () => {
+    const offers = { connects: "subwoofer" as const, members: false };
+    const { tile, form } = toGestures({ entity: "number.a", icon_tap_action: { action: "toggle-connection" }, hold_action: { action: "toggle-connection" } }, offers);
+    expect(tile).toEqual({ entity: "number.a" });
+    expect(form).toMatchObject({ entity: "number.a", hold_action: undefined, [menuName("icon_tap_action")]: "connection", [menuName("hold_action")]: "connection" });
+    expect("hold_action" in form!).toBe(true);
+    expect(toGestures({ icon_tap_action: own }, { members: false })).toEqual({ tile: { icon_tap_action: own } });
   });
-  it("leaves the action alone without the menu", () => {
-    expect(fromIconTap({ name: "a" }, {})).toEqual({ name: "a" });
-    expect(fromIconTap({ name: "a" }, { icon_tap_action: named })).toEqual({ name: "a", icon_tap_action: named });
-    expect(fromIconTap({ name: "a" }, { icon_tap_action: own })).toEqual({ name: "a" });
+  it("saves nothing for a default, the card's action by name, and Home Assistant's default when no action is picked", () => {
+    const menus = (values: Record<string, string>) => Object.fromEntries(Object.entries(values).map(([g, m]) => [menuName(g), m]));
+    expect(fromGestures({ entity: "number.a", icon_tap_action: own, ...menus({ icon_tap_action: "connection", tap_action: "expanded" }) }, {}, true)).toEqual({ entity: "number.a" });
+    expect(fromGestures({ ...menus({ tap_action: "action", icon_tap_action: "action", hold_action: "action" }) }, {}, true))
+      .toEqual({ tap_action: { action: "more-info" }, icon_tap_action: { action: "none" } });
+    expect(fromGestures({ hold_action: undefined, ...menus({ hold_action: "expanded", tap_action: "connection" }) }, {}, true))
+      .toEqual({ hold_action: { action: "view-expanded" }, tap_action: { action: "toggle-connection" } });
+    expect(fromGestures({ icon_tap_action: own, ...menus({ icon_tap_action: "action" }) }, {}, false)).toEqual({ icon_tap_action: own });
   });
-  it("shows Home Assistant's picker only for Home Assistant action", () => {
-    const schema = [{ name: "interactions", schema: [{ name: "tap_action" }, { name: "icon_tap_action" }] }];
-    const names = (menu: string) => withIconTap(schema, "subwoofer", menu)[0].schema.map((s: { name: string }) => s.name);
-    expect(names("connection")).toEqual(["tap_action", ICON_TAP_MENU]);
-    expect(names("action")).toEqual(["tap_action", ICON_TAP_MENU, "icon_tap_action"]);
+  it("leaves the card's actions alone without the menus", () => {
+    const named = { action: "toggle-connection" };
+    expect(fromGestures({ name: "a" }, { icon_tap_action: named }, false)).toEqual({ name: "a", icon_tap_action: named });
+    expect(fromGestures({ name: "a" }, { icon_tap_action: own }, false)).toEqual({ name: "a" });
+  });
+  it("shows Home Assistant's picker only for Home Assistant action, also under Add interaction", () => {
+    const schema = [{ name: "interactions", schema: [{ name: "tap_action" }, { name: "icon_tap_action" },
+      { name: "", type: "optional_actions", schema: [{ name: "hold_action" }, { name: "double_tap_action" }] }] }];
+    const offers = { connects: "members" as const, members: true };
+    const out = withGestures(schema, offers, gestureMenus({ hold_action: { action: "toggle-connection" } }, true))[0].schema;
+    expect(out.map((s: { name: string }) => s.name)).toEqual([menuName("tap_action"), menuName("icon_tap_action"), ""]);
+    const optional = out[2].schema;
+    expect(optional.map((s: { name: string; label: string }) => [s.name, s.label])).toEqual([["hold_action", "Hold behavior"], ["double_tap_action", "Double tap behavior"]]);
+    expect(optional.map((s: { schema: { name: string }[] }) => s.schema.map((i) => i.name))).toEqual([[menuName("hold_action")], [menuName("double_tap_action"), "double_tap_action"]]);
+    const labels = (o: typeof offers) => withGestures(schema, o, gestureMenus({}, o.members))[0].schema[0].selector.select.options.map((x: { label: string }) => x.label);
+    expect(labels(offers)).toEqual(["Toggle connection", "Expanded view", "Home Assistant action"]);
+    expect(labels({ connects: "subwoofer", members: false })).toEqual(["Toggle connection", "Home Assistant action"]);
   });
 });
 

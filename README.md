@@ -27,15 +27,15 @@ These add controls to any tile card whose entity belongs to an SVS subwoofer or 
 
 | Feature | What it does |
 |---------|--------------|
-| **SVS subwoofer presets** | One button per preset, lit in that preset's color while it is active. Selecting a button always loads that preset, even the one that is already shown. **Style**: **Buttons** (`presets_buttons`, one per preset) or **Cycle button** (`presets_cycle`, one button showing the active preset; each tap loads the next). Presets appear in the subwoofer's slot order until you reorder them; you can also choose which appear, and each preset's color and icon. Presets named LOW, MEDIUM, and HIGH start as green, yellow, and red, with volume icons. |
+| **SVS subwoofer presets** | One button per preset, lit in that preset's color while it is active. Selecting a button always loads that preset, even the one that is already shown. **Style**: **Buttons** (`buttons`, the default, one per preset) or **Cycle button** (`cycle`, one button showing the active preset; each tap loads the next). **Show** (`show`): **Icons** (`icons`, the default), **Names** (`names`), or **Icons and names** (`both`); the cycle button shows its icon and name unless you choose. Presets appear in the subwoofer's slot order until you reorder them; you can also choose which appear, and each preset's color and icon. Presets named LOW, MEDIUM, and HIGH start as green, yellow, and red, with volume icons; other presets start with their slot's number (1, 2, or 3), and Default with the restore icon. |
 | **SVS subwoofer volume** | A volume slider. **Slider from** and **Slider to** set its range (the full −60 to 0 dB by default), so the volumes you actually use get the whole width of the slider; the driver's size follows the same range. Turn on **Volume thresholds** to split it into three ranges, each with its own color: the track shows the ranges faintly, and the filled part takes the color of the range it ends in. |
-| **SVS subwoofer standby mode** | The standby mode as a row of buttons, styled like the preset buttons. |
+| **SVS subwoofer standby mode** | The standby mode as a row of buttons, styled like the preset buttons. **Show** (`show`): **Names** (`names`, the default), **Icons** (`icons`: A, O, and T for Auto, On, and Trigger), or **Icons and names** (`both`). |
 
 All three take their height, corners, and colors from your theme.
 
 ## SVS subwoofer card
 
-Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One card works for a single subwoofer or for a group with its subwoofers below it (see [Member subwoofers](#member-subwoofers)). The card is Home Assistant's tile card: every tile card option works the same way and appears in the same editor. Choose the subwoofer's or group's **Volume** entity, so the driver's size follows it. **State content** can also show the subwoofer's **Preset** and **Standby mode** next to the volume. Below the tile card's options, the **SVS subwoofer** section adds:
+Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One card works for a single subwoofer or for a group with its subwoofers below it (see [Member subwoofers](#member-subwoofers)). The card is Home Assistant's tile card: every tile card option works the same way and appears in the same editor. Choose the subwoofer or group under **Subwoofer**, above the tile card's options; the card saves its volume entity, so the driver's size follows it. **State content** can also show the subwoofer's **Preset** and **Standby mode** next to the volume. Below the tile card's options, the **SVS subwoofer** section adds:
 
 - **Finish**: None (your theme's own card), Premium Black Ash, Black Oak Real Wood Veneer, Piano Gloss Black, Piano Gloss White, Fabric (a dark speaker cloth), or Grille (a perforated metal speaker grille).
 - **Randomize** draws a new grain (the wood finishes) or new reflections (the gloss finishes, Fabric, and Grille).
@@ -43,8 +43,8 @@ Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One car
   - **Match style**: the controls sit on the finish, and it shows through them.
   - **Flat**: each control sits on a patch of the finish's base color, without grain or reflections.
   - **Console**: each control sits in a channel pressed into the panel. The preset and standby buttons are keys that press in (the active one stays pressed), and Home Assistant's own toggles become a slide.
-- **Bluetooth badge**: the connection, shown on the driver (the default), only when the subwoofer is not connected, or hidden. On a group with member subwoofers, it shows the group's subwoofers together: all, some, or none connected.
-- **Tap to connect**: a tap on the driver disconnects a connected subwoofer and reconnects one that is not connected. On a group with member subwoofers, it disconnects every member subwoofer when all are connected, and otherwise reconnects those that are not. To use the tap for something else, set **Icon tap behavior** (under Interactions) to **Home Assistant action** and pick the action.
+- **Connection badge**: the Bluetooth connection, shown on the driver (the default), only when the subwoofer is not connected, or hidden. On a group with member subwoofers, it shows the group's subwoofers together: all, some, or none connected.
+- **Tap to connect**: a tap on the driver disconnects a connected subwoofer and reconnects one that is not connected. On a group with member subwoofers, it disconnects every member subwoofer when all are connected, and otherwise reconnects those that are not. To use the tap for something else, set **Icon tap behavior** (under Interactions) to **Home Assistant action** and pick the action. Every gesture under Interactions (Tap, Icon tap, Hold, Icon hold, Double tap, Icon double tap) offers **Toggle connection**, and with member subwoofers, **Expanded view**.
 - **Driver ring**: a ring around the driver in the active preset's color, or the volume threshold's color.
 - **Standby mode badge**: a letter on the driver for the standby mode: A (Auto), O (On), or T (Trigger). On a group with member subwoofers whose subwoofers' modes differ, M (Mixed).
 - **Shake when the volume or preset changes**: the driver shakes while the volume slider moves and briefly when a preset loads, harder at a higher volume. It stays still for anyone who has reduced motion turned on.
@@ -55,15 +55,15 @@ In place of the tile card's icon, the card shows a subwoofer driver. Its size fo
 type: custom:svs-subwoofer-card
 entity: number.subwoofer_left_volume
 style:
-  finish: black_ash       # none, black_ash, black_oak, gloss_black, gloss_white, fabric, grille
-  pattern: 4242           # the grain or reflection pattern (Randomize sets it)
+  finish: black_ash       # none (the default), black_ash, black_oak, gloss_black, gloss_white, fabric, grille
+  pattern: 7316           # the grain or reflection pattern (Randomize sets it)
 features_options:
-  style: console          # match, flat or console
+  style: console          # match (the default), flat or console
 badges:
-  connection: true        # true, disconnected (only when not connected) or false
-  standby: true
-driver_ring: true
-vibration: true
+  connection: disconnected  # true (the default), disconnected (only when not connected) or false
+  standby: true           # false by default
+driver_ring: false        # true by default
+vibration: false          # true by default
 state_content:
   - state
   - preset
@@ -84,7 +84,9 @@ features_position: inline
 
 Below a group, the card can show the group's subwoofers, all on one surface: the finish covers the whole card. A new card starts this way when you have a subwoofer group. Each member subwoofer has its own name, state content and features.
 
-The editor shows the main subwoofer's tile card options first, then the **SVS subwoofer** section, with **Member subwoofers** inside it, one numbered tab each. With member subwoofers, set the main card's entity to their group subwoofer. For a single subwoofer, leave out the member subwoofers.
+The editor shows the main subwoofer's tile card options first, then the **SVS subwoofer** section, with **Member subwoofers** inside it, one numbered tab each. With member subwoofers, choose their group under **Subwoofer**. For a single subwoofer, leave out the member subwoofers.
+
+A tap on the card shows or hides the member subwoofers (**Tap behavior**, under Interactions, is **Expanded view**), and this browser remembers which. **When the card loads** (in the Member subwoofers section) sets whether they show the first time: Expanded (the default) or Collapsed. Set Tap behavior to **Home Assistant action** to use the tap for something else; with no gesture set to show or hide them, the member subwoofers always show.
 
 When the card is for a group and its subwoofers disagree, the group itself reports Unknown, so the card shows its member subwoofers instead: the state content shows the range of their volumes (for example -20 to -12 dB) and their presets and standby modes (LOW / HIGH), and the standby badge shows M. The volume slider spans their volumes, and dragging it moves every subwoofer by the same amount, so the differences between them stay as they were.
 
@@ -102,15 +104,17 @@ members:
     features:
       - type: custom:svs-subwoofer-volume
     features_position: inline
-members_toggle: true      # a tap on the card shows or hides the member subwoofers
-members_open: false       # the member subwoofers are hidden when the dashboard loads
+views:
+  card_load: collapsed    # expanded (the default) or collapsed: the member subwoofers the first time the card loads
+hold_action:
+  action: toggle-connection  # the card's own actions: toggle-connection, view-expanded
 ```
 
 ## Troubleshooting
 
 ### The card asks to be opened and saved
 
-Version 2.1.0 keeps the finish, features style and badges options in groups, and version 2.2.0 saves the Bluetooth badge as `true`, `disconnected` or `false`. Cards saved before keep working, and show a note while you edit the dashboard. For each one, open its editor and select **Save**. A later version will stop reading the old options.
+Version 2.1.0 keeps the finish, features style and badges options in groups, and version 2.2.0 saves the connection badge as `true`, `disconnected` or `false`, and replaces `members_toggle` and `members_open` with Tap behavior and When the card loads. Cards saved before keep working, and show a note while you edit the dashboard. For each one, open its editor and select **Save**. A later version will stop reading the old options.
 
 ### The card shows "Custom element does not exist"
 

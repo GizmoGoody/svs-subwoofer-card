@@ -18,9 +18,18 @@ const KNOWN_ON_PROTOTYPE = {
   "FE-4": "bug: a volume feature outside the panel offers Copy from main when a panel's volume with the same settings was opened before",
   "K-13": "bug: the driver ring is gray until the next state change when the card gets hass before it is on the page",
   "K-14": "change: the card's own Icon tap behavior has a name",
-  "E-9": "change: Icon tap behavior offers Connect or disconnect",
+  "E-9": "change: every gesture has a menu with the card's own actions",
   "E-5": "change: a finish has no extent of its own",
-  "E-6": "change: the Bluetooth badge's help names the member subwoofers",
+  "E-6": "change: the Connection badge's name and help",
+  "E-3": "change: the editor leaves out the card's options at their defaults",
+  "E-2": "change: a Subwoofer device field in place of the entity picker",
+  "FE-1": "change: the presets settings leave out their defaults, and Style explains the choice made",
+  "PE-5": "change: a Subwoofer device field in place of the entity picker",
+  "PE-4": "change: a Subwoofer device field in place of the entity picker",
+  "PE-6": "change: Tap behavior shows or hides the member subwoofers; When the card loads",
+  "P-7": "change: the presets have Show, and an icon for each slot",
+  "S-3": "change: the standby mode has Show, with an icon for each mode",
+  "FE-5": "change: the standby mode has settings: Show",
 };
 
 // The card before the rewrite had two cards: one for a single subwoofer, and
@@ -41,6 +50,10 @@ window.asWritten = (config) => {
   const out = { ...config };
   for (const [name, group, key] of UNGROUPED) if (config[group] && key in config[group]) out[name] = toOld(config[group][key], key);
   for (const [, group] of UNGROUPED) delete out[group];
+  // When the card loads, and a card with member subwoofers whose tap does something else
+  if (config.views?.card_load) out.members_open = config.views.card_load === "expanded";
+  delete out.views;
+  if (config.members?.length && config.tap_action && config.tap_action.action !== "view-expanded") out.members_toggle = false;
   return out;
 };
 window.grouped = (config) => {
@@ -176,6 +189,8 @@ window.addFeature = (config, { hass, entityId = BOTH } = {}) => {
 window.addEditor = (tag, config, { hass } = {}) => {
   const editor = takesGroups(document.createElement(tag));
   editor.sent = [];
+  // What it would save: as opened, until it sends a change
+  editor.opened = config;
   editor.addEventListener("config-changed", (ev) => editor.sent.push(grouped(ev.detail.config)));
   editor.hass = hass ?? makeHass();
   editor.setConfig(config);

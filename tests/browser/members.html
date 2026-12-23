@@ -38,12 +38,12 @@
     const again = addPanel("remembered", {});
     await until(() => tilesOf(again).length === 3);
     check("M-1 remembered", rowsShown(again) === 0, "this browser remembers whether they are shown");
-    const closed = addPanel("closed at load", { entity: "number.subwoofer_both_volume", members_open: false });
+    const closed = addPanel("closed at load", { entity: "number.subwoofer_both_volume", views: { card_load: "collapsed" } });
     await until(() => tilesOf(closed).length === 3);
-    check("M-1 remembered", rowsShown(closed) === 0, "Show the member subwoofers at load off, or remembered closed: hidden");
+    check("M-1 remembered", rowsShown(closed) === 0, "When the card loads Collapsed, or remembered closed: hidden");
 
-    // M-2: without Tap the card to show or hide, they always show and the card keeps its own tap
-    const always = addPanel("always open", { members_toggle: false, tap_action: { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.x" } } });
+    // M-2: with no gesture to show or hide them, they always show and the card keeps its own tap
+    const always = addPanel("always open", { tap_action: { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.x" } } });
     await until(() => tilesOf(always).length === 3);
     const actionsBefore = actions.length;
     tapHeader(always);

@@ -26,6 +26,12 @@
     if (badges && "standby" in badges) out.standby_badge = badges.standby;
     return out;
   };
+  // The member subwoofers shown at load, and always shown (no gesture hides
+  // them): before the rewrite, members_open and members_toggle
+  const EXPANDED = PROTOTYPE ? { members_open: true } : { views: { card_load: "expanded" } };
+  // The presets' Cycle button, as the card before the rewrite wrote it too
+  const CYCLE = PROTOTYPE ? "presets_cycle" : "cycle";
+  const ALWAYS_SHOWN = PROTOTYPE ? { members_open: true, members_toggle: false } : { tap_action: { action: "more-info" } };
 
   const hass = () => document.querySelector("home-assistant").hass;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -43,7 +49,10 @@
     }
     throw new Error(`Timed out waiting for ${what}${last ? ` (${last})` : ""}`);
   }
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // The same values: an object's keys in any order (the saved YAML keeps no order that matters), an array's in its own
+  const sorted = (value) => (Array.isArray(value) ? value.map(sorted)
+    : value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value);
+  const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
   function expectEqual(actual, expected, what) {
     if (!same(actual, expected)) throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
   }
@@ -216,7 +225,7 @@
       ],
       features_position: "inline", style: { finish: "fabric", pattern: 47618 }, vibration: true, badges: { connection: true, standby: true },
       driver_ring: true, features_options: { style: "console" },
-      members: [member(left, "Left"), member(right)], members_open: false, members_toggle: true,
+      members: [member(left, "Left"), member(right)], ...(PROTOTYPE ? { members_open: false, members_toggle: true } : { views: { card_load: "collapsed" } }),
     });
   };
 
@@ -293,7 +302,7 @@
       await until(() => ownCanvas(panel), "the fabric finish across the panel");
       await until(() => membersOf(panel).length === 2, "the two rows");
       await sleep(300);
-      if (membersShown(panel)) throw new Error("the rows show at load (members_open is false)");
+      if (membersShown(panel)) throw new Error("the rows show at load (When the card loads is Collapsed)");
       // The header's badge shows the two subwoofers together
       const badge = await until(() => bluetoothBadge(header), "the header's Bluetooth badge");
       if (!/connected/i.test(badge.getAttribute("aria-label"))) throw new Error(`the badge says "${badge.getAttribute("aria-label")}"`);
@@ -329,7 +338,7 @@
       const states = { ...hass().states };
       for (const id of [group, first, second]) states[onDevice(id, "preset")] = { ...states[onDevice(id, "preset")], state: "MEDIUM" };
       const panel = document.createElement(GROUP_CARD);
-      panel.setConfig({ ...deployedPanel(group, first, second), members_open: true, members_toggle: false });
+      panel.setConfig({ ...deployedPanel(group, first, second), ...ALWAYS_SHOWN });
       panel.hass = { ...hass(), states };
       stage().append(panel);
       const cards = await until(() => {
@@ -408,8 +417,8 @@
     });
 
     // The card before the rewrite has Home Assistant's own field instead
-    if (!PROTOTYPE) await test("icon tap behavior: Connect or disconnect by default, Home Assistant's own picker for an action", async () => {
-      const MENU = "svs_icon_tap";
+    if (!PROTOTYPE) await test("gesture menus: Toggle connection by default, Home Assistant's own picker for an action, the others under Add interaction", async () => {
+      const MENU = "svs_icon_tap_action";
       const field = (schema, name) => {
         for (const item of schema ?? []) {
           const hit = Array.isArray(item.schema) ? field(item.schema, name) : item.name === name && item;
@@ -423,7 +432,7 @@
       const form = mainForm(tile);
       const menu = await until(() => field(form.schema, MENU), "the menu");
       expectEqual([form.data[MENU], form.computeLabel(menu)], ["connection", "Icon tap behavior"], "the menu's choice and label");
-      if (field(form.schema, "icon_tap_action")) throw new Error("Home Assistant's picker shows for Connect or disconnect");
+      if (field(form.schema, "icon_tap_action")) throw new Error("Home Assistant's picker shows for Toggle connection");
       if (saved.some((c) => "icon_tap_action" in c)) throw new Error("opening the editor saved an action");
       // Interactions, opened
       for (const p of deepAll(form.shadowRoot, "ha-expansion-panel")) p.expanded = true;
@@ -439,12 +448,32 @@
       await until(() => !field(form.schema, "icon_tap_action"), "the picker to go");
       if (saved.some((c) => MENU in c) || "icon_tap_action" in saved.at(-1)) throw new Error(`saved: ${JSON.stringify(saved.at(-1))}`);
 
+      // A gesture under Add interaction set to the card's action shows there, with its menu
+      stage().replaceChildren();
+      const held = hosted("svs-subwoofer-card-editor").el;
+      held.setConfig({ type: "custom:svs-subwoofer-card", entity: first, hold_action: { action: "toggle-connection" } });
+      const heldForm = mainForm(await mainTileEditorIn(held));
+      for (const p of deepAll(heldForm.shadowRoot, "ha-expansion-panel")) p.expanded = true;
+      const optional = await until(() => deepAll(heldForm.shadowRoot, "ha-form-optional_actions")[0], "Add interaction");
+      await until(() => optional._displayActions?.includes("hold_action"), "Hold behavior shown under Add interaction")
+        .catch(() => { throw new Error(`Add interaction shows: ${JSON.stringify(optional._displayActions)}`); });
+      expectEqual(heldForm.data.svs_hold_action, "connection", "Hold behavior's choice");
+      await until(() => deepAll(optional.shadowRoot, "ha-selector-select").length > 0, "Hold behavior's menu on the page");
+
       if (!groupVolume()) return;
       stage().replaceChildren();
       const group = hosted("svs-subwoofer-card-editor").el;
       group.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume() });
       const alone = mainForm(await mainTileEditorIn(group));
-      if (field(alone.schema, MENU) || !field(alone.schema, "icon_tap_action")) throw new Error("a group without member subwoofers offers Connect or disconnect");
+      if (field(alone.schema, MENU) || !field(alone.schema, "icon_tap_action")) throw new Error("a group without member subwoofers offers Toggle connection");
+      if (!second) return;
+      stage().replaceChildren();
+      const withMembers = hosted("svs-subwoofer-card-editor").el;
+      withMembers.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume(), members: [{ entity: first }, { entity: second }] });
+      const mainOfGroup = mainForm(await mainTileEditorIn(withMembers));
+      await until(() => field(mainOfGroup.schema, "svs_tap_action"), "Tap behavior's menu");
+      expectEqual(mainOfGroup.data.svs_tap_action, "expanded", "Tap behavior is Expanded view by default");
+      if (field(mainOfGroup.schema, "tap_action")) throw new Error("Home Assistant's tap picker shows for Expanded view");
     });
 
     await test("panel editor: the card above numbered tabs, duplicate, and edits that stay", async () => {
@@ -472,11 +501,13 @@
       const cardAbove = await until(() => mainCardEditor(el), "the main subwoofer's editor");
       if (!(cardAbove.compareDocumentPosition(svsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("the tile card options are not before the SVS Subwoofer section");
       if ([...cardAbove.shadowRoot.querySelectorAll("ha-expansion-panel")].some((p) => p.checkVisibility())) throw new Error("the main subwoofer's options show the style options too");
-      // The main entity picker says to choose the group subwoofer (the helper its form shows)
+      // The main Subwoofer field (before the rewrite, the entity picker) says to choose the group subwoofer
       const mainTile = await until(() => [...cardAbove.shadowRoot.querySelectorAll("*")].find((n) => n.localName.endsWith("tile-card-editor") && n.shadowRoot?.querySelector("ha-form")), "the main tile card options");
       const helperOf = (name) => mainForm(mainTile).computeHelper?.({ name });
-      expectEqual(helperOf("entity"), "With Member subwoofers, choose their group subwoofer.", "the main entity helper");
-      if (helperOf("features_position") === helperOf("entity")) throw new Error("the other fields show the main entity's helper");
+      const subwooferForm = PROTOTYPE ? undefined : await until(() => cardAbove.shadowRoot.querySelector("ha-form.subwoofer"), "the Subwoofer field");
+      const mainHelper = PROTOTYPE ? helperOf("entity") : subwooferForm.computeHelper(subwooferForm.schema[0]);
+      expectEqual(mainHelper, "With Member subwoofers, choose their group subwoofer.", "the main subwoofer's helper");
+      if (helperOf("features_position") === mainHelper) throw new Error("the other fields show the main subwoofer's helper");
       const style = await until(() => svsSection.querySelector(PART_EDITOR), "the card's style options");
       await until(() => [...style.shadowRoot.querySelectorAll("ha-form")].some((f) => f.schema?.some((s) => s.name === "finish")), "the Finish field");
       if ([...style.shadowRoot.querySelectorAll("*")].some((n) => n.localName.endsWith("tile-card-editor"))) throw new Error("the SVS Subwoofer section shows the tile card's options");
@@ -487,7 +518,7 @@
       setFormValue(mainForm(tile), { state_content: ["state", "preset"] });
       await until(() => same(mainForm(tile).data?.state_content, ["state", "preset"]), "the row's form to show two state contents");
       expectEqual(saved.at(-1).members[0].state_content, ["state", "preset"], "saved row state content");
-      setFeatures(tile, [{ type: "custom:svs-subwoofer-volume" }, { type: "custom:svs-subwoofer-presets", style: "presets_cycle" }]);
+      setFeatures(tile, [{ type: "custom:svs-subwoofer-volume" }, { type: "custom:svs-subwoofer-presets", style: CYCLE }]);
       await until(() => featuresEditor(tile)?.features?.length === 2, "the row's features list to show two features");
       expectEqual(saved.at(-1).members[0].features.length, 2, "saved row features");
 
@@ -792,7 +823,7 @@
     await test("real click: the panel's group driver disconnects both", async () => {
       if (!groupVolume() || !second) throw new Error("a group of two subwoofers is needed");
       expectPressed(await clickDriver(
-        { type: `custom:${GROUP_CARD}`, entity: groupVolume(), members: [{ entity: first }, { entity: second }], members_open: true },
+        { type: `custom:${GROUP_CARD}`, entity: groupVolume(), members: [{ entity: first }, { entity: second }], ...EXPANDED },
         { [onDevice(first, "connected")]: true, [onDevice(second, "connected")]: true },
         (el) => headerOf(el),
       ), [onDevice(first, "disconnect"), onDevice(second, "disconnect")]);
@@ -801,7 +832,7 @@
     await test("real click: a row's driver in the panel reconnects that subwoofer", async () => {
       if (!groupVolume() || !second) throw new Error("a group of two subwoofers is needed");
       expectPressed(await clickDriver(
-        { type: `custom:${GROUP_CARD}`, entity: groupVolume(), members: [{ entity: first }, { entity: second }], members_open: true, members_toggle: false },
+        { type: `custom:${GROUP_CARD}`, entity: groupVolume(), members: [{ entity: first }, { entity: second }], ...ALWAYS_SHOWN },
         { [onDevice(first, "connected")]: false, [onDevice(second, "connected")]: true },
         (el) => membersOf(el)[0],
       ), [onDevice(first, "reconnect")]);
@@ -893,7 +924,8 @@
       if (names.includes("color_Default") || names.includes("icon_Default")) throw new Error("Default has a color or icon field");
     });
 
-    await test("entity pickers offer only SVS Subwoofer volumes", async () => {
+    // Before the rewrite, entity pickers with the volumes
+    if (PROTOTYPE) await test("entity pickers offer only SVS Subwoofer volumes", async () => {
       const entityField = (schema) => {
         for (const item of schema ?? []) {
           if (item.name === "entity") return item;
@@ -914,6 +946,33 @@
       panel.setConfig({ type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first, members: [{ entity: first }] });
       const row = await tileEditorIn(panel);
       expectEqual(await until(() => offered(row), "the row's entity list"), subVolumes(), "a row's entities");
+    });
+
+    if (!PROTOTYPE) await test("Subwoofer field: Home Assistant's device picker, saved as the device's volume; single subwoofers on a member's tab", async () => {
+      const deviceOf = (id) => hass().entities[id]?.device_id;
+      const { el, saved } = hosted("svs-subwoofer-card-editor");
+      el.setConfig({ type: "custom:svs-subwoofer-card", entity: first });
+      const tile = await mainTileEditorIn(el);
+      const form = await until(() => mainCardEditor(el)?.shadowRoot.querySelector("ha-form.subwoofer"), "the Subwoofer field");
+      expectEqual([form.computeLabel(form.schema[0]), form.data.device], ["Subwoofer", deviceOf(first)], "its label and device");
+      if (JSON.stringify(mainForm(tile).schema).includes('"name":"entity"')) throw new Error("the tile card's entity picker still shows");
+      await until(() => form.shadowRoot?.querySelector("ha-selector-device, ha-selector"), "Home Assistant's device picker on the page");
+      if (second) {
+        setFormValue(form, { device: deviceOf(second) });
+        await until(() => saved.at(-1)?.entity === second, "the second subwoofer's volume saved");
+      }
+      // The member tab's filter: every single subwoofer has a connection sensor, and a group none
+      const connectivity = (device) => Object.values(hass().entities).some((e) => e.device_id === device && e.platform === "svs_subwoofer"
+        && e.entity_id.startsWith("binary_sensor.") && hass().states[e.entity_id]?.attributes.device_class === "connectivity");
+      for (const id of subVolumes()) if (!connectivity(deviceOf(id))) throw new Error(`${id}'s subwoofer has no connection sensor, so a member's Subwoofer field would not offer it`);
+      if (groupVolume() && connectivity(deviceOf(groupVolume()))) throw new Error("the group has a connection sensor, so a member's Subwoofer field would offer it");
+      if (!groupVolume()) return;
+      stage().replaceChildren();
+      const panel = hosted("svs-subwoofer-card-editor").el;
+      panel.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume(), members: [{ entity: first }] });
+      const row = await until(() => panel.shadowRoot.querySelector("#body ha-form.subwoofer"), "the member's Subwoofer field");
+      expectEqual(row.schema[0].selector.device.entity, [{ integration: "svs_subwoofer", domain: "binary_sensor", device_class: "connectivity" }], "single subwoofers only");
+      expectEqual(row.data.device, deviceOf(first), "the member's device");
     });
 
     await test("standby: the selected mode's text is readable from the first render", async () => {
@@ -1030,7 +1089,7 @@
     const thresholds = [{ below: -30, color: "green" }, { below: -15, color: "yellow" }, { color: "red" }];
     const features = [
       { type: "custom:svs-subwoofer-presets", presets_shown: ["LOW", "MEDIUM", "HIGH", "Default"] },
-      { type: "custom:svs-subwoofer-presets", style: "presets_cycle" },
+      { type: "custom:svs-subwoofer-presets", style: CYCLE },
       { type: "custom:svs-subwoofer-volume", volume_thresholds: thresholds },
       { type: "custom:svs-subwoofer-standby" },
     ];
@@ -1168,7 +1227,7 @@
     // The panel as deployed (the regression baseline), with its rows open
     if (second && groupVolume()) {
       const deployed = document.createElement(GROUP_CARD);
-      deployed.setConfig({ ...deployedPanel(groupVolume(), first, second), members_open: true, members_toggle: false });
+      deployed.setConfig({ ...deployedPanel(groupVolume(), first, second), ...ALWAYS_SHOWN });
       deployed.hass = shown;
       box.append(deployed);
     }
@@ -1177,7 +1236,7 @@
       const mixed = document.createElement(GROUP_CARD);
       mixed.setConfig({
         ...deployedPanel(groupVolume(), first, second), name: "Both (mixed)",
-        state_content: ["state", "preset", "standby_mode"], members_open: true, members_toggle: false,
+        state_content: ["state", "preset", "standby_mode"], ...ALWAYS_SHOWN,
       });
       mixed.hass = { ...hass(), states: mixedStates() };
       box.append(mixed);
