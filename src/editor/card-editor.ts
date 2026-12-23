@@ -4,7 +4,7 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { BLUETOOTH, FEATURES_STYLES, FINISH_EXTENTS, FINISHES, RANDOMIZE_LABEL } from "../const";
 import { fire, same, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
-import { svsVolumes, withSubwooferAttributes } from "../subwoofer/device";
+import { connectionSensors, svsVolumes, withSubwooferAttributes } from "../subwoofer/device";
 import { explicit, OWN_KEYS, tileConfig } from "../card/options";
 import { createTileEditor, type TileEditor } from "./tile-editor";
 
@@ -74,6 +74,7 @@ export class SvsSubwooferCardEditor extends LitElement {
   private _config?: Config;
   private _lovelace?: unknown;
   private _entityHelper?: string;
+  private _memberEntities: string[] = [];
   private _tileEditor?: TileEditor;
   private _loading?: Promise<void>;
   private _statesProvider = new StatesProvider(this);
@@ -107,6 +108,16 @@ export class SvsSubwooferCardEditor extends LitElement {
     return this._entityHelper;
   }
 
+  /** In the panel editor, the panel's member subwoofers: a tap on a group's driver connects or disconnects them. */
+  set memberEntities(entities: string[]) {
+    this._memberEntities = entities;
+    this._setTileEditorHass();
+  }
+
+  get memberEntities(): string[] {
+    return this._memberEntities;
+  }
+
   setConfig(config: Config): void {
     this._config = explicit(config);
     this._setTileEditorConfig();
@@ -114,12 +125,15 @@ export class SvsSubwooferCardEditor extends LitElement {
     if (!same(this._config, config)) this._fire();
   }
 
-  /** The tile editor's hass, and the states its State content picker reads, with the subwoofer attributes. */
+  /** The tile editor's hass, the states its State content picker reads, with the subwoofer attributes, and what Icon tap behavior offers. */
   private _setTileEditorHass(): void {
     if (!this._hass || !this._tileEditor) return;
     const hass = withSubwooferAttributes(this._hass, this._config?.entity);
     this._statesProvider.states = hass.states;
     this._tileEditor.hass = hass;
+    const entity = this._config?.entity;
+    this._tileEditor.svsConnects = connectionSensors(hass, entity).length ? "subwoofer"
+      : connectionSensors(hass, entity, this._memberEntities).length ? "members" : undefined;
   }
 
   private async _setTileEditorConfig(): Promise<void> {

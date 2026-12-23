@@ -428,9 +428,10 @@ customElements.define("hui-tile-card-editor", class extends HTMLElement {
           { name: "state_content", selector: { ui_state_content: {} } },
         ],
       },
-      { name: "interactions", type: "expandable", flatten: true, schema: [{ name: "tap_action" }, { name: "icon_tap_action" }] },
+      { name: "interactions", type: "expandable", flatten: true, schema: [{ name: "tap_action" }, { name: "icon_tap_action", selector: { ui_action: { default_action: "none" } } }] },
       { name: "features_position", selector: { select: { options: ["bottom", "inline"] } } },
     ];
+    this._computeLabelCallback = (schema) => schema.name;
     this._computeHelperCallback = (schema) => (schema.name === "features_position" ? "Where the features go" : undefined);
   }
 
@@ -448,7 +449,12 @@ customElements.define("hui-tile-card-editor", class extends HTMLElement {
       "icon_tap_action", "icon_hold_action", "icon_double_tap_action", "features", "features_position"];
     const unknown = Object.keys(config).find((key) => !known.includes(key));
     if (unknown) throw new Error(`At path: ${unknown} -- Expected a value of type \`never\``);
-    this.config = config;
+    this._config = config;
+  }
+
+  /** What its form shows, kept in _config as Home Assistant's. */
+  get config() {
+    return this._config;
   }
 
   /** The schema the editor shows. */
@@ -464,8 +470,17 @@ customElements.define("hui-tile-card-editor", class extends HTMLElement {
     return names;
   }
 
+  field(name) {
+    const find = (list) => list.flatMap((s) => (Array.isArray(s.schema) ? find(s.schema) : s.name === name ? [s] : []));
+    return find(this._schema())[0];
+  }
+
+  labelFor(name) {
+    return this._computeLabelCallback(this.field(name) ?? { name });
+  }
+
   helperFor(name) {
-    return this._computeHelperCallback({ name });
+    return this._computeHelperCallback(this.field(name) ?? { name });
   }
 
   /** Opening a feature's settings (its edit button), as Home Assistant's editor does. */
@@ -480,7 +495,7 @@ customElements.define("hui-tile-card-editor", class extends HTMLElement {
 
   /** An edit in its form: the whole configuration, changed. */
   change(config) {
-    this.config = config;
+    this._config = config;
     this.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config } }));
   }
 });

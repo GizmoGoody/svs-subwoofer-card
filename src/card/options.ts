@@ -49,11 +49,16 @@ export function tileConfig(config: Config): Config {
 
 // A tap on the driver connects or disconnects (see the card's ll-custom handler)
 export const CONNECTION_ACTION = { action: "fire-dom-event", svs_subwoofer: "connection" };
+// The card's own name for it in icon_tap_action; the default, so the editor leaves it out
+export const CONNECTION_TOGGLE = "toggle-connection";
+
+/** Whether an Icon tap behavior is the card's own: not set, or named. */
+export const isConnection = (action?: Config): boolean => !action || action.action === CONNECTION_TOGGLE;
 
 /** The tile card inside the card: unless the card sets its own Icon tap behavior, a tap on the driver connects or disconnects. */
 export function innerTileConfig(config: Config): Config {
   const tile = tileConfig(config);
-  tile.icon_tap_action ??= CONNECTION_ACTION;
+  if (isConnection(tile.icon_tap_action)) tile.icon_tap_action = CONNECTION_ACTION;
   return tile;
 }
 
