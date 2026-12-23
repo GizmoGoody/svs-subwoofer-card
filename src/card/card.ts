@@ -9,7 +9,7 @@ import type { Config, HomeAssistant } from "../ha";
 import { defaultMemberNames } from "../subwoofer/device";
 import { finishTone, paint } from "../subwoofer/finishes";
 import { convert, convertNotice, convertStyles } from "./convert";
-import { cardStub, checkCard, finishOf, mainConfig, memberConfig, membersOf, patternOf } from "./options";
+import { cardLoadOf, cardStub, checkCard, finishOf, mainConfig, memberConfig, membersOf, patternOf, togglesMembers } from "./options";
 import { cardStyles } from "./styles";
 import type { SvsSubwooferTile } from "./tile";
 
@@ -48,7 +48,8 @@ export class SvsSubwooferCard extends LitElement {
     this._setDashboard();
     this._main.setConfig(mainConfig(config));
     if (this._hass) this._main.hass = this._hass;
-    this._open = config.members_toggle === false ? true : this._storedOpen() ?? config.members_open !== false;
+    // With no gesture to hide them, the member subwoofers always show
+    this._open = !togglesMembers(config) || (this._storedOpen() ?? cardLoadOf(config) === "expanded");
     this._built = undefined;
     this._buildMembers();
     this.requestUpdate();

@@ -4,9 +4,9 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { CONNECTION_BADGE, FEATURES_STYLES, FINISHES, RANDOMIZE_LABEL } from "../const";
-import { fire, same, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
+import { fire, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
 import { connectionSensors, svsVolumes, withSubwooferAttributes } from "../subwoofer/device";
-import { badgesOf, explicit, featuresStyleOf, finishOf, OWN_KEYS, patternOf, tileConfig } from "../card/options";
+import { badgesOf, featuresStyleOf, finishOf, OWN_KEYS, patternOf, tileConfig } from "../card/options";
 import { createTileEditor, type TileEditor } from "./tile-editor";
 
 const label = (s: Config) => s.label ?? s.name;
@@ -35,7 +35,7 @@ function optionsSchema(finish: string): Config[] {
       selector: select(FEATURES_STYLES),
     }]),
     {
-      name: "bluetooth", label: "Bluetooth badge",
+      name: "bluetooth", label: "Connection badge",
       helper: "A tap on the driver connects or disconnects, unless Icon tap behavior (under Interactions) is set to something else. On a group with member subwoofers, the badge and the tap cover them.",
       selector: select(CONNECTION_BADGE.map(([value, label]) => [String(value), label])),
     },
@@ -112,14 +112,14 @@ export class SvsSubwooferOptionsEditor extends LitElement {
     return this._memberEntities;
   }
 
+  // The card's editor saves the configuration without the defaults (see minimal)
   setConfig(config: Config): void {
-    this._config = explicit(config);
+    this._config = config;
     this._setTileEditorConfig();
     this.requestUpdate();
-    if (!same(this._config, config)) this._fire();
   }
 
-  /** The tile editor's hass, the states its State content picker reads, with the subwoofer attributes, and what Icon tap behavior offers. */
+  /** The tile editor's hass, the states its State content picker reads, with the subwoofer attributes, and what the gesture menus offer. */
   private _setTileEditorHass(): void {
     if (!this._hass || !this._tileEditor) return;
     const hass = withSubwooferAttributes(this._hass, this._config?.entity);
@@ -128,6 +128,7 @@ export class SvsSubwooferOptionsEditor extends LitElement {
     const entity = this._config?.entity;
     this._tileEditor.svsConnects = connectionSensors(hass, entity).length ? "subwoofer"
       : connectionSensors(hass, entity, this._memberEntities).length ? "members" : undefined;
+    this._tileEditor.svsMembers = this._memberEntities.length > 0;
   }
 
   private async _setTileEditorConfig(): Promise<void> {
@@ -192,7 +193,7 @@ export class SvsSubwooferOptionsEditor extends LitElement {
   };
 
   private _update(changes: Config): void {
-    this._config = explicit({ ...this._config, ...changes });
+    this._config = { ...this._config, ...changes };
     this.requestUpdate();
     this._fire();
   }

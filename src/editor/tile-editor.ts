@@ -4,7 +4,7 @@
 // update renames its form layout, it still works and shows those options again.
 import { TILE_EDITOR_TYPE } from "../const";
 import type { Config, HomeAssistant } from "../ha";
-import { fromIconTap, ICON_TAP_MENU, toIconTap, withIconTap, type Connects } from "./icon-tap";
+import { fromGestures, gestureMenus, showsMenus, toGestures, withGestures, type Connects, type Offers } from "./gestures";
 
 // The icon is the driver, always shown as the entity's picture
 const HIDDEN_TILE_OPTIONS = ["icon", "show_entity_picture"];
@@ -13,8 +13,10 @@ export type TileEditor = HTMLElement & {
   hass?: HomeAssistant; lovelace?: unknown; setConfig(config: Config): void;
   // The entities the entity picker offers (the SVS Subwoofer volumes), and a helper under it
   svsEntities?: string[]; svsEntityHelper?: string;
-  // What a tap on the driver connects or disconnects: Icon tap behavior offers it (unset, Home Assistant's own field shows)
-  svsConnects?: Connects;
+  // What a tap on the driver connects or disconnects, and whether the card
+  // has member subwoofers: the gesture menus offer them (with neither,
+  // Home Assistant's own fields show)
+  svsConnects?: Connects; svsMembers?: boolean;
 };
 
 function hideOptions(schema: Config[], entities?: string[]): Config[] {
@@ -38,19 +40,18 @@ function tileEditorType(): string | null {
   customElements.define(TILE_EDITOR_TYPE, class extends Base {
     svsEntities?: string[];
     svsEntityHelper?: string;
-    private _svsConnects?: Connects;
-    // The configuration as it was handed over, and the menu's choice in the form
+    private _svsOffers: Offers = { members: false };
+    // The configuration as it was handed over
     private _svsConfig?: Config;
-    private _svsMenu?: string;
 
     constructor() {
       super();
       // First to hear its own change, so everyone else gets the configuration to save
       this.addEventListener("config-changed", (ev) => {
         const detail = (ev as CustomEvent).detail;
-        detail.config = fromIconTap(detail.config, this._svsConfig ?? {});
+        detail.config = fromGestures(detail.config, this._svsConfig ?? {}, this._svsOffers.members);
       });
-      // The menu and the picker below it carry their own label
+      // The menus and the pickers below them carry their own label
       const label = this._computeLabelCallback;
       if (typeof label === "function") {
         this._computeLabelCallback = (schema: Config) => schema.label ?? label.call(this, schema);
@@ -59,42 +60,54 @@ function tileEditorType(): string | null {
       const helper = this._computeHelperCallback;
       if (typeof helper === "function") {
         this._computeHelperCallback = (schema: Config) =>
-          (schema.name === "entity" && this.svsEntityHelper) || (schema.name === ICON_TAP_MENU && schema.helper) || helper.call(this, schema);
+          (schema.name === "entity" && this.svsEntityHelper) || schema.helper || helper.call(this, schema);
       }
       const original = this._schema;
       if (typeof original !== "function") return;
       let lastIn: unknown, lastKey: string | undefined, lastOut: unknown;
       this._schema = (...args: unknown[]) => {
         const schema = original.apply(this, args);
-        const connects = this._svsConnects, menu = this._svsMenu;
-        const key = [connects, menu, ...(this.svsEntities ?? [])].join(",");
+        const offers = this._svsOffers;
+        const menus = this._svsConfig && showsMenus(offers) ? gestureMenus(this._svsConfig, offers.members) : undefined;
+        const key = JSON.stringify([offers, menus, this.svsEntities]);
         if (schema !== lastIn || key !== lastKey) {
           lastIn = schema;
           lastKey = key;
           const shown = Array.isArray(schema) ? hideOptions(schema, this.svsEntities) : schema;
-          lastOut = Array.isArray(shown) && connects && menu ? withIconTap(shown, connects, menu) : shown;
+          lastOut = Array.isArray(shown) && menus ? withGestures(shown, offers, menus) : shown;
         }
         return lastOut;
       };
     }
 
     get svsConnects(): Connects | undefined {
-      return this._svsConnects;
+      return this._svsOffers.connects;
     }
 
     set svsConnects(connects: Connects | undefined) {
-      if (connects === this._svsConnects) return;
-      this._svsConnects = connects;
+      this._svsOffer({ ...this._svsOffers, connects });
+    }
+
+    get svsMembers(): boolean {
+      return this._svsOffers.members;
+    }
+
+    set svsMembers(members: boolean) {
+      this._svsOffer({ ...this._svsOffers, members: !!members });
+    }
+
+    private _svsOffer(offers: Offers): void {
+      if (offers.connects === this._svsOffers.connects && offers.members === this._svsOffers.members) return;
+      this._svsOffers = offers;
       if (this._svsConfig) this.setConfig(this._svsConfig);
     }
 
-    // The tile card's own check sees only its own options; the form also gets the menu's choice
+    // The tile card's own check sees only its own options; the form also gets the menus' choices
     override setConfig(config: Config): void {
-      const { tile, menu } = toIconTap(config, this._svsConnects);
+      const { tile, form } = toGestures(config, this._svsOffers);
       super.setConfig(tile);
       this._svsConfig = config;
-      this._svsMenu = menu;
-      if (menu) this._config = { ...tile, [ICON_TAP_MENU]: menu };
+      if (form) this._config = form;
     }
   });
   return TILE_EDITOR_TYPE;

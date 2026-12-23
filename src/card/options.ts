@@ -1,18 +1,19 @@
 // The card's own options: their checks, their defaults as the editor
 // writes them, and the tile card's options as the card passes
 // them on. Pure, so the unit tests can check them.
-import { CONNECTION_BADGE, DEFAULT_PATTERN, FEATURES_STYLES, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
-import type { Config, HomeAssistant } from "../ha";
+import { CONNECTION_BADGE, DEFAULT_PATTERN, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
+import { same, type Config, type HomeAssistant } from "../ha";
 import { isGroup, subwoofers, svsVolumes } from "../subwoofer/device";
 
 // The options of the member subwoofers, kept out of the main subwoofer's tile
-export const MEMBERS_KEYS = ["members", "members_open", "members_toggle"];
+export const MEMBERS_KEYS = ["members"];
 // Options this card adds to the tile card's: those with an equivalent on the
 // Prusa Connect card are in the same groups there
 const GROUPS: Record<string, string[]> = {
   style: ["finish", "pattern"],
   features_options: ["style"],
   badges: ["connection", "standby"],
+  views: ["card_load"],
 };
 export const OWN_KEYS = [...Object.keys(GROUPS), "vibration", "driver_ring"];
 
@@ -34,7 +35,7 @@ export const badgesOf = (config?: Config): { connection: boolean | "disconnected
 // Option names in this card's own namespace: one that is not a current
 // option is a mistake (a typo, or an option that was renamed), so the card
 // says so
-const OWN_PREFIXES = ["member", "style", "finish", "pattern", "features_options", "features_style", "badge", "bluetooth", "standby", "vibration", "driver", "_"];
+const OWN_PREFIXES = ["member", "style", "finish", "pattern", "features_options", "features_style", "badge", "bluetooth", "standby", "vibration", "driver", "view", "_"];
 
 function checkOptions(config: Config, known: string[]): void {
   const unknown = Object.keys(config).filter((k) => OWN_PREFIXES.some((p) => k.startsWith(p)) && !known.includes(k));
@@ -52,11 +53,17 @@ export function checkCard(config: Config): void {
   checkOptions(config, [...OWN_KEYS, ...MEMBERS_KEYS]);
   const finish = finishOf(config);
   if (!FINISHES.some(([id]) => id === finish)) throw new Error(`Unknown finish: ${finish}`);
+  const load = cardLoadOf(config);
+  if (!CARD_LOADS.some(([id]) => id === load)) throw new Error(`Unknown views.card_load: ${load} (collapsed or expanded)`);
   if (config.members !== undefined && (!Array.isArray(config.members)
     || config.members.some((m: unknown) => !m || typeof m !== "object" || !(m as Config).entity))) {
     throw new Error("members must be a list of card settings, each with an entity");
   }
-  for (const member of membersOf(config)) checkOptions(member, OWN_KEYS);
+  for (const card of [config, ...membersOf(config)]) {
+    if (card !== config) checkOptions(card, OWN_KEYS);
+    const connection = badgesOf(card).connection;
+    if (!CONNECTION_BADGE.some(([id]) => id === connection)) throw new Error(`Unknown badges.connection: ${connection} (true, false or disconnected)`);
+  }
 }
 
 /** The tile card's own options (as its editor shows them): the card's left out, the driver as the picture. */
@@ -66,38 +73,95 @@ export function tileConfig(config: Config): Config {
   return tile;
 }
 
-// A tap on the driver connects or disconnects (see the card's ll-custom handler)
-export const CONNECTION_ACTION = { action: "fire-dom-event", svs_subwoofer: "connection" };
-// The card's own name for it in icon_tap_action; the default, so the editor leaves it out
+// The card's own actions, by the names a gesture saves them under (its
+// action, as tap_action: { action: toggle-members }), and the event the
+// inner tile card fires for each: the tile handles a connection, the card
+// its member subwoofers (see their ll-custom handlers)
 export const CONNECTION_TOGGLE = "toggle-connection";
+export const MEMBERS_TOGGLE = "toggle-members";
+export const CARD_ACTIONS: Record<string, Config> = {
+  [CONNECTION_TOGGLE]: { action: "fire-dom-event", svs_subwoofer: "connection" },
+  [MEMBERS_TOGGLE]: { action: "fire-dom-event", svs_subwoofer: "members" },
+};
+// The tile card's gestures, in the order its editor shows them
+export const GESTURES = ["tap_action", "icon_tap_action", "hold_action", "icon_hold_action", "double_tap_action", "icon_double_tap_action"];
 
-/** Whether an Icon tap behavior is the card's own: not set, or named. */
-export const isConnection = (action?: Config): boolean => !action || action.action === CONNECTION_TOGGLE;
+/** Whether a gesture's action is one of the card's own. */
+export const isCardAction = (action?: Config): boolean => !!action && action.action in CARD_ACTIONS;
 
-/** The tile card inside the card: unless the card sets its own Icon tap behavior, a tap on the driver connects or disconnects. */
-export function innerTileConfig(config: Config): Config {
-  const tile = tileConfig(config);
-  if (isConnection(tile.icon_tap_action)) tile.icon_tap_action = CONNECTION_ACTION;
+/**
+ * The card's own action a gesture does when it is not set: a tap on the
+ * driver connects or disconnects, and with member subwoofers, a tap on the
+ * card shows or hides them. Other gestures do the tile card's default.
+ */
+export const defaultAction = (gesture: string, members: boolean): string | undefined =>
+  (gesture === "icon_tap_action" ? CONNECTION_TOGGLE : gesture === "tap_action" && members ? MEMBERS_TOGGLE : undefined);
+
+/** The card's own action a gesture does, if any: as set, or by default. */
+export const cardActionOf = (config: Config, gesture: string, members: boolean): string | undefined =>
+  (config[gesture] ? (isCardAction(config[gesture]) ? config[gesture].action : undefined) : defaultAction(gesture, members));
+
+/** Whether any gesture shows or hides the member subwoofers. */
+export const togglesMembers = (config: Config): boolean => {
+  const members = membersOf(config).length > 0;
+  return members && GESTURES.some((g) => cardActionOf(config, g, members) === MEMBERS_TOGGLE);
+};
+
+/** A tile with the card's own actions as the events the tile card fires. */
+function withCardActions(tile: Config, members: boolean): Config {
+  for (const g of GESTURES) {
+    const action = cardActionOf(tile, g, members);
+    if (action) tile[g] = CARD_ACTIONS[action];
+  }
   return tile;
 }
 
-const oneOf = <T>(options: [T, string][], value: unknown, fallback: T): T =>
-  (options.some(([id]) => id === value) ? (value as T) : fallback);
+/** The tile card inside the card, with the card's own actions. */
+export function innerTileConfig(config: Config): Config {
+  return withCardActions(tileConfig(config), false);
+}
+
+// The member subwoofers when the card loads, the first time in a browser (after that, as they were left)
+export const CARD_LOADS: [string, string][] = [["collapsed", "Collapsed"], ["expanded", "Expanded"]];
+export const cardLoadOf = (config?: Config): string => groupOf(config, "views").card_load ?? "expanded";
+
+const DEFAULTS: Record<string, Config> = {
+  style: { finish: "none", pattern: DEFAULT_PATTERN },
+  features_options: { style: "match" },
+  badges: { connection: true, standby: false },
+  views: { card_load: "expanded" },
+};
+
+/** A group without the options at their defaults, or undefined when none is left. */
+function withoutDefaults(group: Config, defaults: Config): Config | undefined {
+  const out = Object.fromEntries(Object.entries(group).filter(([key, value]) => !same(value, defaults[key])));
+  return Object.keys(out).length ? out : undefined;
+}
 
 /**
- * The configuration as the editor saves it: the card's options written
- * out, and the pattern and features style only with a finish.
+ * The configuration as the editor saves it: the card's options at their
+ * defaults left out (the card applies them), and those that do nothing
+ * left out too: the pattern and features style without a finish, and when
+ * the card loads without a gesture that shows or hides the member subwoofers.
  */
-export function explicit(config: Config): Config {
+export function minimal(config: Config): Config {
   const c: Config = { ...config };
-  const finish = oneOf(FINISHES, finishOf(c), "none");
-  const badges = badgesOf(c);
-  c.style = finish === "none" ? { finish } : { finish, pattern: patternOf(c) };
-  if (finish === "none") delete c.features_options;
-  else c.features_options = { style: oneOf(FEATURES_STYLES, featuresStyleOf(c), "match") };
-  c.badges = { connection: oneOf(CONNECTION_BADGE, badges.connection, true), standby: badges.standby };
-  c.vibration = c.vibration !== false;
-  c.driver_ring = c.driver_ring !== false;
+  const finish = finishOf(c);
+  const groups: Config = {
+    style: groupOf(c, "style"),
+    features_options: finish === "none" ? {} : groupOf(c, "features_options"),
+    badges: groupOf(c, "badges"),
+    views: togglesMembers(c) ? groupOf(c, "views") : {},
+  };
+  if (finish === "none") groups.style = { ...groups.style, pattern: DEFAULT_PATTERN };
+  for (const [key, group] of Object.entries(groups)) {
+    const kept = withoutDefaults(group, DEFAULTS[key]);
+    if (kept) c[key] = kept;
+    else delete c[key];
+  }
+  for (const key of ["vibration", "driver_ring"]) if (c[key] === true) delete c[key];
+  const members = membersOf(c).length > 0;
+  for (const g of GESTURES) if (c[g] && same(c[g], { action: defaultAction(g, members) })) delete c[g];
   return c;
 }
 
@@ -118,8 +182,6 @@ export function cardStub(hass: HomeAssistant): Config {
   const group = volumes.find((id) => isGroup(hass, id));
   return {
     entity: group ?? volumes[0] ?? "",
-    style: { finish: "none" },
-    vibration: true,
     features: [{ type: `custom:${PRESETS_TYPE}` }, { type: `custom:${VOLUME_TYPE}` }],
     features_position: "bottom",
     ...(group ? { members: subwoofers(hass).map(([id]) => newMember(id)) } : {}),
@@ -130,14 +192,11 @@ export function cardStub(hass: HomeAssistant): Config {
 export const membersOf = (config?: Config): Config[] =>
   (Array.isArray(config?.members) ? config!.members : []).filter((m: unknown) => !!m && typeof m === "object" && !!(m as Config).entity);
 
-// A tap on the main subwoofer's tile shows or hides its member subwoofers
-export const TOGGLE_ACTION = { action: "fire-dom-event", svs_subwoofer: "members" };
-
-/** The main subwoofer's tile: the card's options; with member subwoofers, a tap shows or hides them (with Tap the card to show or hide). */
+/** The main subwoofer's tile: the card's options; with member subwoofers, a tap on it shows or hides them unless Tap behavior says otherwise. */
 export function mainConfig(config: Config): Config {
   const main: Config = { ...config };
   for (const key of MEMBERS_KEYS) delete main[key];
-  if (config.members_toggle !== false && membersOf(config).length) main.tap_action = TOGGLE_ACTION;
+  if (!main.tap_action && membersOf(config).length) main.tap_action = { action: MEMBERS_TOGGLE };
   return main;
 }
 

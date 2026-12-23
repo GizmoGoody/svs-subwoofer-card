@@ -19,8 +19,10 @@ The gate: both suites pass on `reference/prototype.js` (the card before the rewr
 | M-8 | change: without a group, a new card is one subwoofer on its own (approved) |
 | K-13 | bug: the driver ring is gray until the next state change when the card gets hass before it is on the page |
 | E-5 | change: a finish has no extent of its own (approved) |
-| E-6 | change: the Bluetooth badge's help names the member subwoofers |
-| K-14, E-9 | change: Icon tap behavior offers Connect or disconnect, which has a name (approved) |
+| E-6 | change: the Connection badge's name, and its help names the member subwoofers |
+| E-3 | change: the editor leaves out the card's options at their defaults (approved) |
+| PE-6 | change: Tap behavior shows or hides the member subwoofers, and When the card loads replaces Show at load (approved) |
+| K-14, E-9 | change: every gesture has a menu with the card's own actions, which have names (approved) |
 
 Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory (theme-agnostic, alphabetical subwoofer lists, no legacy aliases), and the owner's feedback in past sessions.
 
@@ -32,7 +34,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | K-2 | The driver's size follows the volume, over the volume slider's range |
 | K-3 | The driver ring: the preset's color, else the volume threshold's color; none when off |
 | K-4 | State content shows the preset and the standby mode (Auto, not Auto ON) |
-| K-5 | The Bluetooth badge: shown, only when not connected, or hidden; at the driver's bottom right |
+| K-5 | The Connection badge: shown, only when not connected, or hidden; at the driver's bottom right |
 | K-6 | The standby mode badge: A, O or T at the driver's bottom left; off by default |
 | K-7 | A tap on the driver disconnects a connected subwoofer and reconnects one that is not |
 | K-8 | The driver shakes when the preset or volume changes; not with Shake off or reduced motion |
@@ -41,7 +43,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | K-11 | The tile card's size and grid options, and the rows set for the card in a section |
 | K-12 | Nothing around the tile card clips it, so its callouts can pass the card's edge |
 | K-13 | The ring has its color from the first render, even when the card gets hass before it is on the page |
-| K-14 | `icon_tap_action: { action: toggle-connection }` is the card's own tap on the driver (K-7), as when it is not set |
+| K-14 | `icon_tap_action: { action: toggle-connection }` is the card's own tap on the driver (K-7), as when it is not set; any gesture can be set to `toggle-connection` or `toggle-members` |
 
 ## Finishes and features style, browser: card.html
 
@@ -57,15 +59,15 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 
 | ID | Behavior |
 | --- | --- |
-| M-1 | The group's card above its member subwoofers, named without what they share (Left, Right); a tap on the card shows or hides them; this browser remembers which; Show at load off starts hidden |
-| M-2 | With Tap the card to show or hide off, they always show and the card keeps its own tap action |
+| M-1 | The group's card above its member subwoofers, named without what they share (Left, Right); a tap on the card shows or hides them; this browser remembers which; When the card loads Collapsed starts hidden |
+| M-2 | With no gesture set to show or hide them, they always show and the card keeps its own tap action |
 | M-3 | The finish covers the whole card; its subwoofers are see-through and take its finish and features style, also when they are added to a card without them |
 | M-4 | The group's badge shows its member subwoofers together (All connected, 1 of 2 connected, None connected; blue or amber); a tap on its driver reconnects those not connected, or disconnects all; a member's driver acts on that subwoofer |
 | M-5 | A group whose member subwoofers disagree shows their range, their presets and M (title Standby mode: Mixed (Auto, On)); its slider spans them and a drag moves them together, keeping their difference |
 | M-6 | The subwoofers in the card do not highlight on hover (they are parts of one surface); a card for one subwoofer does |
 | M-7 | Wrong member settings are refused with a message |
 | M-8 | A new card: the group, with every subwoofer below it, alphabetical by name; without a group, one subwoofer on its own |
-| M-9 | The card's Bluetooth badge, driver ring, standby badge and shake settings apply to its member subwoofers |
+| M-9 | The card's Connection badge, driver ring, standby badge and shake settings apply to its member subwoofers |
 
 ## Features, browser: features.html
 
@@ -94,18 +96,18 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | --- | --- |
 | E-1 | The tile card's own editor first, then the SVS subwoofer section |
 | E-2 | The tile card's editor without the icon options; the entity picker offers only SVS Subwoofer volumes |
-| E-3 | The editor writes the card's options out |
+| E-3 | The editor leaves out the card's options at their defaults |
 | E-5 | A finish adds Features style and Randomize, with their defaults |
 | E-6 | The labels and helpers, word for word |
 | E-7 | The State content picker sees the preset and standby mode |
-| E-9 | Icon tap behavior is a menu: Connect or disconnect (the default, not saved) or Home Assistant action, with help for the choice, and Home Assistant's own picker below the second only. With no action picked, Home Assistant's default (none) is saved. A card's own action is kept. On single subwoofers, member subwoofers and a group with members; a group with no subwoofers to connect keeps Home Assistant's field |
+| E-9 | Each gesture is a menu, Tap behavior and Icon tap behavior shown and the others under Add interaction: Connect or disconnect (Icon tap's default), Show or hide the member subwoofers (Tap's default, on the main subwoofer with member subwoofers), or Home Assistant action, with help for the choice, and Home Assistant's own picker below the last only. A default is not saved; with no action picked, Home Assistant's default is. A card's own action is kept. On single subwoofers, member subwoofers and a group with members; a group with nothing to connect and no member subwoofers keeps Home Assistant's fields |
 | E-10 | The SVS subwoofer section carries the integration's icon, in color; the section inside it has none |
 | PE-1 | With member subwoofers: the card's options, then SVS subwoofer, with Member subwoofers and its numbered tabs inside it |
 | PE-2 | Adding a subwoofer: those not in the card yet, alphabetical by name |
 | PE-3 | Duplicate, move and remove a member subwoofer |
 | PE-4 | A member subwoofer's tab: the tile card's editor, with only single subwoofers, saved without type |
 | PE-5 | The main entity's helper (With Member subwoofers, choose their group subwoofer.), and only there |
-| PE-6 | How the member subwoofers show (Show at load, Tap the card to show or hide) |
+| PE-6 | When the card loads (Collapsed or Expanded), only while a gesture shows or hides the member subwoofers |
 | FE-1 | The presets feature's settings: shown presets reorderable, each with color and icon; Default has none |
 | FE-2 | The volume feature's settings: Slider from, Slider to, thresholds |
 | FE-3 | Copy to members on the main volume; Copy from main on a member's; never grayed out |
@@ -117,7 +119,7 @@ Temporary: remove with `src/card/convert.ts`.
 
 | ID | Behavior |
 | --- | --- |
-| O-1 | Old options (finish, pattern, features_style, bluetooth, standby_badge) draw the same as in their groups (style, features_options, badges); the connection badge's old values, show and off, as true and false |
+| O-1 | Old options (finish, pattern, features_style, bluetooth, standby_badge) draw the same as in their groups (style, features_options, badges); the connection badge's old values, show and off, as true and false; members_toggle as Tap behavior, members_open as When the card loads |
 | O-2 | A card with old options says so while the dashboard is edited, until it is saved |
 | O-3 | Opening the editor puts them in their groups, with their values now, for Save, on member subwoofers too |
 | O-4 | Handed back, nothing more changes |
@@ -139,9 +141,9 @@ Temporary: remove with `src/card/convert.ts`.
 | U-1 | Slider range: -60 to 0 dB unless Slider from and Slider to; positions and values convert both ways and clamp |
 | U-2 | Thresholds: the color of the range a volume falls in |
 | U-3 | Short names: the words the member subwoofers share are left out |
-| U-4 | Saved config: only what the user set, in a stable order; emptied fields stay out |
+| U-4 | Saved config: only what the user set, without the defaults and the options that do nothing; emptied fields stay out |
 | U-5 | Connection targets: reconnect those not connected, else disconnect all |
-| U-7 | Icon tap behavior: the menu's choice, and what each saves |
+| U-7 | Gesture menus: each menu's choice, what each saves, and the actions the tile card gets |
 | U-8 | Wrong options are refused, on the card and on a member subwoofer |
 | U-9 | Old options move into their groups; an option already in its group wins (temporary) |
 | U-6 | Text on a color: dark or white, whichever contrasts more (WCAG) |
@@ -151,7 +153,7 @@ Temporary: remove with `src/card/convert.ts`.
 Run on the real frontend with the SVS integration at v1.10.2, on both bundles. The gallery is compared with the card as first released (`9f6ea49`); accepted differences are in `tests/ui/accepted_changes.py`.
 
 - control: Home Assistant's tile card editor, hosted the same way
-- card shows the driver and the Bluetooth badge (K-1, K-5)
+- card shows the driver and the Connection badge (K-1, K-5)
 - deployed panel: the group above its two subwoofers, rows hidden until a tap (M-1, M-3, M-4)
 - state content: every card shows its preset, and the panel's cards do not highlight on hover (K-4, M-6)
 - old options: the editor saves them in their groups, and its section shows the integration's icon (E-10, O-2, O-3)
@@ -159,7 +161,7 @@ Run on the real frontend with the SVS integration at v1.10.2, on both bundles. T
 - card editor: a removed state content stays removed (E-3)
 - card editor: an added feature appears in the list
 - panel editor: the card above numbered tabs, duplicate, and edits that stay (PE-1, PE-3, PE-5)
-- icon tap behavior: Connect or disconnect by default, Home Assistant's own picker for an action (E-9)
+- gesture menus: Connect or disconnect by default, Home Assistant's own picker for an action (E-9)
 - unknown options are errors (K-9)
 - volume editor: an emptied field stays empty (E-3)
 - volume: a cancelled drag ends where it was, not at the left end (V-4)

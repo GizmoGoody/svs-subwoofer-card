@@ -4,11 +4,11 @@
 // (edited like any tile card), and a plus button that adds one.
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { DOMAIN, OPTIONS_EDITOR_TYPE, VOLUME_TYPE } from "../const";
-import { copy, fire, same, StatesProvider, type Config, type HomeAssistant } from "../ha";
+import { copy, fire, same, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
 import { defaultMemberNames, subwoofers, svsVolumes, withSubwooferAttributes } from "../subwoofer/device";
 import { markCardVolume } from "../features/editors";
 import { convert } from "../card/convert";
-import { MEMBERS_KEYS, membersOf, newMember, tileConfig } from "../card/options";
+import { CARD_LOADS, cardLoadOf, MEMBERS_KEYS, membersOf, minimal, newMember, tileConfig, togglesMembers } from "../card/options";
 import { editorStyles, type SvsSubwooferOptionsEditor } from "./options-editor";
 import { createTileEditor, type TileEditor } from "./tile-editor";
 
@@ -86,8 +86,8 @@ export class SvsSubwooferCardEditor extends LitElement {
   setConfig(config: Config): void {
     // The configuration this editor just sent comes back here: nothing to change
     if (this._config && same(config, this._config)) return;
-    this._config = convert(config);
-    if (this._config !== config) this._fire(this._config);
+    this._config = minimal(convert(config));
+    if (!same(this._config, config)) this._fire(this._config);
     this._show();
   }
 
@@ -101,14 +101,16 @@ export class SvsSubwooferCardEditor extends LitElement {
     return membersOf(this._config);
   }
 
+  // Saved without the card's options at their defaults
   private _fire(config: Config): void {
+    config = minimal(config);
     this._config = config;
     this._setMemberEntities();
     fire(this, "config-changed", { config });
     this.requestUpdate();
   }
 
-  /** The main subwoofer's Icon tap behavior covers the member subwoofers, as they are now. */
+  /** The main subwoofer's gesture menus cover the member subwoofers, as they are now. */
   private _setMemberEntities(): void {
     if (this._mainEditor) this._mainEditor.memberEntities = this._members.map((m) => m.entity);
   }
@@ -273,23 +275,19 @@ export class SvsSubwooferCardEditor extends LitElement {
       </ha-expansion-panel>`;
   }
 
-  // How the member subwoofers show
-  private _rowsForm(): TemplateResult {
+  // Whether the member subwoofers show when the card loads: only when a gesture (Tap behavior by default) shows or hides them
+  private _rowsForm(): TemplateResult | typeof nothing {
     const c = this._config!;
-    const schema = [
-      {
-        name: "members_toggle", label: "Tap the card to show or hide the member subwoofers",
-        helper: "While this is on, a tap on the card does this instead of its Tap behavior (under Interactions). Icon tap behavior still works.",
-        selector: { boolean: {} },
-      },
-      ...(c.members_toggle === false ? [] : [{ name: "members_open", label: "Show the member subwoofers at load", selector: { boolean: {} } }]),
-    ];
+    if (!togglesMembers(c)) return nothing;
+    const schema = [{
+      name: "card_load", label: "When the card loads", required: true, selector: select(CARD_LOADS),
+      helper: "Whether the member subwoofers show the first time the card loads in this browser; after that, the card loads as it was left.",
+    }];
     return html`<ha-form .hass=${this._hass} .schema=${schema} .computeLabel=${label} .computeHelper=${helper}
-      .data=${{ members_toggle: c.members_toggle !== false, members_open: c.members_open !== false }}
+      .data=${{ card_load: cardLoadOf(c) }}
       @value-changed=${(ev: CustomEvent) => {
         ev.stopPropagation();
-        const v = ev.detail.value;
-        this._fire({ ...this._config, members_toggle: v.members_toggle !== false, members_open: v.members_open !== false });
+        this._fire({ ...this._config, views: { card_load: ev.detail.value.card_load } });
       }}></ha-form>`;
   }
 

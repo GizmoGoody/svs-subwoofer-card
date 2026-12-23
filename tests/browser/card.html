@@ -149,7 +149,7 @@
 
     // K-10: a new card starts on the group's volume, with presets and volume
     const stub = customElements.get(GROUP_CARD).getStubConfig(makeHass());
-    check("K-10 stub", stub.entity === BOTH && grouped(stub).style.finish === "none" && stub.vibration === true && stub.features_position === "bottom"
+    check("K-10 stub", stub.entity === BOTH && (grouped(stub).style?.finish ?? "none") === "none" && stub.vibration !== false && stub.features_position === "bottom"
       && JSON.stringify(stub.features) === JSON.stringify([{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }]), JSON.stringify(stub));
 
     // K-11: the tile card's size and grid options
