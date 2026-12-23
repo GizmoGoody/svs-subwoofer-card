@@ -127,9 +127,9 @@
       old.setConfig(last(old));
       await wait(30);
       check("O-4 once", old.sent.length === sent, "handed back, nothing more changes");
-      // E-10: the card's own sections carry the integration's icon
+      // E-10: the card's own section carries the integration's icon, and the section inside it none
       const icons = deep(old, "ha-domain-icon");
-      check("E-10 icons", icons.length === 2 && icons.every((i) => i.slot === "leading-icon" && i.domain === "svs_subwoofer" && i.hasAttribute("brand-fallback")), `on both sections (${icons.length})`);
+      check("E-10 icons", icons.length === 1 && icons.every((i) => i.slot === "leading-icon" && i.domain === "svs_subwoofer" && i.hasAttribute("brand-fallback")), `on the SVS subwoofer section only (${icons.length})`);
     }
 
     // E-9: Icon tap behavior: the card's own action, or Home Assistant's
@@ -184,6 +184,9 @@
 
     // PE-1: the card's options, then SVS subwoofer, then Member subwoofers with numbered tabs
     check("PE-1 layout", sameJson(headings(panel), ["SVS subwoofer", "Member subwoofers"]), headings(panel).join(", "));
+    // Before the rewrite, two sections side by side
+    const inside = deep(panel, "ha-expansion-panel").filter((p) => /^Member subwoofers/.test(textOf(p.querySelector(':scope > [slot="header"]'))));
+    check("PE-1 layout", window.PROTOTYPE || (inside.length === 1 && !!inside[0].parentElement.closest("ha-expansion-panel")), "Member subwoofers is inside SVS subwoofer");
     const top = (el) => el.getBoundingClientRect().top;
     check("PE-1 layout", top(main) <= top(deep(panel, '[slot="header"]').find((h) => h.checkVisibility())) && top(member) > top(tabs[0]),
       `the main card's tile editor first; a member's below the tabs (${top(main)}, ${top(deep(panel, '[slot="header"]').find((h) => h.checkVisibility()))}, ${top(member)}, ${top(tabs[0])})`);

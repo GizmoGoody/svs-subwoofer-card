@@ -25,12 +25,14 @@ const VOLUME = `custom:${VOLUME_TYPE}`;
 const label = (s: Config) => s.label;
 const helper = (s: Config) => s.helper;
 
-// The integration's icon, in color, marks the card's own sections
+// The integration's icon, in color, marks the card's own section; the sections inside it have none
 const SECTION_ICON = html`<ha-domain-icon slot="leading-icon" .domain=${DOMAIN} brand-fallback></ha-domain-icon>`;
 
 export class SvsSubwooferCardEditor extends LitElement {
   static override styles = [editorStyles, css`
     .content { display: block; }
+    /* A section inside the card's section */
+    .inner { margin: 0 12px 12px; }
     .hint { margin: 0 0 8px; color: var(--secondary-text-color); font-size: var(--ha-font-size-s, 12px); }
     .toolbar { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--divider-color); margin-bottom: 16px; }
     .tabs { display: flex; flex: 1; gap: 4px; overflow-x: auto; }
@@ -253,22 +255,21 @@ export class SvsSubwooferCardEditor extends LitElement {
         ${SECTION_ICON}
         <div slot="header" role="heading" aria-level="3">SVS subwoofer</div>
         ${this._styleEditor ?? nothing}
-      </ha-expansion-panel>
-      <ha-expansion-panel outlined expanded>
-        ${SECTION_ICON}
-        <div slot="header" role="heading" aria-level="3">Member subwoofers</div>
-        <div class="content">
-          <p class="hint">Recommended: the subwoofers in the main subwoofer's group, so each one can also be adjusted on its own. Each numbered tab is one member subwoofer; the plus button adds one.</p>
-          ${this._rowsForm()}
-          <div class="toolbar">
-            <div class="tabs" role="tablist" aria-label="Member subwoofers">${members.map((m, i) => html`
-              <button type="button" class="tab" role="tab" aria-selected=${String(this._selected === i)}
-                title=${m.name || defaultMemberNames(this._hass, [m.entity])[m.entity] || m.entity}
-                @click=${() => this._select(i)}>${i + 1}</button>`)}</div>
-            <ha-icon-button .path=${MDI.plus} .label=${"Add a subwoofer"} @click=${() => this._select("add")}></ha-icon-button>
+        <ha-expansion-panel class="inner" outlined expanded>
+          <div slot="header" role="heading" aria-level="4">Member subwoofers</div>
+          <div class="content">
+            <p class="hint">Recommended: the subwoofers in the main subwoofer's group, so each one can also be adjusted on its own. Each numbered tab is one member subwoofer; the plus button adds one.</p>
+            ${this._rowsForm()}
+            <div class="toolbar">
+              <div class="tabs" role="tablist" aria-label="Member subwoofers">${members.map((m, i) => html`
+                <button type="button" class="tab" role="tab" aria-selected=${String(this._selected === i)}
+                  title=${m.name || defaultMemberNames(this._hass, [m.entity])[m.entity] || m.entity}
+                  @click=${() => this._select(i)}>${i + 1}</button>`)}</div>
+              <ha-icon-button .path=${MDI.plus} .label=${"Add a subwoofer"} @click=${() => this._select("add")}></ha-icon-button>
+            </div>
+            <div id="body">${this._selected === "add" ? this._addForm() : this._memberBody(this._selected)}</div>
           </div>
-          <div id="body">${this._selected === "add" ? this._addForm() : this._memberBody(this._selected)}</div>
-        </div>
+        </ha-expansion-panel>
       </ha-expansion-panel>`;
   }
 

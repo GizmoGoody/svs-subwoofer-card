@@ -348,14 +348,14 @@
       }
     });
 
-    if (!PROTOTYPE) await test("old options: the editor saves them in their groups, and its sections show the integration's icon", async () => {
+    if (!PROTOTYPE) await test("old options: the editor saves them in their groups, and its section shows the integration's icon", async () => {
       const { el, saved } = hosted("svs-subwoofer-card-editor");
       el.setConfig({ type: "custom:svs-subwoofer-card", entity: first, finish: "fabric", pattern: 5, features_style: "flat", bluetooth: "off", standby_badge: true });
       await mainTileEditorIn(el);
       const last = saved.at(-1);
       expectEqual([last.style, last.features_options, last.badges], [{ finish: "fabric", pattern: 5 }, { style: "flat" }, { connection: "off", standby: true }], "the groups saved");
       for (const name of ["finish", "pattern", "features_style", "bluetooth", "standby_badge"]) if (name in last) throw new Error(`${name} is still saved outside its group`);
-      const icons = await until(() => { const all = deepAll(el.shadowRoot, "ha-domain-icon"); return all.length === 2 && all; }, "an icon on both sections");
+      const icons = await until(() => { const all = deepAll(el.shadowRoot, "ha-domain-icon"); return all.length === 1 && all; }, "an icon on the card's section");
       for (const icon of icons) await until(() => { const img = icon.shadowRoot?.querySelector("img"); return img?.src.includes("svs_subwoofer") && img.naturalWidth > 0; }, "the integration's icon in color")
         .catch(() => { throw new Error(`the section's icon is not the integration's: ${customElements.get("ha-domain-icon") ? icon.shadowRoot?.innerHTML : "ha-domain-icon is not loaded"} (loaded: ${["hui-action-editor", "ha-selector-ui_action", "ha-navigation-picker", "ha-form-expandable"].filter((n) => customElements.get(n)).join(", ")})`); });
       stage().replaceChildren();
@@ -462,7 +462,10 @@
       // As on the xTool card: the main subwoofer's tile card options first,
       // untouched, then the SVS Subwoofer section, then the rows' section
       const top = [...el.shadowRoot.children];
-      const sections = top.filter((n) => n.localName === "ha-expansion-panel");
+      // Before the rewrite, the rows' section is beside the card's; now it is inside it
+      const outer = top.filter((n) => n.localName === "ha-expansion-panel");
+      const sections = PROTOTYPE ? outer : [...outer, ...outer[0].querySelectorAll("ha-expansion-panel")];
+      expectEqual(outer.length, PROTOTYPE ? 2 : 1, "the outer sections");
       expectEqual(sections.map((p) => p.querySelector('[slot="header"]')?.textContent.replace("SVS Subwoofer", "SVS subwoofer")), ["SVS subwoofer", "Member subwoofers"], "the sections");
       if (!sections.every((p) => p.expanded)) throw new Error("a section starts collapsed");
       const [svsSection, rowsSection] = sections;
