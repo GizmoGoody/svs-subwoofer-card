@@ -22,7 +22,7 @@ The gate: both suites pass on `reference/prototype.js` (the card before the rewr
 | E-6 | change: the Connection badge's name, and each menu's help for the choice made (approved) |
 | E-2, PE-4, PE-5 | change: a Subwoofer device field in place of the entity picker (approved) |
 | E-3 | change: the editor leaves out the card's options at their defaults (approved) |
-| PE-6 | change: Tap behavior shows or hides the member subwoofers, and When the card loads replaces Show at load (approved) |
+| PE-6 | change: Tap behavior's Expanded view shows or hides the member subwoofers, and When the card loads replaces Show at load (approved) |
 | K-14, E-9 | change: every gesture has a menu with the card's own actions, which have names (approved) |
 
 Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory (theme-agnostic, alphabetical subwoofer lists, no legacy aliases), and the owner's feedback in past sessions.
@@ -44,7 +44,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | K-11 | The tile card's size and grid options, and the rows set for the card in a section |
 | K-12 | Nothing around the tile card clips it, so its callouts can pass the card's edge |
 | K-13 | The ring has its color from the first render, even when the card gets hass before it is on the page |
-| K-14 | `icon_tap_action: { action: toggle-connection }` is the card's own tap on the driver (K-7), as when it is not set; any gesture can be set to `toggle-connection` or `toggle-members` |
+| K-14 | `icon_tap_action: { action: toggle-connection }` is the card's own tap on the driver (K-7), as when it is not set; any gesture can be set to `toggle-connection` or `view-expanded` |
 
 ## Finishes and features style, browser: card.html
 
@@ -101,7 +101,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | E-5 | A finish adds Features style and Randomize, with their defaults |
 | E-6 | The labels and helpers, word for word; a menu's help says what the choice made does |
 | E-7 | The State content picker sees the preset and standby mode |
-| E-9 | Each gesture is a menu, Tap behavior and Icon tap behavior shown and the others under Add interaction: Toggle connection (Icon tap's default), Show or hide the member subwoofers (Tap's default, on the main subwoofer with member subwoofers), or Home Assistant action, with help for the choice, and Home Assistant's own picker below the last only. A default is not saved; with no action picked, Home Assistant's default is. A card's own action is kept. On single subwoofers, member subwoofers and a group with members; a group with nothing to connect and no member subwoofers keeps Home Assistant's fields |
+| E-9 | Each gesture is a menu, Tap behavior and Icon tap behavior shown and the others under Add interaction: Toggle connection (Icon tap's default), Expanded view (Tap's default, on the main subwoofer with member subwoofers), or Home Assistant action, with help for the choice, and Home Assistant's own picker below the last only. A default is not saved; with no action picked, Home Assistant's default is. A card's own action is kept. On single subwoofers, member subwoofers and a group with members; a group with nothing to connect and no member subwoofers keeps Home Assistant's fields |
 | E-10 | The SVS subwoofer section carries the integration's icon, in color; the section inside it has none |
 | PE-1 | With member subwoofers: the card's options, then SVS subwoofer, with Member subwoofers and its numbered tabs inside it |
 | PE-2 | Adding a subwoofer: those not in the card yet, alphabetical by name |

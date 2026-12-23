@@ -238,10 +238,10 @@
     // E-9 in the panel: the main group covers its member subwoofers, a member itself
     if (!window.PROTOTYPE) {
       check("E-9 panel", main.config[ICON] === "connection" && main.helperFor(ICON) === together && member.helperFor(ICON) === single, `${main.helperFor(ICON)}; ${member.helperFor(ICON)}`);
-      check("E-9 panel", main.config[TAP] === "members" && main.helperFor(TAP) === "Shows or hides the member subwoofers." && !main.fields.includes("tap_action")
-        && sameJson(optionLabels(main.field(TAP)), ["Toggle connection", "Show or hide the member subwoofers", "Home Assistant action"])
+      check("E-9 panel", main.config[TAP] === "expanded" && main.helperFor(TAP) === "Shows the member subwoofers, or collapses the card from the expanded view." && !main.fields.includes("tap_action")
+        && sameJson(optionLabels(main.field(TAP)), ["Toggle connection", "Expanded view", "Home Assistant action"])
         && sameJson(optionLabels(member.field(TAP)), ["Toggle connection", "Home Assistant action"]) && !("tap_action" in last(panel)),
-        "the main subwoofer's Tap behavior shows or hides the member subwoofers by default, not saved; a member's does not offer it");
+        "the main subwoofer's Tap behavior is Expanded view by default, not saved; a member's does not offer it");
       member.change({ ...member.config, [ICON]: "action" });
       check("E-9 panel", sameJson(last(panel).members[0].icon_tap_action, { action: "none" }) && !(ICON in last(panel).members[0]) && member.fields.includes("icon_tap_action"), JSON.stringify(last(panel).members[0]));
       member.change({ ...member.config, [ICON]: "connection" });
@@ -270,10 +270,10 @@
       await settle();
       check("PE-6 load", sameJson(last(panel).tap_action, { action: "more-info" }) && !("views" in last(panel)) && !loadForm(),
         `with Tap behavior set to Home Assistant action, the member subwoofers always show (${JSON.stringify(last(panel))})`);
-      main.change({ ...main.config, [TAP]: "members" });
+      main.change({ ...main.config, [TAP]: "expanded" });
       panel.setConfig(last(panel));
       await settle();
-      check("PE-6 load", !("tap_action" in last(panel)) && !!loadForm(), "back to Show or hide the member subwoofers");
+      check("PE-6 load", !("tap_action" in last(panel)) && !!loadForm(), "back to Expanded view");
     }
 
     // PE-4: a member subwoofer's tab: the tile card's editor, with only single subwoofers, saved without type

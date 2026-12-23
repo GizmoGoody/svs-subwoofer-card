@@ -44,7 +44,7 @@ Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One car
   - **Flat**: each control sits on a patch of the finish's base color, without grain or reflections.
   - **Console**: each control sits in a channel pressed into the panel. The preset and standby buttons are keys that press in (the active one stays pressed), and Home Assistant's own toggles become a slide.
 - **Connection badge**: the Bluetooth connection, shown on the driver (the default), only when the subwoofer is not connected, or hidden. On a group with member subwoofers, it shows the group's subwoofers together: all, some, or none connected.
-- **Tap to connect**: a tap on the driver disconnects a connected subwoofer and reconnects one that is not connected. On a group with member subwoofers, it disconnects every member subwoofer when all are connected, and otherwise reconnects those that are not. To use the tap for something else, set **Icon tap behavior** (under Interactions) to **Home Assistant action** and pick the action. Every gesture under Interactions (Tap, Icon tap, Hold, Icon hold, Double tap, Icon double tap) offers **Toggle connection**, and with member subwoofers, **Show or hide the member subwoofers**.
+- **Tap to connect**: a tap on the driver disconnects a connected subwoofer and reconnects one that is not connected. On a group with member subwoofers, it disconnects every member subwoofer when all are connected, and otherwise reconnects those that are not. To use the tap for something else, set **Icon tap behavior** (under Interactions) to **Home Assistant action** and pick the action. Every gesture under Interactions (Tap, Icon tap, Hold, Icon hold, Double tap, Icon double tap) offers **Toggle connection**, and with member subwoofers, **Expanded view**.
 - **Driver ring**: a ring around the driver in the active preset's color, or the volume threshold's color.
 - **Standby mode badge**: a letter on the driver for the standby mode: A (Auto), O (On), or T (Trigger). On a group with member subwoofers whose subwoofers' modes differ, M (Mixed).
 - **Shake when the volume or preset changes**: the driver shakes while the volume slider moves and briefly when a preset loads, harder at a higher volume. It stays still for anyone who has reduced motion turned on.
@@ -86,7 +86,7 @@ Below a group, the card can show the group's subwoofers, all on one surface: the
 
 The editor shows the main subwoofer's tile card options first, then the **SVS subwoofer** section, with **Member subwoofers** inside it, one numbered tab each. With member subwoofers, choose their group under **Subwoofer**. For a single subwoofer, leave out the member subwoofers.
 
-A tap on the card shows or hides the member subwoofers (the card's **Tap behavior**, under Interactions), and this browser remembers which. **When the card loads** (in the Member subwoofers section) sets whether they show the first time: Expanded (the default) or Collapsed. Set Tap behavior to **Home Assistant action** to use the tap for something else; with no gesture set to show or hide them, the member subwoofers always show.
+A tap on the card shows or hides the member subwoofers (**Tap behavior**, under Interactions, is **Expanded view**), and this browser remembers which. **When the card loads** (in the Member subwoofers section) sets whether they show the first time: Expanded (the default) or Collapsed. Set Tap behavior to **Home Assistant action** to use the tap for something else; with no gesture set to show or hide them, the member subwoofers always show.
 
 When the card is for a group and its subwoofers disagree, the group itself reports Unknown, so the card shows its member subwoofers instead: the state content shows the range of their volumes (for example -20 to -12 dB) and their presets and standby modes (LOW / HIGH), and the standby badge shows M. The volume slider spans their volumes, and dragging it moves every subwoofer by the same amount, so the differences between them stay as they were.
 
@@ -107,7 +107,7 @@ members:
 views:
   card_load: collapsed    # expanded (the default) or collapsed: the member subwoofers the first time the card loads
 hold_action:
-  action: toggle-connection  # the card's own actions: toggle-connection, toggle-members
+  action: toggle-connection  # the card's own actions: toggle-connection, view-expanded
 ```
 
 ## Troubleshooting

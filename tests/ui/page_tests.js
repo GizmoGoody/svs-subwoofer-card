@@ -467,8 +467,8 @@
       withMembers.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume(), members: [{ entity: first }, { entity: second }] });
       const mainOfGroup = mainForm(await mainTileEditorIn(withMembers));
       await until(() => field(mainOfGroup.schema, "svs_tap_action"), "Tap behavior's menu");
-      expectEqual(mainOfGroup.data.svs_tap_action, "members", "Tap behavior shows or hides the member subwoofers by default");
-      if (field(mainOfGroup.schema, "tap_action")) throw new Error("Home Assistant's tap picker shows for Show or hide the member subwoofers");
+      expectEqual(mainOfGroup.data.svs_tap_action, "expanded", "Tap behavior is Expanded view by default");
+      if (field(mainOfGroup.schema, "tap_action")) throw new Error("Home Assistant's tap picker shows for Expanded view");
     });
 
     await test("panel editor: the card above numbered tabs, duplicate, and edits that stay", async () => {

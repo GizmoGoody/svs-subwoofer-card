@@ -49,7 +49,7 @@ window.asWritten = (config) => {
   // When the card loads, and a card with member subwoofers whose tap does something else
   if (config.views?.card_load) out.members_open = config.views.card_load === "expanded";
   delete out.views;
-  if (config.members?.length && config.tap_action && config.tap_action.action !== "toggle-members") out.members_toggle = false;
+  if (config.members?.length && config.tap_action && config.tap_action.action !== "view-expanded") out.members_toggle = false;
   return out;
 };
 window.grouped = (config) => {

@@ -1,11 +1,10 @@
 // The card's menu for each gesture in the tile card's Interactions, as the
 // Prusa Connect card has them: the card's own actions (Toggle
-// connection, and with member subwoofers, Show or hide the member
-// subwoofers) and Home Assistant action, which shows Home Assistant's own
+// connection, and with member subwoofers, Expanded view) and Home Assistant action, which shows Home Assistant's own
 // action picker below it. Tap behavior and Icon tap behavior show at once,
 // the others under Add interaction, where Home Assistant puts them. Pure,
 // so the unit tests can check it.
-import { cardActionOf, CONNECTION_TOGGLE, defaultAction, GESTURES, isCardAction, MEMBERS_TOGGLE } from "../card/options";
+import { cardActionOf, CONNECTION_TOGGLE, defaultAction, GESTURES, isCardAction, EXPANDED_VIEW } from "../card/options";
 import { select, type Config } from "../ha";
 
 /** The subwoofers a tap on the driver connects or disconnects: the card's own, or a group's member subwoofers. */
@@ -31,8 +30,8 @@ const LABELS: Record<string, [string, string]> = {
 // out would mean the card's default (none: a volume's icon does nothing)
 const HA_DEFAULTS: Record<string, string> = { tap_action: "more-info", icon_tap_action: "none" };
 // A menu's choices, by the action each saves
-const CHOICES: Record<string, string> = { [CONNECTION_TOGGLE]: "connection", [MEMBERS_TOGGLE]: "members" };
-const SAVED: Record<string, string> = { connection: CONNECTION_TOGGLE, members: MEMBERS_TOGGLE };
+const CHOICES: Record<string, string> = { [CONNECTION_TOGGLE]: "connection", [EXPANDED_VIEW]: "expanded" };
+const SAVED: Record<string, string> = { connection: CONNECTION_TOGGLE, expanded: EXPANDED_VIEW };
 
 const CONNECTION_HELP: Record<Connects, string> = {
   subwoofer: "Disconnects a connected subwoofer, and reconnects one that is not connected.",
@@ -53,14 +52,14 @@ export function gestureMenus(config: Config, members: boolean): Record<string, s
 function choicesFor(offers: Offers, chosen: string): [string, string][] {
   return [
     ...(offers.connects || chosen === "connection" ? [["connection", "Toggle connection"] as [string, string]] : []),
-    ...(offers.members || chosen === "members" ? [["members", "Show or hide the member subwoofers"] as [string, string]] : []),
+    ...(offers.members || chosen === "expanded" ? [["expanded", "Expanded view"] as [string, string]] : []),
     ["action", "Home Assistant action"],
   ];
 }
 
 function helpFor(chosen: string, offers: Offers): string {
   if (chosen === "connection") return CONNECTION_HELP[offers.connects ?? "subwoofer"];
-  if (chosen === "members") return "Shows or hides the member subwoofers.";
+  if (chosen === "expanded") return "Shows the member subwoofers, or collapses the card from the expanded view.";
   return "Runs the Home Assistant action chosen below.";
 }
 

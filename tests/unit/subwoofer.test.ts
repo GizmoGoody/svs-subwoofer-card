@@ -75,7 +75,7 @@ describe("U-4 saved config", () => {
   });
   it("keeps When the card loads only when a gesture shows or hides the member subwoofers", () => {
     const members = [{ entity: "number.l" }];
-    expect(minimal({ entity: "number.a", members, views: { card_load: "collapsed" }, tap_action: { action: "toggle-members" } })).toEqual({ entity: "number.a", members, views: { card_load: "collapsed" } });
+    expect(minimal({ entity: "number.a", members, views: { card_load: "collapsed" }, tap_action: { action: "view-expanded" } })).toEqual({ entity: "number.a", members, views: { card_load: "collapsed" } });
     expect(minimal({ entity: "number.a", members, views: { card_load: "expanded" } })).toEqual({ entity: "number.a", members });
     expect(minimal({ entity: "number.a", members, views: { card_load: "collapsed" }, tap_action: { action: "more-info" } })).toEqual({ entity: "number.a", members, tap_action: { action: "more-info" } });
   });
@@ -179,14 +179,14 @@ describe("U-7 gesture menus", () => {
     expect(innerTileConfig({ entity: "number.a", icon_tap_action: { action: "toggle-connection" } }).icon_tap_action).toEqual(connection);
     expect(innerTileConfig(mainConfig({ entity: "number.a", members }))).toMatchObject({ tap_action: toggle, icon_tap_action: connection });
     expect(innerTileConfig(mainConfig({ entity: "number.a" })).tap_action).toBeUndefined();
-    expect(innerTileConfig(mainConfig({ entity: "number.a", members, tap_action: own, hold_action: { action: "toggle-members" } })))
+    expect(innerTileConfig(mainConfig({ entity: "number.a", members, tap_action: own, hold_action: { action: "view-expanded" } })))
       .toMatchObject({ tap_action: own, hold_action: toggle });
     expect([togglesMembers({ entity: "number.a", members }), togglesMembers({ entity: "number.a", members, tap_action: own }),
-      togglesMembers({ entity: "number.a", members, tap_action: own, icon_hold_action: { action: "toggle-members" } })]).toEqual([true, false, true]);
+      togglesMembers({ entity: "number.a", members, tap_action: own, icon_hold_action: { action: "view-expanded" } })]).toEqual([true, false, true]);
   });
   it("chooses each menu from the action: the card's own, as set or by default, else Home Assistant action", () => {
-    expect(gestureMenus({ hold_action: { action: "toggle-members" }, icon_tap_action: own }, true)).toEqual({
-      tap_action: "members", icon_tap_action: "action", hold_action: "members", icon_hold_action: "action", double_tap_action: "action", icon_double_tap_action: "action",
+    expect(gestureMenus({ hold_action: { action: "view-expanded" }, icon_tap_action: own }, true)).toEqual({
+      tap_action: "expanded", icon_tap_action: "action", hold_action: "expanded", icon_hold_action: "action", double_tap_action: "action", icon_double_tap_action: "action",
     });
     expect(gestureMenus({}, false)).toMatchObject({ tap_action: "action", icon_tap_action: "connection" });
   });
@@ -200,11 +200,11 @@ describe("U-7 gesture menus", () => {
   });
   it("saves nothing for a default, the card's action by name, and Home Assistant's default when no action is picked", () => {
     const menus = (values: Record<string, string>) => Object.fromEntries(Object.entries(values).map(([g, m]) => [menuName(g), m]));
-    expect(fromGestures({ entity: "number.a", icon_tap_action: own, ...menus({ icon_tap_action: "connection", tap_action: "members" }) }, {}, true)).toEqual({ entity: "number.a" });
+    expect(fromGestures({ entity: "number.a", icon_tap_action: own, ...menus({ icon_tap_action: "connection", tap_action: "expanded" }) }, {}, true)).toEqual({ entity: "number.a" });
     expect(fromGestures({ ...menus({ tap_action: "action", icon_tap_action: "action", hold_action: "action" }) }, {}, true))
       .toEqual({ tap_action: { action: "more-info" }, icon_tap_action: { action: "none" } });
-    expect(fromGestures({ hold_action: undefined, ...menus({ hold_action: "members", tap_action: "connection" }) }, {}, true))
-      .toEqual({ hold_action: { action: "toggle-members" }, tap_action: { action: "toggle-connection" } });
+    expect(fromGestures({ hold_action: undefined, ...menus({ hold_action: "expanded", tap_action: "connection" }) }, {}, true))
+      .toEqual({ hold_action: { action: "view-expanded" }, tap_action: { action: "toggle-connection" } });
     expect(fromGestures({ icon_tap_action: own, ...menus({ icon_tap_action: "action" }) }, {}, false)).toEqual({ icon_tap_action: own });
   });
   it("leaves the card's actions alone without the menus", () => {
@@ -222,7 +222,7 @@ describe("U-7 gesture menus", () => {
     expect(optional.map((s: { name: string; label: string }) => [s.name, s.label])).toEqual([["hold_action", "Hold behavior"], ["double_tap_action", "Double tap behavior"]]);
     expect(optional.map((s: { schema: { name: string }[] }) => s.schema.map((i) => i.name))).toEqual([[menuName("hold_action")], [menuName("double_tap_action"), "double_tap_action"]]);
     const labels = (o: typeof offers) => withGestures(schema, o, gestureMenus({}, o.members))[0].schema[0].selector.select.options.map((x: { label: string }) => x.label);
-    expect(labels(offers)).toEqual(["Toggle connection", "Show or hide the member subwoofers", "Home Assistant action"]);
+    expect(labels(offers)).toEqual(["Toggle connection", "Expanded view", "Home Assistant action"]);
     expect(labels({ connects: "subwoofer", members: false })).toEqual(["Toggle connection", "Home Assistant action"]);
   });
 });

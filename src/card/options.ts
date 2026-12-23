@@ -76,14 +76,14 @@ export function tileConfig(config: Config): Config {
 }
 
 // The card's own actions, by the names a gesture saves them under (its
-// action, as tap_action: { action: toggle-members }), and the event the
+// action, as tap_action: { action: view-expanded }), and the event the
 // inner tile card fires for each: the tile handles a connection, the card
 // its member subwoofers (see their ll-custom handlers)
 export const CONNECTION_TOGGLE = "toggle-connection";
-export const MEMBERS_TOGGLE = "toggle-members";
+export const EXPANDED_VIEW = "view-expanded";
 export const CARD_ACTIONS: Record<string, Config> = {
   [CONNECTION_TOGGLE]: { action: "fire-dom-event", svs_subwoofer: "connection" },
-  [MEMBERS_TOGGLE]: { action: "fire-dom-event", svs_subwoofer: "members" },
+  [EXPANDED_VIEW]: { action: "fire-dom-event", svs_subwoofer: "members" },
 };
 // The tile card's gestures, in the order its editor shows them
 export const GESTURES = ["tap_action", "icon_tap_action", "hold_action", "icon_hold_action", "double_tap_action", "icon_double_tap_action"];
@@ -97,7 +97,7 @@ export const isCardAction = (action?: Config): boolean => !!action && action.act
  * card shows or hides them. Other gestures do the tile card's default.
  */
 export const defaultAction = (gesture: string, members: boolean): string | undefined =>
-  (gesture === "icon_tap_action" ? CONNECTION_TOGGLE : gesture === "tap_action" && members ? MEMBERS_TOGGLE : undefined);
+  (gesture === "icon_tap_action" ? CONNECTION_TOGGLE : gesture === "tap_action" && members ? EXPANDED_VIEW : undefined);
 
 /** The card's own action a gesture does, if any: as set, or by default. */
 export const cardActionOf = (config: Config, gesture: string, members: boolean): string | undefined =>
@@ -106,7 +106,7 @@ export const cardActionOf = (config: Config, gesture: string, members: boolean):
 /** Whether any gesture shows or hides the member subwoofers. */
 export const togglesMembers = (config: Config): boolean => {
   const members = membersOf(config).length > 0;
-  return members && GESTURES.some((g) => cardActionOf(config, g, members) === MEMBERS_TOGGLE);
+  return members && GESTURES.some((g) => cardActionOf(config, g, members) === EXPANDED_VIEW);
 };
 
 /** A tile with the card's own actions as the events the tile card fires. */
@@ -198,7 +198,7 @@ export const membersOf = (config?: Config): Config[] =>
 export function mainConfig(config: Config): Config {
   const main: Config = { ...config };
   for (const key of MEMBERS_KEYS) delete main[key];
-  if (!main.tap_action && membersOf(config).length) main.tap_action = { action: MEMBERS_TOGGLE };
+  if (!main.tap_action && membersOf(config).length) main.tap_action = { action: EXPANDED_VIEW };
   return main;
 }
 
