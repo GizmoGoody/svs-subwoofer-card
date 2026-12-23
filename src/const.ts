@@ -46,7 +46,7 @@ export const FINISHES: [string, string][] = [
 ];
 // The same keys and values as the xTool, Prusa and Lampster cards
 export const FEATURES_STYLES: [string, string][] = [["match", "Match style"], ["flat", "Flat"], ["console", "Console"]];
-export const BLUETOOTH: [string, string][] = [
+export const CONNECTION_BADGE: [string, string][] = [
   ["show", "Show"],
   ["disconnected", "Show only when not connected"],
   ["off", "Hide"],

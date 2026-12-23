@@ -54,12 +54,15 @@ In place of the tile card's icon, the card shows a subwoofer driver. Its size fo
 ```yaml
 type: custom:svs-subwoofer-card
 entity: number.subwoofer_left_volume
-finish: black_ash         # none, black_ash, black_oak, gloss_black, gloss_white, fabric, grille
-features_style: console   # match, flat or console
-pattern: 4242             # the grain or reflection pattern (Randomize sets it)
-bluetooth: show           # show, disconnected or off
+style:
+  finish: black_ash       # none, black_ash, black_oak, gloss_black, gloss_white, fabric, grille
+  pattern: 4242           # the grain or reflection pattern (Randomize sets it)
+features_options:
+  style: console          # match, flat or console
+badges:
+  connection: show        # show, disconnected or off
+  standby: true
 driver_ring: true
-standby_badge: true
 vibration: true
 state_content:
   - state
@@ -88,7 +91,8 @@ When the card is for a group and its subwoofers disagree, the group itself repor
 ```yaml
 type: custom:svs-subwoofer-card
 entity: number.subwoofer_both_volume
-finish: fabric
+style:
+  finish: fabric
 members:
   - entity: number.subwoofer_left_volume
     features:
@@ -103,6 +107,10 @@ members_open: false       # the member subwoofers are hidden when the dashboard 
 ```
 
 ## Troubleshooting
+
+### The card asks to be opened and saved
+
+Version 2.1.0 keeps the finish, features style and badges options in groups. Cards saved before it keep working, and show a note while you edit the dashboard. For each one, open its editor and select **Save**. A later version will stop reading the old options.
 
 ### The card shows "Custom element does not exist"
 

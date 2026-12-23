@@ -7,13 +7,14 @@ import { classMap } from "lit/directives/class-map.js";
 import { CARD_TYPE, EDITOR_TYPE, TILE_TYPE } from "../const";
 import type { Config, HomeAssistant } from "../ha";
 import { defaultMemberNames } from "../subwoofer/device";
-import { finishTone, paint, patternOf } from "../subwoofer/finishes";
-import { cardStub, checkCard, mainConfig, memberConfig, membersOf } from "./options";
+import { finishTone, paint } from "../subwoofer/finishes";
+import { convert, convertNotice, convertStyles } from "./convert";
+import { cardStub, checkCard, finishOf, mainConfig, memberConfig, membersOf, patternOf } from "./options";
 import { cardStyles } from "./styles";
 import type { SvsSubwooferTile } from "./tile";
 
 export class SvsSubwooferCard extends LitElement {
-  static override styles = cardStyles;
+  static override styles = [cardStyles, convertStyles];
 
   private _config?: Config;
   private _hass?: HomeAssistant;
@@ -35,8 +36,10 @@ export class SvsSubwooferCard extends LitElement {
     return cardStub(hass);
   }
 
-  setConfig(config: Config): void {
+  setConfig(saved: Config): void {
+    const config = convert(saved);
     checkCard(config);
+    this.toggleAttribute("old-options", config !== saved);
     this._config = config;
     // The main subwoofer shows its member subwoofers' connections and states together
     this._main ??= document.createElement(TILE_TYPE) as SvsSubwooferTile;
@@ -66,6 +69,7 @@ export class SvsSubwooferCard extends LitElement {
   set preview(value: boolean) {
     this._preview = value;
     this._setDashboard();
+    this.requestUpdate();
   }
 
   get preview(): boolean {
@@ -157,9 +161,10 @@ export class SvsSubwooferCard extends LitElement {
 
   protected override render(): TemplateResult | typeof nothing {
     if (!this._config) return nothing;
-    if (this._alone) return html`${this._main}`;
-    const tone = finishTone(this._config.finish);
-    return html`<div class=${classMap({ card: true, open: this._open, finished: !!tone, dark: tone === "dark", light: tone === "light" })}
+    const notice = convertNotice(this._preview && this.hasAttribute("old-options"));
+    if (this._alone) return html`${notice}${this._main}`;
+    const tone = finishTone(finishOf(this._config));
+    return html`${notice}<div class=${classMap({ card: true, open: this._open, finished: !!tone, dark: tone === "dark", light: tone === "light" })}
       @ll-custom=${this._toggle}>
       <div class="clip"><canvas></canvas></div>
       <div class="main">${this._main}</div>
@@ -174,9 +179,9 @@ export class SvsSubwooferCard extends LitElement {
   private _paint(): void {
     const card = this.renderRoot?.querySelector<HTMLElement>(".card");
     const canvas = card?.querySelector("canvas");
-    const finish = this._config?.finish;
+    const finish = finishOf(this._config);
     if (!card || !canvas || !finishTone(finish)) return;
     const w = card.clientWidth, h = card.clientHeight;
-    if (w && h) paint(canvas, finish!, patternOf(this._config), w, h);
+    if (w && h) paint(canvas, finish, patternOf(this._config), w, h);
   }
 }

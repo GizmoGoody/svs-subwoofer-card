@@ -15,12 +15,12 @@ import { resolveColor } from "../subwoofer/colors";
 import { connectionOf, connectionTargets } from "../subwoofer/connection";
 import { connectionSensors, isChoice, membersMixed, sibling, standbyLabel, subwooferAttributes } from "../subwoofer/device";
 import { BT_OFF, BT_ON, DRIVER_RING, driverPicture, RING_PLAIN, RING_PRESET, shake, sizeDriver } from "../subwoofer/driver";
-import { BEZEL, FLAT, finishTone, paint, patternOf } from "../subwoofer/finishes";
+import { BEZEL, FLAT, finishTone, paint } from "../subwoofer/finishes";
 import { presetLook } from "../subwoofer/presets";
 import { levelOf, sliderRange, thresholdColor, thresholdsOf } from "../subwoofer/volume";
 import type { VolumeInput } from "../features/volume";
 import { featureAreas, styleControls, type Area } from "./layout";
-import { innerTileConfig } from "./options";
+import { badgesOf, featuresStyleOf, finishOf, innerTileConfig, patternOf } from "./options";
 import { TILE_SHEET, tileStyles } from "./styles";
 
 type Tile = HTMLElement & {
@@ -81,7 +81,7 @@ export class SvsSubwooferTile extends LitElement {
   private _followed?: HTMLElement;
 
   setConfig(config: Config): void {
-    this._config = { ...config, finish: config.finish ?? "none" };
+    this._config = config;
     const tile = innerTileConfig(this._config);
     if (this._tile) {
       this._tile.setConfig(tile);
@@ -358,7 +358,7 @@ export class SvsSubwooferTile extends LitElement {
   // ---------------------------------------------------------------------------
 
   private _bluetooth(): TemplateResult {
-    const mode = this._config!.bluetooth ?? "show";
+    const mode = badgesOf(this._config).connection;
     const sensors = this._hass ? this._sensors : [];
     const status = connectionOf(sensors.map((id) => this._hass!.states[id]?.state === "on"));
     const shown = sensors.length > 0 && (mode === "show" || (mode === "disconnected" && !status.all));
@@ -372,7 +372,7 @@ export class SvsSubwooferTile extends LitElement {
     const id = this._role("standby");
     const stateObj = id ? this._hass?.states[id] : undefined;
     const mixed = this._mixed("standby");
-    const letter = !this._config!.standby_badge ? "" : mixed ? "M" : isChoice(stateObj) ? stateObj.state.trim()[0].toUpperCase() : "";
+    const letter = !badgesOf(this._config).standby ? "" : mixed ? "M" : isChoice(stateObj) ? stateObj.state.trim()[0].toUpperCase() : "";
     const title = !letter ? "" : mixed ? `Standby mode: Mixed (${mixed.map(standbyLabel).join(", ")})` : `Standby mode: ${standbyLabel(stateObj?.state)}`;
     return html`<span class="standby-badge ${letter ? "on" : ""}" data-key="standby" title=${title} aria-hidden="true">${letter}</span>`;
   }
@@ -380,7 +380,7 @@ export class SvsSubwooferTile extends LitElement {
   protected override render(): TemplateResult | typeof nothing {
     const c = this._config;
     if (!c) return nothing;
-    const tone = finishTone(c.finish);
+    const tone = finishTone(finishOf(c));
     return html`<div class=${classMap({ frame: true, finished: !!tone, through: this.embedded, "light-finish": tone === "light" })}
       @svs-volume-input=${this._sliderMoved} @ll-custom=${this._connection}>
       <div class="clip"><canvas></canvas><div id="areas"></div></div>
@@ -406,14 +406,14 @@ export class SvsSubwooferTile extends LitElement {
   private _layout(): void {
     const c = this._config, frame = this._frame;
     if (!c || !frame) return;
-    const tone = finishTone(c.finish);
+    const finish = finishOf(c), tone = finishTone(finish);
     // The volume loupe's bezel is of the finish (the theme's card color without one)
-    if (BEZEL[c.finish]) this.style.setProperty("--svs-bezel", BEZEL[c.finish]);
+    if (BEZEL[finish]) this.style.setProperty("--svs-bezel", BEZEL[finish]);
     else this.style.removeProperty("--svs-bezel");
     if (this._tile) {
       this._tile.classList.toggle("dark", tone === "dark");
       this._tile.classList.toggle("light", tone === "light");
-      this._tile.classList.toggle("solid", !!tone && (c.features_style ?? "match") !== "match");
+      this._tile.classList.toggle("solid", !!tone && featuresStyleOf(c) !== "match");
       this._tile.classList.toggle("embedded", this.embedded);
       this._styleTile();
     }
@@ -422,7 +422,7 @@ export class SvsSubwooferTile extends LitElement {
     const canvas = frame.querySelector("canvas");
     if (!tone || this.embedded || !canvas) return;
     const w = frame.clientWidth, h = frame.clientHeight;
-    if (w && h) paint(canvas, c.finish, patternOf(c), w, h);
+    if (w && h) paint(canvas, finish, patternOf(c), w, h);
   }
 
   // Draw again when elements are added in the tile card (features render late)
@@ -438,7 +438,7 @@ export class SvsSubwooferTile extends LitElement {
 
   /** The features style drawn: Match without a finish. */
   private get _featuresStyle(): string {
-    return finishTone(this._config?.finish) ? this._config!.features_style ?? "match" : "match";
+    return finishTone(finishOf(this._config)) ? featuresStyleOf(this._config) : "match";
   }
 
   private _drawAreas(): void {
@@ -459,7 +459,7 @@ export class SvsSubwooferTile extends LitElement {
       const key = style + JSON.stringify(areas.map((a) => [a.x, a.y, a.w, a.h, a.radius].map(Math.round)));
       if (key !== this._areasKey) {
         this._areasKey = key;
-        box.style.setProperty("--flat", FLAT[this._config!.finish] ?? "transparent");
+        box.style.setProperty("--flat", FLAT[finishOf(this._config)] ?? "transparent");
         box.replaceChildren(...areas.map((a) => {
           const el = document.createElement("div");
           el.className = `area ${style}`;

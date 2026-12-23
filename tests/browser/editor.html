@@ -21,6 +21,9 @@
   const iconButton = (root, label) => deep(root, "ha-icon-button").find((b) => b.getAttribute("aria-label") === label);
   const optionLabels = (field) => field.selector.select.options.map((o) => (typeof o === "string" ? o : o.label));
   const last = (editor) => editor.sent.at(-1);
+  // The same options, in any order
+  const sorted = (v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+  const sameOptions = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
   const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   /** A feature's editor, as Home Assistant opens it: hass, the context and its configuration. */
@@ -39,7 +42,7 @@
   runChecks(async () => {
     // E-3: the editor writes the card's options out
     const editor = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: LEFT });
-    check("E-3 saved", sameJson(last(editor), { type: "custom:svs-subwoofer-card", entity: LEFT, finish: "none", vibration: true, bluetooth: "show", standby_badge: false, driver_ring: true }),
+    check("E-3 saved", sameOptions(last(editor), { type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "none" }, vibration: true, badges: { connection: "show", standby: false }, driver_ring: true }),
       JSON.stringify(last(editor)));
     await until(() => tileEditorsOf(editor).length === 1);
     const tile = tileEditorsOf(editor)[0];
@@ -76,7 +79,7 @@
 
     // E-4, E-8: a change in the tile card's editor keeps the card's options; handed back, the editor shows it
     tile.change({ ...tile.config, name: "Sub", state_content: ["state"], features: [{ type: "custom:svs-subwoofer-volume" }] });
-    check("E-4 tile changes", last(editor).name === "Sub" && last(editor).finish === "none" && last(editor).type === "custom:svs-subwoofer-card" && !("show_entity_picture" in last(editor)),
+    check("E-4 tile changes", last(editor).name === "Sub" && last(editor).style.finish === "none" && last(editor).type === "custom:svs-subwoofer-card" && !("show_entity_picture" in last(editor)),
       JSON.stringify(last(editor)));
     editor.setConfig(last(editor));
     await wait(30);
@@ -88,7 +91,7 @@
 
     // E-5: a finish adds Features style and Randomize, with their defaults
     finishForm.edit({ finish: "black_ash" });
-    check("E-5 finish", last(editor).finish === "black_ash" && last(editor).pattern === 4242 && last(editor).features_style === "match",
+    check("E-5 finish", last(editor).style.finish === "black_ash" && last(editor).style.pattern === 4242 && last(editor).features_options.style === "match",
       JSON.stringify(last(editor)));
     editor.setConfig(last(editor));
     await settle();
@@ -101,17 +104,33 @@
     const randomize = deep(editor, "ha-button").find((b) => /^Randomize/.test(textOf(b)));
     check("E-5 randomize", textOf(randomize) === "Randomize grain" && randomize.checkVisibility(), `named for what it changes (${textOf(randomize)})`);
     randomize.click();
-    check("E-5 randomize", Number.isFinite(last(editor).pattern) && last(editor).pattern !== 4242, `a new pattern (${last(editor).pattern})`);
+    check("E-5 randomize", Number.isFinite(last(editor).style.pattern) && last(editor).style.pattern !== 4242 && last(editor).style.finish === "black_ash", `a new pattern (${last(editor).style.pattern})`);
     editor.setConfig(last(editor));
     finishForm.edit({ finish: "fabric" });
     editor.setConfig(last(editor));
     await settle();
     check("E-5 randomize", textOf(randomize) === "Randomize reflections", textOf(randomize));
     finishForm.edit({ finish: "none" });
-    check("E-5 none", !("pattern" in last(editor)) && !("features_style" in last(editor)), JSON.stringify(last(editor)));
+    check("E-5 none", !("pattern" in last(editor).style) && !("features_options" in last(editor)), JSON.stringify(last(editor)));
     editor.setConfig(last(editor));
     await settle();
     check("E-5 none", !randomize.checkVisibility(), "no Randomize without a finish");
+
+    // O-3, O-4 (temporary, see src/card/convert.ts): opening the editor puts old options in their groups, for Save
+    if (!window.PROTOTYPE) {
+      const old = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: BOTH, finish: "black_oak", pattern: 5, features_style: "console", bluetooth: "disconnected", standby_badge: true,
+        vibration: false, driver_ring: true, members: [{ entity: LEFT, bluetooth: "off" }] });
+      await until(() => tileEditorsOf(old).length === 2);
+      check("O-3 editor", sameOptions(last(old), { type: "custom:svs-subwoofer-card", entity: BOTH, style: { finish: "black_oak", pattern: 5 }, features_options: { style: "console" }, badges: { connection: "disconnected", standby: true },
+        vibration: false, driver_ring: true, members: [{ entity: LEFT, badges: { connection: "off" } }] }), JSON.stringify(last(old)));
+      const sent = old.sent.length;
+      old.setConfig(last(old));
+      await wait(30);
+      check("O-4 once", old.sent.length === sent, "handed back, nothing more changes");
+      // E-10: the card's own sections carry the integration's icon
+      const icons = deep(old, "ha-domain-icon");
+      check("E-10 icons", icons.length === 2 && icons.every((i) => i.slot === "leading-icon" && i.domain === "svs_subwoofer" && i.hasAttribute("brand-fallback")), `on both sections (${icons.length})`);
+    }
 
     // E-9: Icon tap behavior: the card's own action, or Home Assistant's
     const MENU = "svs_icon_tap";
@@ -156,7 +175,7 @@
     }
 
     // The editor of a card with member subwoofers
-    const panel = addEditor(`${GROUP_CARD}-editor`, panelConfig({ finish: "none", vibration: true, bluetooth: "show", standby_badge: false, driver_ring: true }));
+    const panel = addEditor(`${GROUP_CARD}-editor`, panelConfig({ style: { finish: "none" }, vibration: true, badges: { connection: "show", standby: false }, driver_ring: true }));
     await until(() => tileEditorsOf(panel).length === 2);
     // The main card's tile editor, and the member subwoofer's on the selected tab
     const main = tileEditorsOf(panel).find((t) => t.config.entity === BOTH);

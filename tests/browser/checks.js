@@ -29,6 +29,35 @@ window.GROUP_CARD = window.PROTOTYPE ? "svs-subwoofer-panel-card" : "svs-subwoof
 // The part of the card that shows one subwoofer
 window.PART = window.PROTOTYPE ? "svs-subwoofer-card" : "svs-subwoofer-tile";
 
+// The card before the rewrite has its options outside the groups. The tests
+// write them in the groups: asWritten puts them as that card reads them, and
+// grouped the ones it saves as the tests read them.
+const UNGROUPED = [["finish", "style", "finish"], ["pattern", "style", "pattern"], ["features_style", "features_options", "style"], ["bluetooth", "badges", "connection"], ["standby_badge", "badges", "standby"]];
+window.asWritten = (config) => {
+  if (!window.PROTOTYPE) return config;
+  const out = { ...config };
+  for (const [name, group, key] of UNGROUPED) if (config[group] && key in config[group]) out[name] = config[group][key];
+  for (const [, group] of UNGROUPED) delete out[group];
+  return out;
+};
+window.grouped = (config) => {
+  if (!window.PROTOTYPE) return config;
+  const out = { ...config };
+  for (const [name, group, key] of UNGROUPED) {
+    if (!(name in out)) continue;
+    out[group] = { ...out[group], [key]: out[name] };
+    delete out[name];
+  }
+  return out;
+};
+/** A card or editor whose setConfig takes the options in their groups, on either card. */
+const takesGroups = (element) => {
+  if (!window.PROTOTYPE) return element;
+  const setConfig = element.setConfig.bind(element);
+  element.setConfig = (config) => setConfig(asWritten(config));
+  return element;
+};
+
 const problems = [];
 const known = [];
 const passed = [];
@@ -102,7 +131,7 @@ function place(title, element, { width = 420, height } = {}) {
 
 /** Add an SVS Subwoofer card to the page (the Both group unless the config names another entity). */
 window.addCard = (title, config, { hass, ...size } = {}) => {
-  const card = document.createElement("svs-subwoofer-card");
+  const card = takesGroups(document.createElement("svs-subwoofer-card"));
   card.setConfig({ type: "custom:svs-subwoofer-card", entity: BOTH, ...config });
   card.hass = hass ?? makeHass();
   return place(title, card, size);
@@ -121,7 +150,7 @@ window.panelConfig = (config = {}) => ({
 
 /** Add a card with member subwoofers to the page. */
 window.addPanel = (title, config, { hass, ...size } = {}) => {
-  const card = document.createElement(GROUP_CARD);
+  const card = takesGroups(document.createElement(GROUP_CARD));
   card.setConfig(panelConfig(config));
   card.hass = hass ?? makeHass();
   return place(title, card, size);
@@ -142,9 +171,9 @@ window.addFeature = (config, { hass, entityId = BOTH } = {}) => {
 
 /** Add an editor to the page, with hass, and collect the configurations it sends. */
 window.addEditor = (tag, config, { hass } = {}) => {
-  const editor = document.createElement(tag);
+  const editor = takesGroups(document.createElement(tag));
   editor.sent = [];
-  editor.addEventListener("config-changed", (ev) => editor.sent.push(ev.detail.config));
+  editor.addEventListener("config-changed", (ev) => editor.sent.push(grouped(ev.detail.config)));
   editor.hass = hass ?? makeHass();
   editor.setConfig(config);
   const cell = document.createElement("div");

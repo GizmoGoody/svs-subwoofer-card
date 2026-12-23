@@ -2,9 +2,6 @@
 // their colors for the features styles and the volume's loupe, and the
 // drawing itself. The pattern number sets the grain or the reflections, so
 // the same pattern always draws the same.
-import { DEFAULT_PATTERN } from "../const";
-import type { Config } from "../ha";
-
 export type Tone = "dark" | "light";
 
 const WOOD = ["black_ash", "black_oak"];
@@ -23,8 +20,6 @@ export const FLAT: Record<string, string> = {
 export const BEZEL: Record<string, string> = {
   black_ash: "#24211f", black_oak: "#1f1b17", gloss_black: "#101113", gloss_white: "#f3f4f6", fabric: "#1b1c1e", grille: "#2c2e33",
 };
-
-export const patternOf = (config?: Config): number => (Number.isFinite(config?.pattern) ? config!.pattern : DEFAULT_PATTERN);
 
 function rng(seed: number): () => number {
   let s = seed >>> 0;

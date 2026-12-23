@@ -1,5 +1,6 @@
 // The card's pure parts (tests/SPEC.md, U-1 to U-7)
 import { describe, expect, it } from "vitest";
+import { convert } from "../../src/card/convert";
 import { checkCard, explicit, innerTileConfig, memberConfig, newMember } from "../../src/card/options";
 import { fromIconTap, ICON_TAP_MENU, iconTapMenu, toIconTap, withIconTap } from "../../src/editor/icon-tap";
 import { DARK_TEXT, LIGHT_TEXT, textOnRgb } from "../../src/subwoofer/colors";
@@ -61,15 +62,15 @@ describe("U-3 short names", () => {
 describe("U-4 saved config", () => {
   it("writes the card's options out, in a stable order", () => {
     expect(explicit({ type: "custom:svs-subwoofer-card", entity: "number.a" })).toEqual({
-      type: "custom:svs-subwoofer-card", entity: "number.a", finish: "none", vibration: true, bluetooth: "show", standby_badge: false, driver_ring: true,
+      type: "custom:svs-subwoofer-card", entity: "number.a", style: { finish: "none" }, vibration: true, badges: { connection: "show", standby: false }, driver_ring: true,
     });
-    expect(Object.keys(explicit({ entity: "number.a", driver_ring: false, finish: "none" }))).toEqual(
-      ["entity", "driver_ring", "finish", "vibration", "bluetooth", "standby_badge"]);
+    expect(Object.keys(explicit({ entity: "number.a", driver_ring: false, style: { finish: "none" } }))).toEqual(
+      ["entity", "driver_ring", "style", "badges", "vibration"]);
   });
   it("keeps the pattern and features style only with a finish", () => {
-    expect(explicit({ entity: "number.a", finish: "black_ash" })).toMatchObject({ pattern: 4242, features_style: "match" });
-    const none = explicit({ entity: "number.a", finish: "none", pattern: 7, features_style: "flat" });
-    expect(["pattern", "features_style"].filter((k) => k in none)).toEqual([]);
+    expect(explicit({ entity: "number.a", style: { finish: "black_ash" } })).toMatchObject({ style: { finish: "black_ash", pattern: 4242 }, features_options: { style: "match" } });
+    const none = explicit({ entity: "number.a", style: { finish: "none", pattern: 7 }, features_options: { style: "flat" } });
+    expect([none.style, "features_options" in none]).toEqual([{ finish: "none" }, false]);
   });
   it("saves the volume's settings that differ from the defaults; an emptied field stays out", () => {
     const type = "custom:svs-subwoofer-volume";
@@ -82,15 +83,15 @@ describe("U-4 saved config", () => {
       [{ below: -30, color: "green" }, { below: -15, color: "yellow" }, { color: "red" }]);
   });
   it("keeps the member subwoofers' options out of the tile card, and connects on a tap of the driver", () => {
-    const tile = innerTileConfig({ entity: "number.a", finish: "fabric", members: [], members_open: true });
+    const tile = innerTileConfig({ entity: "number.a", style: { finish: "fabric" }, members: [], members_open: true });
     expect(tile).toEqual({
       entity: "number.a", type: "tile", show_entity_picture: true, icon_tap_action: { action: "fire-dom-event", svs_subwoofer: "connection" },
     });
     expect(innerTileConfig({ entity: "number.a", icon_tap_action: { action: "none" } }).icon_tap_action).toEqual({ action: "none" });
   });
   it("gives member subwoofers the card's look and badges, and their own name", () => {
-    const member = memberConfig({ finish: "black_oak", bluetooth: "off", standby_badge: true }, newMember("number.l"), "Left");
-    expect(member).toMatchObject({ entity: "number.l", name: "Left", finish: "black_oak", bluetooth: "off", standby_badge: true, features_style: "match" });
+    const member = memberConfig({ style: { finish: "black_oak" }, badges: { connection: "off", standby: true } }, newMember("number.l"), "Left");
+    expect(member).toMatchObject({ entity: "number.l", name: "Left", style: { finish: "black_oak" }, badges: { connection: "off", standby: true }, features_options: { style: "match" } });
   });
 });
 
@@ -100,8 +101,31 @@ describe("U-8 wrong options", () => {
     expect(wrong({ finish_area: "card" })).toThrow("Unknown option: finish_area");
     expect(wrong({ members: [{ entity: "number.l", members: [] }] })).toThrow("Unknown option: members");
   });
+  it("refuses an unknown option in a group, and a group that is not one", () => {
+    expect(wrong({ badges: { bluetooth: "off" } })).toThrow("Unknown option: badges.bluetooth");
+    expect(wrong({ style: "fabric" })).toThrow("style must be a group of options: finish, pattern");
+    expect(wrong({ features_style: "flat" })).toThrow("Unknown option: features_style");
+  });
   it("accepts the card's options, and a member subwoofer's own badges", () => {
-    expect(wrong({ finish: "fabric", members_open: false, members: [{ entity: "number.l", standby_badge: true }] })).not.toThrow();
+    expect(wrong({ style: { finish: "fabric" }, members_open: false, members: [{ entity: "number.l", badges: { standby: true } }] })).not.toThrow();
+  });
+});
+
+// Temporary, see src/card/convert.ts
+describe("U-9 old options", () => {
+  it("moves them into their groups, on the card and on its member subwoofers", () => {
+    expect(convert({ entity: "number.a", finish: "fabric", pattern: 7, features_style: "flat", bluetooth: "off", standby_badge: true, driver_ring: false, members: [{ entity: "number.l", standby_badge: false }] })).toEqual({
+      entity: "number.a", style: { finish: "fabric", pattern: 7 }, features_options: { style: "flat" }, badges: { connection: "off", standby: true }, driver_ring: false,
+      members: [{ entity: "number.l", badges: { standby: false } }],
+    });
+  });
+  it("leaves a card saved in the groups as it is, and keeps what a group already says", () => {
+    const now = { entity: "number.a", style: { finish: "fabric" }, members: [{ entity: "number.l" }] };
+    expect(convert(now)).toBe(now);
+    expect(convert({ finish: "grille", style: { finish: "fabric" } })).toEqual({ style: { finish: "fabric" } });
+  });
+  it("gives a card's member subwoofers its badges, except their own", () => {
+    expect(memberConfig({ badges: { connection: "off", standby: true } }, { entity: "number.l", badges: { standby: false } }, "Left").badges).toEqual({ connection: "off", standby: false });
   });
 });
 

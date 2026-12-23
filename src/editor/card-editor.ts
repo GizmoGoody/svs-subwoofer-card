@@ -3,10 +3,11 @@
 // Assistant's stack card editor: a numbered tab for each member subwoofer
 // (edited like any tile card), and a plus button that adds one.
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
-import { OPTIONS_EDITOR_TYPE, VOLUME_TYPE } from "../const";
+import { DOMAIN, OPTIONS_EDITOR_TYPE, VOLUME_TYPE } from "../const";
 import { copy, fire, same, StatesProvider, type Config, type HomeAssistant } from "../ha";
 import { defaultMemberNames, subwoofers, svsVolumes, withSubwooferAttributes } from "../subwoofer/device";
 import { markCardVolume } from "../features/editors";
+import { convert } from "../card/convert";
 import { MEMBERS_KEYS, membersOf, newMember, tileConfig } from "../card/options";
 import { editorStyles, type SvsSubwooferOptionsEditor } from "./options-editor";
 import { createTileEditor, type TileEditor } from "./tile-editor";
@@ -23,6 +24,9 @@ const MDI = {
 const VOLUME = `custom:${VOLUME_TYPE}`;
 const label = (s: Config) => s.label;
 const helper = (s: Config) => s.helper;
+
+// The integration's icon, in color, marks the card's own sections
+const SECTION_ICON = html`<ha-domain-icon slot="leading-icon" .domain=${DOMAIN} brand-fallback></ha-domain-icon>`;
 
 export class SvsSubwooferCardEditor extends LitElement {
   static override styles = [editorStyles, css`
@@ -80,7 +84,8 @@ export class SvsSubwooferCardEditor extends LitElement {
   setConfig(config: Config): void {
     // The configuration this editor just sent comes back here: nothing to change
     if (this._config && same(config, this._config)) return;
-    this._config = config;
+    this._config = convert(config);
+    if (this._config !== config) this._fire(this._config);
     this._show();
   }
 
@@ -245,10 +250,12 @@ export class SvsSubwooferCardEditor extends LitElement {
     const members = this._members;
     return html`${this._mainEditor ?? nothing}
       <ha-expansion-panel outlined expanded>
+        ${SECTION_ICON}
         <div slot="header" role="heading" aria-level="3">SVS subwoofer</div>
         ${this._styleEditor ?? nothing}
       </ha-expansion-panel>
       <ha-expansion-panel outlined expanded>
+        ${SECTION_ICON}
         <div slot="header" role="heading" aria-level="3">Member subwoofers</div>
         <div class="content">
           <p class="hint">Recommended: the subwoofers in the main subwoofer's group, so each one can also be adjusted on its own. Each numbered tab is one member subwoofer; the plus button adds one.</p>

@@ -15,6 +15,18 @@
   const PART = PROTOTYPE ? "svs-subwoofer-card" : "svs-subwoofer-tile";
   const PART_EDITOR = PROTOTYPE ? "svs-subwoofer-card-editor" : "svs-subwoofer-options-editor";
 
+  // The options in their groups, as those cards read them: outside the groups
+  const asWritten = (config) => {
+    if (!PROTOTYPE) return config;
+    const { style, features_options: features, badges, ...out } = config;
+    if (style?.finish) out.finish = style.finish;
+    if (style?.pattern) out.pattern = style.pattern;
+    if (features) out.features_style = features.style;
+    if (badges?.connection) out.bluetooth = badges.connection;
+    if (badges && "standby" in badges) out.standby_badge = badges.standby;
+    return out;
+  };
+
   const hass = () => document.querySelector("home-assistant").hass;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function until(check, what, ms = 10000) {
@@ -192,7 +204,7 @@
       ],
       features_position: "inline",
     });
-    return {
+    return asWritten({
       type: `custom:${GROUP_CARD}`, entity: group, name: "Both", state_content: ["state", "preset"], vertical: false,
       features: [
         {
@@ -202,10 +214,10 @@
         },
         { type: "custom:svs-subwoofer-volume", min: -30, volume_thresholds: [{ below: -19.999, color: "green" }, { below: -10, color: "yellow" }, { color: "red" }] },
       ],
-      features_position: "inline", finish: "fabric", pattern: 47618, vibration: true, bluetooth: "show", standby_badge: true,
-      driver_ring: true, features_style: "console",
+      features_position: "inline", style: { finish: "fabric", pattern: 47618 }, vibration: true, badges: { connection: "show", standby: true },
+      driver_ring: true, features_options: { style: "console" },
       members: [member(left, "Left"), member(right)], members_open: false, members_toggle: true,
-    };
+    });
   };
 
   window.svsUiTests = async () => {
@@ -334,6 +346,25 @@
         const hover = getComputedStyle(container).getPropertyValue("--ha-ripple-hover-opacity").trim();
         if (hover !== "0") throw new Error(`${name} highlights on hover (--ha-ripple-hover-opacity: ${hover || "unset"})`);
       }
+    });
+
+    if (!PROTOTYPE) await test("old options: the editor saves them in their groups, and its sections show the integration's icon", async () => {
+      const { el, saved } = hosted("svs-subwoofer-card-editor");
+      el.setConfig({ type: "custom:svs-subwoofer-card", entity: first, finish: "fabric", pattern: 5, features_style: "flat", bluetooth: "off", standby_badge: true });
+      await mainTileEditorIn(el);
+      const last = saved.at(-1);
+      expectEqual([last.style, last.features_options, last.badges], [{ finish: "fabric", pattern: 5 }, { style: "flat" }, { connection: "off", standby: true }], "the groups saved");
+      for (const name of ["finish", "pattern", "features_style", "bluetooth", "standby_badge"]) if (name in last) throw new Error(`${name} is still saved outside its group`);
+      const icons = await until(() => { const all = deepAll(el.shadowRoot, "ha-domain-icon"); return all.length === 2 && all; }, "an icon on both sections");
+      for (const icon of icons) await until(() => icon.shadowRoot?.querySelector("img")?.src.includes("svs_subwoofer"), "the integration's icon in color");
+      stage().replaceChildren();
+      const card = document.createElement("svs-subwoofer-card");
+      card.setConfig({ type: "custom:svs-subwoofer-card", entity: first, finish: "fabric" });
+      card.hass = hass();
+      card.preview = true;
+      stage().append(card);
+      const alert = await until(() => card.shadowRoot.querySelector("ha-alert")?.shadowRoot && card.shadowRoot.querySelector("ha-alert"), "Home Assistant's alert, loaded");
+      if (!/select Save/.test(alert.textContent)) throw new Error(`the notice says: ${alert.textContent}`);
     });
 
     await test("state content picker: the editors' states context has the subwoofer attributes", async () => {
@@ -522,10 +553,10 @@
 
     await test("volume: the value callout shows above the slider, and nothing clips it", async () => {
       const card = document.createElement("svs-subwoofer-card");
-      card.setConfig({
-        type: "custom:svs-subwoofer-card", entity: first, finish: "black_ash",
+      card.setConfig(asWritten({
+        type: "custom:svs-subwoofer-card", entity: first, style: { finish: "black_ash" },
         features: [{ type: "custom:svs-subwoofer-volume" }],
-      });
+      }));
       card.hass = { ...hass(), callService: () => {} };
       stage().append(card);
       const feature = await until(() => findDeep(card.shadowRoot, "svs-subwoofer-volume"), "the volume slider");
@@ -540,7 +571,7 @@
       const canvas = await until(() => ownCanvas(partOf(card)), "the finish");
       if (!clippedBetween(canvas, card).length) throw new Error("the finish is not clipped to the outline");
       const panel = document.createElement(GROUP_CARD);
-      panel.setConfig({ type: `custom:${GROUP_CARD}`, entity: first, finish: "black_ash", members: [{ entity: first }] });
+      panel.setConfig(asWritten({ type: `custom:${GROUP_CARD}`, entity: first, style: { finish: "black_ash" }, members: [{ entity: first }] }));
       panel.hass = hass();
       stage().append(panel);
       const row = await until(() => membersOf(panel)[0], "the panel's row");
@@ -808,10 +839,10 @@
 
     await test("console: keys keep one color whether selected or not; preset keys at full strength", async () => {
       const card = document.createElement("svs-subwoofer-card");
-      card.setConfig({
-        type: "custom:svs-subwoofer-card", entity: first, finish: "fabric", features_style: "console",
+      card.setConfig(asWritten({
+        type: "custom:svs-subwoofer-card", entity: first, style: { finish: "fabric" }, features_options: { style: "console" },
         features: [{ type: "custom:svs-subwoofer-standby" }, { type: "custom:svs-subwoofer-presets" }],
-      });
+      }));
       card.hass = hass();
       stage().append(card);
       const standby = await until(() => findDeep(card.shadowRoot, "svs-subwoofer-standby")?.shadowRoot?.querySelector('button[aria-pressed="true"]'), "the selected standby mode");
@@ -883,10 +914,10 @@
 
     await test("standby: the selected mode's text is readable from the first render", async () => {
       const card = document.createElement("svs-subwoofer-card");
-      card.setConfig({
-        type: "custom:svs-subwoofer-card", entity: first, finish: "gloss_white", features_style: "match",
+      card.setConfig(asWritten({
+        type: "custom:svs-subwoofer-card", entity: first, style: { finish: "gloss_white" }, features_options: { style: "match" },
         features: [{ type: "custom:svs-subwoofer-standby" }],
-      });
+      }));
       card.hass = hass();
       card.style.setProperty("--feature-color", "#ffffff");
       stage().append(card);
@@ -1006,7 +1037,7 @@
     const cards = [];
     for (const [finish, style] of looks) {
       const card = document.createElement("svs-subwoofer-card");
-      card.setConfig({ type: "custom:svs-subwoofer-card", entity: first, name: `${finish} ${style}`, features, finish, features_style: style });
+      card.setConfig(asWritten({ type: "custom:svs-subwoofer-card", entity: first, name: `${finish} ${style}`, features, style: { finish }, features_options: { style } }));
       card.hass = { ...hass(), callService: () => {} };
       box.append(card);
       cards.push([`${finish} · ${style}`, card]);
@@ -1014,10 +1045,10 @@
     for (const finish of ["fabric", "gloss_white"]) {
       for (const style of ["match", "flat", "console"]) {
         const panel = document.createElement(GROUP_CARD);
-        panel.setConfig({
-          type: `custom:${GROUP_CARD}`, entity: first, finish, features_style: style, features: [features[0]],
+        panel.setConfig(asWritten({
+          type: `custom:${GROUP_CARD}`, entity: first, style: { finish }, features_options: { style }, features: [features[0]],
           members: [{ entity: first, features: [features[1], features[3]], features_position: "inline" }],
-        });
+        }));
         panel.hass = { ...hass(), callService: () => {} };
         box.append(panel);
         cards.push([`panel ${finish} · ${style}`, panel]);
@@ -1101,32 +1132,32 @@
     ];
     for (const [finish, style] of looks) {
       const card = document.createElement("svs-subwoofer-card");
-      card.setConfig({
+      card.setConfig(asWritten({
         type: "custom:svs-subwoofer-card", entity: first, name: `${finish} · ${style}`,
         state_content: ["state", "preset", "standby_mode"], features, features_position: "inline",
-        finish, features_style: style, standby_badge: true,
-      });
+        style: { finish }, features_options: { style }, badges: { standby: true },
+      }));
       card.hass = shown;
       box.append(card);
     }
     // The plain loupe (no thresholds), and no ring around the driver
     const plain = document.createElement("svs-subwoofer-card");
-    plain.setConfig({
+    plain.setConfig(asWritten({
       type: "custom:svs-subwoofer-card", entity: first, name: "black_oak · console · no thresholds, no ring",
       features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline",
-      finish: "black_oak", features_style: "console", driver_ring: false,
-    });
+      style: { finish: "black_oak" }, features_options: { style: "console" }, driver_ring: false,
+    }));
     plain.hass = shown;
     box.append(plain);
     if (second) {
       const panel = document.createElement(GROUP_CARD);
-      panel.setConfig({
+      panel.setConfig(asWritten({
         type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first, name: "Panel",
-        finish: "black_ash", features_style: "match", features: [{ type: "custom:svs-subwoofer-presets" }, features[1]], features_position: "inline",
+        style: { finish: "black_ash" }, features_options: { style: "match" }, features: [{ type: "custom:svs-subwoofer-presets" }, features[1]], features_position: "inline",
         members: [first, second].map((entity) => ({
           entity, state_content: ["state", "preset"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline",
         })),
-      });
+      }));
       panel.hass = shown;
       box.append(panel);
     }

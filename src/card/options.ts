@@ -1,22 +1,48 @@
 // The card's own options: their checks, their defaults as the editor
 // writes them, and the tile card's options as the card passes
 // them on. Pure, so the unit tests can check them.
-import { BLUETOOTH, DEFAULT_PATTERN, FEATURES_STYLES, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
+import { CONNECTION_BADGE, DEFAULT_PATTERN, FEATURES_STYLES, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
 import type { Config, HomeAssistant } from "../ha";
 import { isGroup, subwoofers, svsVolumes } from "../subwoofer/device";
 
 // The options of the member subwoofers, kept out of the main subwoofer's tile
 export const MEMBERS_KEYS = ["members", "members_open", "members_toggle"];
-// Options this card adds to the tile card's
-export const OWN_KEYS = ["finish", "pattern", "vibration", "bluetooth", "standby_badge", "driver_ring", "features_style"];
+// Options this card adds to the tile card's: those with an equivalent on the
+// Prusa Connect card are in the same groups there
+const GROUPS: Record<string, string[]> = {
+  style: ["finish", "pattern"],
+  features_options: ["style"],
+  badges: ["connection", "standby"],
+};
+export const OWN_KEYS = [...Object.keys(GROUPS), "vibration", "driver_ring"];
+
+const isGroupOf = (v: unknown): v is Config => !!v && typeof v === "object" && !Array.isArray(v);
+const groupOf = (config: Config | undefined, key: string): Config => (isGroupOf(config?.[key]) ? config![key] : {});
+
+/** The card's finish, its grain or reflections pattern, its features style and its badges: as set, or their defaults. */
+export const finishOf = (config?: Config): string => groupOf(config, "style").finish ?? "none";
+export const patternOf = (config?: Config): number => {
+  const pattern = groupOf(config, "style").pattern;
+  return Number.isFinite(pattern) ? pattern : DEFAULT_PATTERN;
+};
+export const featuresStyleOf = (config?: Config): string => groupOf(config, "features_options").style ?? "match";
+export const badgesOf = (config?: Config): { connection: string; standby: boolean } => {
+  const badges = groupOf(config, "badges");
+  return { connection: badges.connection ?? "show", standby: !!badges.standby };
+};
 
 // Option names in this card's own namespace: one that is not a current
 // option is a mistake (a typo, or an option that was renamed), so the card
 // says so
-const OWN_PREFIXES = ["member", "finish", "bluetooth", "standby", "vibration", "pattern", "features_style", "_"];
+const OWN_PREFIXES = ["member", "style", "finish", "pattern", "features_options", "features_style", "badge", "bluetooth", "standby", "vibration", "driver", "_"];
 
 function checkOptions(config: Config, known: string[]): void {
   const unknown = Object.keys(config).filter((k) => OWN_PREFIXES.some((p) => k.startsWith(p)) && !known.includes(k));
+  for (const [group, names] of Object.entries(GROUPS)) {
+    if (config[group] === undefined) continue;
+    if (!isGroupOf(config[group])) throw new Error(`${group} must be a group of options: ${names.join(", ")}`);
+    unknown.push(...Object.keys(config[group]).filter((k) => !names.includes(k)).map((k) => `${group}.${k}`));
+  }
   if (unknown.length) throw new Error(`Unknown option${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}`);
 }
 
@@ -24,7 +50,7 @@ function checkOptions(config: Config, known: string[]): void {
 export function checkCard(config: Config): void {
   if (!config?.entity) throw new Error("Choose an SVS Subwoofer entity");
   checkOptions(config, [...OWN_KEYS, ...MEMBERS_KEYS]);
-  const finish = config.finish ?? "none";
+  const finish = finishOf(config);
   if (!FINISHES.some(([id]) => id === finish)) throw new Error(`Unknown finish: ${finish}`);
   if (config.members !== undefined && (!Array.isArray(config.members)
     || config.members.some((m: unknown) => !m || typeof m !== "object" || !(m as Config).entity))) {
@@ -64,18 +90,14 @@ const oneOf = (options: [string, string][], value: unknown, fallback: string): s
  */
 export function explicit(config: Config): Config {
   const c: Config = { ...config };
-  c.finish = oneOf(FINISHES, c.finish, "none");
+  const finish = oneOf(FINISHES, finishOf(c), "none");
+  const badges = badgesOf(c);
+  c.style = finish === "none" ? { finish } : { finish, pattern: patternOf(c) };
+  if (finish === "none") delete c.features_options;
+  else c.features_options = { style: oneOf(FEATURES_STYLES, featuresStyleOf(c), "match") };
+  c.badges = { connection: oneOf(CONNECTION_BADGE, badges.connection, "show"), standby: badges.standby };
   c.vibration = c.vibration !== false;
-  c.bluetooth = oneOf(BLUETOOTH, c.bluetooth, "show");
-  c.standby_badge = !!c.standby_badge;
   c.driver_ring = c.driver_ring !== false;
-  if (c.finish === "none") {
-    delete c.pattern;
-    delete c.features_style;
-  } else {
-    c.pattern = Number.isFinite(c.pattern) ? c.pattern : DEFAULT_PATTERN;
-    c.features_style = oneOf(FEATURES_STYLES, c.features_style, "match");
-  }
   return c;
 }
 
@@ -96,7 +118,7 @@ export function cardStub(hass: HomeAssistant): Config {
   const group = volumes.find((id) => isGroup(hass, id));
   return {
     entity: group ?? volumes[0] ?? "",
-    finish: "none",
+    style: { finish: "none" },
     vibration: true,
     features: [{ type: `custom:${PRESETS_TYPE}` }, { type: `custom:${VOLUME_TYPE}` }],
     features_position: "bottom",
@@ -122,14 +144,12 @@ export function mainConfig(config: Config): Config {
 /** A member subwoofer's tile: its own settings, with the card's look and badges. */
 export function memberConfig(config: Config, member: Config, name: string): Config {
   return {
-    bluetooth: config.bluetooth ?? "show",
     vibration: config.vibration !== false,
-    standby_badge: !!config.standby_badge,
     driver_ring: config.driver_ring !== false,
     ...member,
     name: member.name || name,
-    finish: config.finish ?? "none",
-    ...(config.pattern !== undefined ? { pattern: config.pattern } : {}),
-    features_style: config.features_style ?? "match",
+    badges: { ...badgesOf(config), ...groupOf(member, "badges") },
+    style: { finish: finishOf(config), pattern: patternOf(config) },
+    features_options: { style: featuresStyleOf(config) },
   };
 }

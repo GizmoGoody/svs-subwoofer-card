@@ -59,7 +59,7 @@
       `no hover highlight in the panel (${tilesOf(panel).map(hover).join(", ")}; alone ${hover(tileOf(alone))})`);
 
     // M-3: the finish covers the whole panel; its cards are see-through
-    const finished = addPanel("finished", { finish: "black_oak", features_style: "console" });
+    const finished = addPanel("finished", { style: { finish: "black_oak" }, features_options: { style: "console" } });
     await until(() => tilesOf(finished).length === 3 && Math.abs(finished.shadowRoot.querySelector("canvas").height - finished.getBoundingClientRect().height) <= 2, 3000);
     const own = [...finished.shadowRoot.querySelectorAll("canvas")][0];
     check("M-3 finish", shown(own) && Math.abs(own.height - finished.getBoundingClientRect().height) <= 2,
@@ -70,9 +70,9 @@
     check("M-3 finish", getComputedStyle(rowSlider).getPropertyValue("--svs-bezel").trim() === "#1f1b17", "the member subwoofers take the panel's finish and features style");
 
     // M-3: member subwoofers added to a card without them: the finish moves to the whole card
-    const grown = addPanel("members added", { finish: "black_oak", members: [] });
+    const grown = addPanel("members added", { style: { finish: "black_oak" }, members: [] });
     await until(() => tilesOf(grown).length === 1 && driverOf(grown));
-    grown.setConfig(panelConfig({ finish: "black_oak" }));
+    grown.setConfig(panelConfig({ style: { finish: "black_oak" } }));
     await until(() => tilesOf(grown).length === 3 && deep(grown, "canvas").some(shown), 3000);
     check("M-3 members added", tilesOf(grown).length === 3 && deep(grown, PART).every((c) => !shown(deep(c, "canvas")[0])) && deep(grown, "canvas").filter(shown).length === 1,
       `one finish across all (${tilesOf(grown).length} subwoofers, ${deep(grown, "canvas").filter(shown).length} finish)`);
@@ -107,7 +107,7 @@
       [BOTH]: "unknown", "select.subwoofer_both_preset": "unknown", "select.subwoofer_both_standby_mode": "unknown",
       [LEFT]: "-20", [RIGHT]: "-10", "select.subwoofer_left_preset": "LOW", "select.subwoofer_right_preset": "HIGH", "select.subwoofer_right_standby_mode": "ON",
     });
-    const mixed = addPanel("mixed", { standby_badge: true }, { hass: mixedHass });
+    const mixed = addPanel("mixed", { badges: { standby: true } }, { hass: mixedHass });
     await until(() => driverOf(headerCard(mixed)) && sliderOf(featureOf(headerCard(mixed), "svs-subwoofer-volume")));
     await wait(30);
     check("M-5 mixed", secondaryOf(headerCard(mixed)) === "-20 to -10 dB · LOW / HIGH", `the range and the presets (${secondaryOf(headerCard(mixed))})`);
@@ -149,7 +149,7 @@
     check("M-8 stub", tilesOf(solo).length === 1, `drawn as one card (${tilesOf(solo).length})`);
 
     // M-9: the panel's Bluetooth badge, driver ring, standby badge and shake settings apply to its member subwoofers
-    const plain = addPanel("plain rows", { bluetooth: "off", standby_badge: true });
+    const plain = addPanel("plain rows", { badges: { connection: "off", standby: true } });
     await until(() => deep(plain, PART).length === 3 && driverOf(deep(plain, PART)[1]));
     await wait(30);
     const row = deep(plain, PART)[1];
