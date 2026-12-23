@@ -356,7 +356,7 @@
       expectEqual([last.style, last.features_options, last.badges], [{ finish: "fabric", pattern: 5 }, { style: "flat" }, { connection: "off", standby: true }], "the groups saved");
       for (const name of ["finish", "pattern", "features_style", "bluetooth", "standby_badge"]) if (name in last) throw new Error(`${name} is still saved outside its group`);
       const icons = await until(() => { const all = deepAll(el.shadowRoot, "ha-domain-icon"); return all.length === 2 && all; }, "an icon on both sections");
-      for (const icon of icons) await until(() => icon.shadowRoot?.querySelector("img")?.src.includes("svs_subwoofer"), "the integration's icon in color")
+      for (const icon of icons) await until(() => { const img = icon.shadowRoot?.querySelector("img"); return img?.src.includes("svs_subwoofer") && img.naturalWidth > 0; }, "the integration's icon in color")
         .catch(() => { throw new Error(`the section's icon is not the integration's: ${customElements.get("ha-domain-icon") ? icon.shadowRoot?.innerHTML : "ha-domain-icon is not loaded"} (loaded: ${["hui-action-editor", "ha-selector-ui_action", "ha-navigation-picker", "ha-form-expandable"].filter((n) => customElements.get(n)).join(", ")})`); });
       stage().replaceChildren();
       const card = document.createElement("svs-subwoofer-card");
