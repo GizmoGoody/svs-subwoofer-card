@@ -39,7 +39,7 @@
 
     // C-1: the cards in the card picker
     const cards = customCards.filter((c) => c.type.startsWith("svs-"));
-    check("C-1 picker", JSON.stringify(cards.map((c) => [c.type, c.name, c.preview])) === JSON.stringify([["svs-subwoofer-card", "SVS Subwoofer", true], ["svs-subwoofer-panel-card", "SVS Subwoofer panel (prototype)", true]]),
+    check("C-1 picker", JSON.stringify(cards.map((c) => [c.type, c.name, c.preview])) === JSON.stringify([["svs-subwoofer-card", "SVS Subwoofer", true], ["svs-subwoofer-panel-card", "SVS Subwoofer panel", true]]),
       JSON.stringify(cards.map((c) => [c.type, c.name])));
     check("C-1 picker", cards.every((c) => c.documentationURL?.startsWith("https://github.com/GizmoGoody/svs-subwoofer-card")), "linked to the README");
 

@@ -81,7 +81,7 @@ features_position: inline
 
 ## SVS Subwoofer panel card
 
-The panel card (a prototype) is the SVS Subwoofer card for a subwoofer or group, with its **Member subwoofers** below it, on one surface: the finish covers the whole panel. Search for **SVS Subwoofer panel** when adding a card. Each member subwoofer is an SVS Subwoofer card of its own, with its own name, state content and features.
+The panel card is the SVS Subwoofer card for a subwoofer or group, with its **Member subwoofers** below it, on one surface: the finish covers the whole panel. Search for **SVS Subwoofer panel** when adding a card. Each member subwoofer is an SVS Subwoofer card of its own, with its own name, state content and features.
 
 The editor shows the main subwoofer's tile card options first, then the **SVS Subwoofer** section, then the **Member subwoofers** section, one numbered tab each. With member subwoofers, set the main card's entity to their group subwoofer.
 

@@ -10,7 +10,7 @@
 // controls that subwoofer.
 //
 // custom:svs-subwoofer-card is Home Assistant's tile card, wrapped (see
-// card/card.ts); custom:svs-subwoofer-panel-card (a prototype) is that card
+// card/card.ts); custom:svs-subwoofer-panel-card is that card
 // for a group, with its member subwoofers below it on one surface.
 import { printBadge } from "@gizmogoody/card-badge";
 import { CARD_TYPE, EDITOR_TYPE, PANEL_EDITOR_TYPE, PANEL_TYPE, VERSION } from "./const";
@@ -50,7 +50,7 @@ if (!customElements.get(CARD_TYPE)) {
     documentationURL: "https://github.com/GizmoGoody/svs-subwoofer-card",
   }, {
     type: PANEL_TYPE,
-    name: "SVS Subwoofer panel (prototype)",
+    name: "SVS Subwoofer panel",
     description: "The SVS Subwoofer card with its member subwoofers below it, on one surface.",
     preview: true,
     documentationURL: "https://github.com/GizmoGoody/svs-subwoofer-card#svs-subwoofer-panel-card",

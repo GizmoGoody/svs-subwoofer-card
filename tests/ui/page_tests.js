@@ -1,6 +1,6 @@
 /**
  * Runs in Home Assistant's own page, with its real frontend components: the
- * SVS Subwoofer card, the panel prototype, their editors and features,
+ * SVS Subwoofer card, the panel card, their editors and features,
  * against the fake subwoofers. Each test acts the way the editor's form does
  * (the same events), and plays Home Assistant's part of handing every saved
  * configuration back to the editor, as the dashboard editor does.
