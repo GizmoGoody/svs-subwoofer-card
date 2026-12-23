@@ -1,7 +1,8 @@
 // TEMPORARY, to remove about 3 months after the release for Home Assistant
 // 2027.1 (April 2027): options as saved before version 2.1.0, moved into the
-// groups they are in now. The card reads them as if they were saved in the
-// groups, and its editor saves them there. Until a card is saved, it says so
+// groups they are in now, and the connection badge's values as saved before
+// version 2.2.0. The card reads them as if they were saved as they are now,
+// and its editor saves them so. Until a card is saved, it says so
 // while the dashboard is edited. To remove: this file, its uses (card.ts and
 // card-editor.ts), its tests (U-9 and O-1 to O-4) and its README section.
 import { css, html, nothing, type TemplateResult } from "lit";
@@ -16,8 +17,12 @@ const MOVED: [string, string, string][] = [
   ["standby_badge", "badges", "standby"],
 ];
 
+// The connection badge's values before, and now
+const CONNECTION: Record<string, boolean> = { show: true, off: false };
+const oldConnection = (config: Config): boolean => typeof config.badges?.connection === "string" && config.badges.connection in CONNECTION;
+
 function convertOne(config: Config): Config {
-  if (!config || typeof config !== "object" || !MOVED.some(([before]) => before in config)) return config;
+  if (!config || typeof config !== "object" || !(MOVED.some(([before]) => before in config) || oldConnection(config))) return config;
   const next: Config = { ...config };
   for (const [before, group, name] of MOVED) {
     if (!(before in next)) continue;
@@ -25,10 +30,11 @@ function convertOne(config: Config): Config {
     next[group] = { [name]: next[before], ...next[group] };
     delete next[before];
   }
+  if (oldConnection(next)) next.badges = { ...next.badges, connection: CONNECTION[next.badges.connection] };
   return next;
 }
 
-/** The configuration with every option in its group: the same object when nothing is to move. */
+/** The configuration with every option in its group, with its value now: the same object when nothing is to move. */
 export function convert(config: Config): Config {
   const next = convertOne(config);
   if (!Array.isArray(next?.members)) return next;

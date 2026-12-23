@@ -42,7 +42,7 @@
   runChecks(async () => {
     // E-3: the editor writes the card's options out
     const editor = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: LEFT });
-    check("E-3 saved", sameOptions(last(editor), { type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "none" }, vibration: true, badges: { connection: "show", standby: false }, driver_ring: true }),
+    check("E-3 saved", sameOptions(last(editor), { type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "none" }, vibration: true, badges: { connection: true, standby: false }, driver_ring: true }),
       JSON.stringify(last(editor)));
     await until(() => tileEditorsOf(editor).length === 1);
     const tile = tileEditorsOf(editor)[0];
@@ -122,7 +122,11 @@
         vibration: false, driver_ring: true, members: [{ entity: LEFT, bluetooth: "off" }] });
       await until(() => tileEditorsOf(old).length === 2);
       check("O-3 editor", sameOptions(last(old), { type: "custom:svs-subwoofer-card", entity: BOTH, style: { finish: "black_oak", pattern: 5 }, features_options: { style: "console" }, badges: { connection: "disconnected", standby: true },
-        vibration: false, driver_ring: true, members: [{ entity: LEFT, badges: { connection: "off" } }] }), JSON.stringify(last(old)));
+        vibration: false, driver_ring: true, members: [{ entity: LEFT, badges: { connection: false } }] }), JSON.stringify(last(old)));
+      // E-3: the badge's list holds text; what is saved is true, disconnected or false
+      const badge = formWith(old, "bluetooth");
+      const savedAs = (choice) => { badge.edit({ bluetooth: choice }); return last(old).badges.connection; };
+      check("E-3 badge", sameJson(["false", "true", "disconnected"].map(savedAs), [false, true, "disconnected"]), "Hide, Show and Show only when not connected");
       const sent = old.sent.length;
       old.setConfig(last(old));
       await wait(30);
@@ -175,7 +179,7 @@
     }
 
     // The editor of a card with member subwoofers
-    const panel = addEditor(`${GROUP_CARD}-editor`, panelConfig({ style: { finish: "none" }, vibration: true, badges: { connection: "show", standby: false }, driver_ring: true }));
+    const panel = addEditor(`${GROUP_CARD}-editor`, panelConfig({ style: { finish: "none" }, vibration: true, badges: { connection: true, standby: false }, driver_ring: true }));
     await until(() => tileEditorsOf(panel).length === 2);
     // The main card's tile editor, and the member subwoofer's on the selected tab
     const main = tileEditorsOf(panel).find((t) => t.config.entity === BOTH);

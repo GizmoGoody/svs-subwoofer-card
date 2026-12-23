@@ -149,7 +149,7 @@
     check("M-8 stub", tilesOf(solo).length === 1, `drawn as one card (${tilesOf(solo).length})`);
 
     // M-9: the panel's Bluetooth badge, driver ring, standby badge and shake settings apply to its member subwoofers
-    const plain = addPanel("plain rows", { badges: { connection: "off", standby: true } });
+    const plain = addPanel("plain rows", { badges: { connection: false, standby: true } });
     await until(() => deep(plain, PART).length === 3 && driverOf(deep(plain, PART)[1]));
     await wait(30);
     const row = deep(plain, PART)[1];

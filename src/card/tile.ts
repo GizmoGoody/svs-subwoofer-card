@@ -361,7 +361,7 @@ export class SvsSubwooferTile extends LitElement {
     const mode = badgesOf(this._config).connection;
     const sensors = this._hass ? this._sensors : [];
     const status = connectionOf(sensors.map((id) => this._hass!.states[id]?.state === "on"));
-    const shown = sensors.length > 0 && (mode === "show" || (mode === "disconnected" && !status.all));
+    const shown = sensors.length > 0 && (mode === true || (mode === "disconnected" && !status.all));
     return html`<span class=${classMap({ badge: true, on: shown, connected: status.all, some: status.some })} role="img" data-key="bluetooth"
       title=${status.label} aria-label=${status.label}><svg viewBox="0 0 24 24" aria-hidden="true">${
         svg`<path fill="currentColor" d=${status.all || status.some ? BT_ON : BT_OFF}></path>`}</svg></span>`;

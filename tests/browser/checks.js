@@ -31,12 +31,15 @@ window.PART = window.PROTOTYPE ? "svs-subwoofer-card" : "svs-subwoofer-tile";
 
 // The card before the rewrite has its options outside the groups. The tests
 // write them in the groups: asWritten puts them as that card reads them, and
-// grouped the ones it saves as the tests read them.
+// grouped the ones it saves as the tests read them. Its connection badge has
+// show and off for true and false.
+const toOld = (value, key) => (key === "connection" ? { true: "show", false: "off" }[value] ?? value : value);
+const fromOld = (value, key) => (key === "connection" ? { show: true, off: false }[value] ?? value : value);
 const UNGROUPED = [["finish", "style", "finish"], ["pattern", "style", "pattern"], ["features_style", "features_options", "style"], ["bluetooth", "badges", "connection"], ["standby_badge", "badges", "standby"]];
 window.asWritten = (config) => {
   if (!window.PROTOTYPE) return config;
   const out = { ...config };
-  for (const [name, group, key] of UNGROUPED) if (config[group] && key in config[group]) out[name] = config[group][key];
+  for (const [name, group, key] of UNGROUPED) if (config[group] && key in config[group]) out[name] = toOld(config[group][key], key);
   for (const [, group] of UNGROUPED) delete out[group];
   return out;
 };
@@ -45,7 +48,7 @@ window.grouped = (config) => {
   const out = { ...config };
   for (const [name, group, key] of UNGROUPED) {
     if (!(name in out)) continue;
-    out[group] = { ...out[group], [key]: out[name] };
+    out[group] = { ...out[group], [key]: fromOld(out[name], key) };
     delete out[name];
   }
   return out;

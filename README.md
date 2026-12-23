@@ -60,7 +60,7 @@ style:
 features_options:
   style: console          # match, flat or console
 badges:
-  connection: show        # show, disconnected or off
+  connection: true        # true, disconnected (only when not connected) or false
   standby: true
 driver_ring: true
 vibration: true
@@ -110,7 +110,7 @@ members_open: false       # the member subwoofers are hidden when the dashboard 
 
 ### The card asks to be opened and saved
 
-Version 2.1.0 keeps the finish, features style and badges options in groups. Cards saved before it keep working, and show a note while you edit the dashboard. For each one, open its editor and select **Save**. A later version will stop reading the old options.
+Version 2.1.0 keeps the finish, features style and badges options in groups, and version 2.2.0 saves the Bluetooth badge as `true`, `disconnected` or `false`. Cards saved before keep working, and show a note while you edit the dashboard. For each one, open its editor and select **Save**. A later version will stop reading the old options.
 
 ### The card shows "Custom element does not exist"
 

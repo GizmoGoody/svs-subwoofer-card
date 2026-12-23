@@ -22,7 +22,7 @@
     if (style?.finish) out.finish = style.finish;
     if (style?.pattern) out.pattern = style.pattern;
     if (features) out.features_style = features.style;
-    if (badges?.connection) out.bluetooth = badges.connection;
+    if (badges && "connection" in badges) out.bluetooth = { true: "show", false: "off" }[badges.connection] ?? badges.connection;
     if (badges && "standby" in badges) out.standby_badge = badges.standby;
     return out;
   };
@@ -214,7 +214,7 @@
         },
         { type: "custom:svs-subwoofer-volume", min: -30, volume_thresholds: [{ below: -19.999, color: "green" }, { below: -10, color: "yellow" }, { color: "red" }] },
       ],
-      features_position: "inline", style: { finish: "fabric", pattern: 47618 }, vibration: true, badges: { connection: "show", standby: true },
+      features_position: "inline", style: { finish: "fabric", pattern: 47618 }, vibration: true, badges: { connection: true, standby: true },
       driver_ring: true, features_options: { style: "console" },
       members: [member(left, "Left"), member(right)], members_open: false, members_toggle: true,
     });
@@ -353,7 +353,7 @@
       el.setConfig({ type: "custom:svs-subwoofer-card", entity: first, finish: "fabric", pattern: 5, features_style: "flat", bluetooth: "off", standby_badge: true });
       await mainTileEditorIn(el);
       const last = saved.at(-1);
-      expectEqual([last.style, last.features_options, last.badges], [{ finish: "fabric", pattern: 5 }, { style: "flat" }, { connection: "off", standby: true }], "the groups saved");
+      expectEqual([last.style, last.features_options, last.badges], [{ finish: "fabric", pattern: 5 }, { style: "flat" }, { connection: false, standby: true }], "the groups saved");
       for (const name of ["finish", "pattern", "features_style", "bluetooth", "standby_badge"]) if (name in last) throw new Error(`${name} is still saved outside its group`);
       const icons = await until(() => { const all = deepAll(el.shadowRoot, "ha-domain-icon"); return all.length === 1 && all; }, "an icon on the card's section");
       for (const icon of icons) await until(() => { const img = icon.shadowRoot?.querySelector("img"); return img?.src.includes("svs_subwoofer") && img.naturalWidth > 0; }, "the integration's icon in color")

@@ -62,7 +62,7 @@ describe("U-3 short names", () => {
 describe("U-4 saved config", () => {
   it("writes the card's options out, in a stable order", () => {
     expect(explicit({ type: "custom:svs-subwoofer-card", entity: "number.a" })).toEqual({
-      type: "custom:svs-subwoofer-card", entity: "number.a", style: { finish: "none" }, vibration: true, badges: { connection: "show", standby: false }, driver_ring: true,
+      type: "custom:svs-subwoofer-card", entity: "number.a", style: { finish: "none" }, vibration: true, badges: { connection: true, standby: false }, driver_ring: true,
     });
     expect(Object.keys(explicit({ entity: "number.a", driver_ring: false, style: { finish: "none" } }))).toEqual(
       ["entity", "driver_ring", "style", "badges", "vibration"]);
@@ -90,8 +90,8 @@ describe("U-4 saved config", () => {
     expect(innerTileConfig({ entity: "number.a", icon_tap_action: { action: "none" } }).icon_tap_action).toEqual({ action: "none" });
   });
   it("gives member subwoofers the card's look and badges, and their own name", () => {
-    const member = memberConfig({ style: { finish: "black_oak" }, badges: { connection: "off", standby: true } }, newMember("number.l"), "Left");
-    expect(member).toMatchObject({ entity: "number.l", name: "Left", style: { finish: "black_oak" }, badges: { connection: "off", standby: true }, features_options: { style: "match" } });
+    const member = memberConfig({ style: { finish: "black_oak" }, badges: { connection: false, standby: true } }, newMember("number.l"), "Left");
+    expect(member).toMatchObject({ entity: "number.l", name: "Left", style: { finish: "black_oak" }, badges: { connection: false, standby: true }, features_options: { style: "match" } });
   });
 });
 
@@ -115,8 +115,15 @@ describe("U-8 wrong options", () => {
 describe("U-9 old options", () => {
   it("moves them into their groups, on the card and on its member subwoofers", () => {
     expect(convert({ entity: "number.a", finish: "fabric", pattern: 7, features_style: "flat", bluetooth: "off", standby_badge: true, driver_ring: false, members: [{ entity: "number.l", standby_badge: false }] })).toEqual({
-      entity: "number.a", style: { finish: "fabric", pattern: 7 }, features_options: { style: "flat" }, badges: { connection: "off", standby: true }, driver_ring: false,
+      entity: "number.a", style: { finish: "fabric", pattern: 7 }, features_options: { style: "flat" }, badges: { connection: false, standby: true }, driver_ring: false,
       members: [{ entity: "number.l", badges: { standby: false } }],
+    });
+  });
+  it("reads the connection badge's old values, and keeps disconnected", () => {
+    const disconnected = { entity: "number.a", badges: { connection: "disconnected" } };
+    expect(convert(disconnected)).toBe(disconnected);
+    expect(convert({ badges: { connection: "show", standby: true }, members: [{ entity: "number.l", badges: { connection: "off" } }] })).toEqual({
+      badges: { connection: true, standby: true }, members: [{ entity: "number.l", badges: { connection: false } }],
     });
   });
   it("leaves a card saved in the groups as it is, and keeps what a group already says", () => {
@@ -125,7 +132,7 @@ describe("U-9 old options", () => {
     expect(convert({ finish: "grille", style: { finish: "fabric" } })).toEqual({ style: { finish: "fabric" } });
   });
   it("gives a card's member subwoofers its badges, except their own", () => {
-    expect(memberConfig({ badges: { connection: "off", standby: true } }, { entity: "number.l", badges: { standby: false } }, "Left").badges).toEqual({ connection: "off", standby: false });
+    expect(memberConfig({ badges: { connection: false, standby: true } }, { entity: "number.l", badges: { standby: false } }, "Left").badges).toEqual({ connection: false, standby: false });
   });
 });
 
