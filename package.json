@@ -1,6 +1,6 @@
 {
   "name": "svs-subwoofer-card",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Controls an SVS subwoofer's volume, presets, and standby mode.",
   "private": true,
   "type": "module",
