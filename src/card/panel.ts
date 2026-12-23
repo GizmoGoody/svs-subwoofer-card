@@ -1,4 +1,4 @@
-// PROTOTYPE: custom:svs-subwoofer-panel-card. The SVS Subwoofer card for a
+// custom:svs-subwoofer-panel-card. The SVS Subwoofer card for a
 // subwoofer group, with its member subwoofers below it, on one surface: the
 // finish covers the whole panel, and a tap on the card shows or hides the
 // member subwoofers. It stands in for an expander card holding an SVS

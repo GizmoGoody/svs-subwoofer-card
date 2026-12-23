@@ -14,6 +14,7 @@ The gate: both suites pass on `reference/prototype.js` (the card before the rewr
 | ID | Why |
 | --- | --- |
 | L-1 | change: a feature with nothing to show takes no place (approved) |
+| C-1 | change: the panel card is named SVS Subwoofer panel, without "(prototype)" (approved) |
 | FE-4 | bug: a volume feature outside the panel offers Copy from main when a panel's volume with the same settings was opened before |
 | K-13 | bug: the driver ring is gray until the next state change when the card gets hass before it is on the page |
 
@@ -109,7 +110,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | ID | Behavior |
 | --- | --- |
 | B-1 | The console badge is GizmoGoody's card-badge: 🔊 SVS Subwoofer Card, its version and the repository |
-| C-1 | The card picker lists SVS Subwoofer and SVS Subwoofer panel (prototype), with previews and the README link |
+| C-1 | The card picker lists SVS Subwoofer and SVS Subwoofer panel, with previews and the README link |
 | W-1 | No contractions anywhere the card writes text |
 | W-2 | The standby mode is written On and Auto, never ON or Auto ON |
 | W-3 | The panel's subwoofers are called Member subwoofers |
