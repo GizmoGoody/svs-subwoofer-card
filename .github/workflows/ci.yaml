@@ -56,7 +56,7 @@ jobs:
       matrix:
         bundle: [dist, prototype]
     env:
-      INTEGRATION_REF: v1.10.1
+      INTEGRATION_REF: v1.10.2
       # The card as deployed before the move: the gallery is compared with it
       ORIGINAL_CARD_REF: 9f6ea49dd7fb5d07b34c2ca6a512eb5b1d85797b
     steps:
