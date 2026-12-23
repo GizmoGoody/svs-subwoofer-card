@@ -4,12 +4,13 @@
 // (edited like any tile card), and a plus button that adds one.
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { DOMAIN, OPTIONS_EDITOR_TYPE, VOLUME_TYPE } from "../const";
-import { copy, fire, same, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
-import { defaultMemberNames, subwoofers, svsVolumes, withSubwooferAttributes } from "../subwoofer/device";
+import { choiceHelp, copy, fire, same, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
+import { defaultMemberNames, subwoofers, withSubwooferAttributes } from "../subwoofer/device";
 import { markCardVolume } from "../features/editors";
 import { convert } from "../card/convert";
 import { CARD_LOADS, cardLoadOf, MEMBERS_KEYS, membersOf, minimal, newMember, tileConfig, togglesMembers } from "../card/options";
 import { editorStyles, type SvsSubwooferOptionsEditor } from "./options-editor";
+import { subwooferPicker } from "./subwoofer-picker";
 import { createTileEditor, type TileEditor } from "./tile-editor";
 
 // Material Design Icons used by the editor
@@ -44,6 +45,7 @@ export class SvsSubwooferCardEditor extends LitElement {
     .tab:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
     .row-options { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-bottom: 8px; }
     #body ha-form { display: block; margin-top: 24px; }
+    #body ha-form.subwoofer { margin: 0 0 24px; }
   `];
 
   private _hass?: HomeAssistant;
@@ -207,9 +209,8 @@ export class SvsSubwooferCardEditor extends LitElement {
     const editor = await createTileEditor(member.entity);
     // Another tab was chosen meanwhile
     if (this._selected !== index || this._memberIndex !== index) return;
-    // Only single subwoofers: their volumes in the entity picker, and their connection on a tap
+    // A single subwoofer: its connection on a tap
     editor.svsConnects = "subwoofer";
-    editor.svsEntities = svsVolumes(this._hass, false);
     // This member's volume settings, when opened, can copy the main subwoofer's
     editor.addEventListener("edit-sub-element", (ev) => {
       const feature = (ev as CustomEvent).detail?.config;
@@ -281,7 +282,10 @@ export class SvsSubwooferCardEditor extends LitElement {
     if (!togglesMembers(c)) return nothing;
     const schema = [{
       name: "card_load", label: "When the card loads", required: true, selector: select(CARD_LOADS),
-      helper: "Whether the member subwoofers show the first time the card loads in this browser; after that, the card loads as it was left.",
+      helper: choiceHelp("The first time the card loads in this browser; after that, the card loads as it was left.", cardLoadOf(c), {
+        collapsed: "Collapsed: the main subwoofer only.",
+        expanded: "Expanded: the member subwoofers show below it.",
+      }),
     }];
     return html`<ha-form .hass=${this._hass} .schema=${schema} .computeLabel=${label} .computeHelper=${helper}
       .data=${{ card_load: cardLoadOf(c) }}
@@ -334,6 +338,14 @@ export class SvsSubwooferCardEditor extends LitElement {
         ${button(MDI.right, "Move after", index === members.length - 1, () => move(1))}
         ${button(MDI.delete, "Remove this subwoofer", false, remove)}
       </div>
+      ${subwooferPicker(this._hass, members[index].entity, true, undefined, (entity) => {
+        const now = this._members;
+        if (!now[index] || now[index].entity === entity) return;
+        const next = [...now];
+        next[index] = { ...now[index], entity };
+        this._fire({ ...this._config, members: next });
+        this._loadMember(index);
+      })}
       ${this._memberIndex === index ? this._memberEditor ?? nothing : nothing}`;
   }
 }

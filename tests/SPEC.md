@@ -19,7 +19,8 @@ The gate: both suites pass on `reference/prototype.js` (the card before the rewr
 | M-8 | change: without a group, a new card is one subwoofer on its own (approved) |
 | K-13 | bug: the driver ring is gray until the next state change when the card gets hass before it is on the page |
 | E-5 | change: a finish has no extent of its own (approved) |
-| E-6 | change: the Connection badge's name, and its help names the member subwoofers |
+| E-6 | change: the Connection badge's name, and each menu's help for the choice made (approved) |
+| E-2, PE-4, PE-5 | change: a Subwoofer device field in place of the entity picker (approved) |
 | E-3 | change: the editor leaves out the card's options at their defaults (approved) |
 | PE-6 | change: Tap behavior shows or hides the member subwoofers, and When the card loads replaces Show at load (approved) |
 | K-14, E-9 | change: every gesture has a menu with the card's own actions, which have names (approved) |
@@ -95,18 +96,18 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | ID | Behavior |
 | --- | --- |
 | E-1 | The tile card's own editor first, then the SVS subwoofer section |
-| E-2 | The tile card's editor without the icon options; the entity picker offers only SVS Subwoofer volumes |
+| E-2 | The tile card's editor without the icon and entity options; above it, Subwoofer: Home Assistant's device picker with the SVS devices, saved as the device's volume |
 | E-3 | The editor leaves out the card's options at their defaults |
 | E-5 | A finish adds Features style and Randomize, with their defaults |
-| E-6 | The labels and helpers, word for word |
+| E-6 | The labels and helpers, word for word; a menu's help says what the choice made does |
 | E-7 | The State content picker sees the preset and standby mode |
-| E-9 | Each gesture is a menu, Tap behavior and Icon tap behavior shown and the others under Add interaction: Connect or disconnect (Icon tap's default), Show or hide the member subwoofers (Tap's default, on the main subwoofer with member subwoofers), or Home Assistant action, with help for the choice, and Home Assistant's own picker below the last only. A default is not saved; with no action picked, Home Assistant's default is. A card's own action is kept. On single subwoofers, member subwoofers and a group with members; a group with nothing to connect and no member subwoofers keeps Home Assistant's fields |
+| E-9 | Each gesture is a menu, Tap behavior and Icon tap behavior shown and the others under Add interaction: Toggle connection (Icon tap's default), Show or hide the member subwoofers (Tap's default, on the main subwoofer with member subwoofers), or Home Assistant action, with help for the choice, and Home Assistant's own picker below the last only. A default is not saved; with no action picked, Home Assistant's default is. A card's own action is kept. On single subwoofers, member subwoofers and a group with members; a group with nothing to connect and no member subwoofers keeps Home Assistant's fields |
 | E-10 | The SVS subwoofer section carries the integration's icon, in color; the section inside it has none |
 | PE-1 | With member subwoofers: the card's options, then SVS subwoofer, with Member subwoofers and its numbered tabs inside it |
 | PE-2 | Adding a subwoofer: those not in the card yet, alphabetical by name |
 | PE-3 | Duplicate, move and remove a member subwoofer |
-| PE-4 | A member subwoofer's tab: the tile card's editor, with only single subwoofers, saved without type |
-| PE-5 | The main entity's helper (With Member subwoofers, choose their group subwoofer.), and only there |
+| PE-4 | A member subwoofer's tab: Subwoofer with only single subwoofers, then the tile card's editor, saved without type |
+| PE-5 | The main Subwoofer field's helper (With Member subwoofers, choose their group subwoofer.), and only there |
 | PE-6 | When the card loads (Collapsed or Expanded), only while a gesture shows or hides the member subwoofers |
 | FE-1 | The presets feature's settings: shown presets reorderable, each with color and icon; Default has none |
 | FE-2 | The volume feature's settings: Slider from, Slider to, thresholds |
@@ -144,7 +145,7 @@ Temporary: remove with `src/card/convert.ts`.
 | U-4 | Saved config: only what the user set, without the defaults and the options that do nothing; emptied fields stay out |
 | U-5 | Connection targets: reconnect those not connected, else disconnect all |
 | U-7 | Gesture menus: each menu's choice, what each saves, and the actions the tile card gets |
-| U-8 | Wrong options are refused, on the card and on a member subwoofer |
+| U-8 | Wrong options and values are refused, on the card and on a member subwoofer |
 | U-9 | Old options move into their groups; an option already in its group wins (temporary) |
 | U-6 | Text on a color: dark or white, whichever contrasts more (WCAG) |
 
@@ -161,7 +162,7 @@ Run on the real frontend with the SVS integration at v1.10.2, on both bundles. T
 - card editor: a removed state content stays removed (E-3)
 - card editor: an added feature appears in the list
 - panel editor: the card above numbered tabs, duplicate, and edits that stay (PE-1, PE-3, PE-5)
-- gesture menus: Connect or disconnect by default, Home Assistant's own picker for an action (E-9)
+- gesture menus: Toggle connection by default, Home Assistant's own picker for an action (E-9)
 - unknown options are errors (K-9)
 - volume editor: an emptied field stays empty (E-3)
 - volume: a cancelled drag ends where it was, not at the left end (V-4)
@@ -173,7 +174,7 @@ Run on the real frontend with the SVS integration at v1.10.2, on both bundles. T
 - mixed: the group shows its rows' range, presets and M, and moves them together (M-5)
 - console: keys keep one color whether selected or not; preset keys at full strength (F-4)
 - presets editor: reordered presets keep their order; Default is left out, with no color or icon of its own (FE-1)
-- entity pickers offer only SVS Subwoofer volumes (E-2, N-1)
+- Subwoofer field: Home Assistant's device picker, saved as the device's volume; single subwoofers on a member's tab (E-2, PE-4)
 - standby: the selected mode's text is readable from the first render (S-2)
 - readability: every control and the value callout reach 4.5:1 on every finish and style, for six feature colors (P-5)
 

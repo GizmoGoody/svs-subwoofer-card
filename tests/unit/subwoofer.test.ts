@@ -120,6 +120,7 @@ describe("U-8 wrong options", () => {
     expect(wrong({ badges: { connection: "show" } })).toThrow("Unknown badges.connection: show (true, false or disconnected)");
     expect(wrong({ members: [{ entity: "number.l", badges: { connection: "yes" } }] })).toThrow("Unknown badges.connection: yes");
     expect(wrong({ views: { card_load: "compact" } })).toThrow("Unknown views.card_load: compact (collapsed or expanded)");
+    expect(wrong({ features_options: { style: "flatt" } })).toThrow("Unknown features_options.style: flatt (match, flat or console)");
   });
 });
 
@@ -221,8 +222,8 @@ describe("U-7 gesture menus", () => {
     expect(optional.map((s: { name: string; label: string }) => [s.name, s.label])).toEqual([["hold_action", "Hold behavior"], ["double_tap_action", "Double tap behavior"]]);
     expect(optional.map((s: { schema: { name: string }[] }) => s.schema.map((i) => i.name))).toEqual([[menuName("hold_action")], [menuName("double_tap_action"), "double_tap_action"]]);
     const labels = (o: typeof offers) => withGestures(schema, o, gestureMenus({}, o.members))[0].schema[0].selector.select.options.map((x: { label: string }) => x.label);
-    expect(labels(offers)).toEqual(["Connect or disconnect", "Show or hide the member subwoofers", "Home Assistant action"]);
-    expect(labels({ connects: "subwoofer", members: false })).toEqual(["Connect or disconnect", "Home Assistant action"]);
+    expect(labels(offers)).toEqual(["Toggle connection", "Show or hide the member subwoofers", "Home Assistant action"]);
+    expect(labels({ connects: "subwoofer", members: false })).toEqual(["Toggle connection", "Home Assistant action"]);
   });
 });
 

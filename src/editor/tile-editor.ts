@@ -6,27 +6,22 @@ import { TILE_EDITOR_TYPE } from "../const";
 import type { Config, HomeAssistant } from "../ha";
 import { fromGestures, gestureMenus, showsMenus, toGestures, withGestures, type Connects, type Offers } from "./gestures";
 
-// The icon is the driver, always shown as the entity's picture
-const HIDDEN_TILE_OPTIONS = ["icon", "show_entity_picture"];
+// The icon is the driver, always shown as the entity's picture; the
+// entity is chosen as a device above the tile card's options (see subwoofer-picker.ts)
+const HIDDEN_TILE_OPTIONS = ["entity", "icon", "show_entity_picture"];
 
 export type TileEditor = HTMLElement & {
   hass?: HomeAssistant; lovelace?: unknown; setConfig(config: Config): void;
-  // The entities the entity picker offers (the SVS Subwoofer volumes), and a helper under it
-  svsEntities?: string[]; svsEntityHelper?: string;
   // What a tap on the driver connects or disconnects, and whether the card
   // has member subwoofers: the gesture menus offer them (with neither,
   // Home Assistant's own fields show)
   svsConnects?: Connects; svsMembers?: boolean;
 };
 
-function hideOptions(schema: Config[], entities?: string[]): Config[] {
+function hideOptions(schema: Config[]): Config[] {
   return schema
     .filter((item) => !HIDDEN_TILE_OPTIONS.includes(item.name))
-    .map((item) => {
-      if (Array.isArray(item.schema)) return { ...item, schema: hideOptions(item.schema, entities) };
-      if (item.name === "entity" && entities) return { ...item, selector: { entity: { include_entities: entities } } };
-      return item;
-    });
+    .map((item) => (Array.isArray(item.schema) ? { ...item, schema: hideOptions(item.schema) } : item));
 }
 
 type Base = new () => HTMLElement & {
@@ -38,8 +33,6 @@ function tileEditorType(): string | null {
   const Base = customElements.get("hui-tile-card-editor") as Base | undefined;
   if (!Base) return null;
   customElements.define(TILE_EDITOR_TYPE, class extends Base {
-    svsEntities?: string[];
-    svsEntityHelper?: string;
     private _svsOffers: Offers = { members: false };
     // The configuration as it was handed over
     private _svsConfig?: Config;
@@ -56,12 +49,9 @@ function tileEditorType(): string | null {
       if (typeof label === "function") {
         this._computeLabelCallback = (schema: Config) => schema.label ?? label.call(this, schema);
       }
-      // A helper under the entity picker, as Home Assistant's editors show one under a field
+      // The menus carry their own help
       const helper = this._computeHelperCallback;
-      if (typeof helper === "function") {
-        this._computeHelperCallback = (schema: Config) =>
-          (schema.name === "entity" && this.svsEntityHelper) || schema.helper || helper.call(this, schema);
-      }
+      if (typeof helper === "function") this._computeHelperCallback = (schema: Config) => schema.helper || helper.call(this, schema);
       const original = this._schema;
       if (typeof original !== "function") return;
       let lastIn: unknown, lastKey: string | undefined, lastOut: unknown;
@@ -69,11 +59,11 @@ function tileEditorType(): string | null {
         const schema = original.apply(this, args);
         const offers = this._svsOffers;
         const menus = this._svsConfig && showsMenus(offers) ? gestureMenus(this._svsConfig, offers.members) : undefined;
-        const key = JSON.stringify([offers, menus, this.svsEntities]);
+        const key = JSON.stringify([offers, menus]);
         if (schema !== lastIn || key !== lastKey) {
           lastIn = schema;
           lastKey = key;
-          const shown = Array.isArray(schema) ? hideOptions(schema, this.svsEntities) : schema;
+          const shown = Array.isArray(schema) ? hideOptions(schema) : schema;
           lastOut = Array.isArray(shown) && menus ? withGestures(shown, offers, menus) : shown;
         }
         return lastOut;

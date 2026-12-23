@@ -412,7 +412,7 @@
     });
 
     // The card before the rewrite has Home Assistant's own field instead
-    if (!PROTOTYPE) await test("gesture menus: Connect or disconnect by default, Home Assistant's own picker for an action, the others under Add interaction", async () => {
+    if (!PROTOTYPE) await test("gesture menus: Toggle connection by default, Home Assistant's own picker for an action, the others under Add interaction", async () => {
       const MENU = "svs_icon_tap_action";
       const field = (schema, name) => {
         for (const item of schema ?? []) {
@@ -427,7 +427,7 @@
       const form = mainForm(tile);
       const menu = await until(() => field(form.schema, MENU), "the menu");
       expectEqual([form.data[MENU], form.computeLabel(menu)], ["connection", "Icon tap behavior"], "the menu's choice and label");
-      if (field(form.schema, "icon_tap_action")) throw new Error("Home Assistant's picker shows for Connect or disconnect");
+      if (field(form.schema, "icon_tap_action")) throw new Error("Home Assistant's picker shows for Toggle connection");
       if (saved.some((c) => "icon_tap_action" in c)) throw new Error("opening the editor saved an action");
       // Interactions, opened
       for (const p of deepAll(form.shadowRoot, "ha-expansion-panel")) p.expanded = true;
@@ -460,7 +460,7 @@
       const group = hosted("svs-subwoofer-card-editor").el;
       group.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume() });
       const alone = mainForm(await mainTileEditorIn(group));
-      if (field(alone.schema, MENU) || !field(alone.schema, "icon_tap_action")) throw new Error("a group without member subwoofers offers Connect or disconnect");
+      if (field(alone.schema, MENU) || !field(alone.schema, "icon_tap_action")) throw new Error("a group without member subwoofers offers Toggle connection");
       if (!second) return;
       stage().replaceChildren();
       const withMembers = hosted("svs-subwoofer-card-editor").el;
@@ -496,11 +496,13 @@
       const cardAbove = await until(() => mainCardEditor(el), "the main subwoofer's editor");
       if (!(cardAbove.compareDocumentPosition(svsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("the tile card options are not before the SVS Subwoofer section");
       if ([...cardAbove.shadowRoot.querySelectorAll("ha-expansion-panel")].some((p) => p.checkVisibility())) throw new Error("the main subwoofer's options show the style options too");
-      // The main entity picker says to choose the group subwoofer (the helper its form shows)
+      // The main Subwoofer field (before the rewrite, the entity picker) says to choose the group subwoofer
       const mainTile = await until(() => [...cardAbove.shadowRoot.querySelectorAll("*")].find((n) => n.localName.endsWith("tile-card-editor") && n.shadowRoot?.querySelector("ha-form")), "the main tile card options");
       const helperOf = (name) => mainForm(mainTile).computeHelper?.({ name });
-      expectEqual(helperOf("entity"), "With Member subwoofers, choose their group subwoofer.", "the main entity helper");
-      if (helperOf("features_position") === helperOf("entity")) throw new Error("the other fields show the main entity's helper");
+      const subwooferForm = PROTOTYPE ? undefined : await until(() => cardAbove.shadowRoot.querySelector("ha-form.subwoofer"), "the Subwoofer field");
+      const mainHelper = PROTOTYPE ? helperOf("entity") : subwooferForm.computeHelper(subwooferForm.schema[0]);
+      expectEqual(mainHelper, "With Member subwoofers, choose their group subwoofer.", "the main subwoofer's helper");
+      if (helperOf("features_position") === mainHelper) throw new Error("the other fields show the main subwoofer's helper");
       const style = await until(() => svsSection.querySelector(PART_EDITOR), "the card's style options");
       await until(() => [...style.shadowRoot.querySelectorAll("ha-form")].some((f) => f.schema?.some((s) => s.name === "finish")), "the Finish field");
       if ([...style.shadowRoot.querySelectorAll("*")].some((n) => n.localName.endsWith("tile-card-editor"))) throw new Error("the SVS Subwoofer section shows the tile card's options");
@@ -917,7 +919,8 @@
       if (names.includes("color_Default") || names.includes("icon_Default")) throw new Error("Default has a color or icon field");
     });
 
-    await test("entity pickers offer only SVS Subwoofer volumes", async () => {
+    // Before the rewrite, entity pickers with the volumes
+    if (PROTOTYPE) await test("entity pickers offer only SVS Subwoofer volumes", async () => {
       const entityField = (schema) => {
         for (const item of schema ?? []) {
           if (item.name === "entity") return item;
@@ -938,6 +941,33 @@
       panel.setConfig({ type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first, members: [{ entity: first }] });
       const row = await tileEditorIn(panel);
       expectEqual(await until(() => offered(row), "the row's entity list"), subVolumes(), "a row's entities");
+    });
+
+    if (!PROTOTYPE) await test("Subwoofer field: Home Assistant's device picker, saved as the device's volume; single subwoofers on a member's tab", async () => {
+      const deviceOf = (id) => hass().entities[id]?.device_id;
+      const { el, saved } = hosted("svs-subwoofer-card-editor");
+      el.setConfig({ type: "custom:svs-subwoofer-card", entity: first });
+      const tile = await mainTileEditorIn(el);
+      const form = await until(() => mainCardEditor(el)?.shadowRoot.querySelector("ha-form.subwoofer"), "the Subwoofer field");
+      expectEqual([form.computeLabel(form.schema[0]), form.data.device], ["Subwoofer", deviceOf(first)], "its label and device");
+      if (JSON.stringify(mainForm(tile).schema).includes('"name":"entity"')) throw new Error("the tile card's entity picker still shows");
+      await until(() => form.shadowRoot?.querySelector("ha-selector-device, ha-selector"), "Home Assistant's device picker on the page");
+      if (second) {
+        setFormValue(form, { device: deviceOf(second) });
+        await until(() => saved.at(-1)?.entity === second, "the second subwoofer's volume saved");
+      }
+      // The member tab's filter: every single subwoofer has a connection sensor, and a group none
+      const connectivity = (device) => Object.values(hass().entities).some((e) => e.device_id === device && e.platform === "svs_subwoofer"
+        && e.entity_id.startsWith("binary_sensor.") && hass().states[e.entity_id]?.attributes.device_class === "connectivity");
+      for (const id of subVolumes()) if (!connectivity(deviceOf(id))) throw new Error(`${id}'s subwoofer has no connection sensor, so a member's Subwoofer field would not offer it`);
+      if (groupVolume() && connectivity(deviceOf(groupVolume()))) throw new Error("the group has a connection sensor, so a member's Subwoofer field would offer it");
+      if (!groupVolume()) return;
+      stage().replaceChildren();
+      const panel = hosted("svs-subwoofer-card-editor").el;
+      panel.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume(), members: [{ entity: first }] });
+      const row = await until(() => panel.shadowRoot.querySelector("#body ha-form.subwoofer"), "the member's Subwoofer field");
+      expectEqual(row.schema[0].selector.device.entity, [{ integration: "svs_subwoofer", domain: "binary_sensor", device_class: "connectivity" }], "single subwoofers only");
+      expectEqual(row.data.device, deviceOf(first), "the member's device");
     });
 
     await test("standby: the selected mode's text is readable from the first render", async () => {

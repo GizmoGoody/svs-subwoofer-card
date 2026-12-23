@@ -1,7 +1,7 @@
 // The card's own options: their checks, their defaults as the editor
 // writes them, and the tile card's options as the card passes
 // them on. Pure, so the unit tests can check them.
-import { CONNECTION_BADGE, DEFAULT_PATTERN, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
+import { CONNECTION_BADGE, DEFAULT_PATTERN, FEATURES_STYLES, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
 import { same, type Config, type HomeAssistant } from "../ha";
 import { isGroup, subwoofers, svsVolumes } from "../subwoofer/device";
 
@@ -61,6 +61,8 @@ export function checkCard(config: Config): void {
   }
   for (const card of [config, ...membersOf(config)]) {
     if (card !== config) checkOptions(card, OWN_KEYS);
+    const style = featuresStyleOf(card);
+    if (!FEATURES_STYLES.some(([id]) => id === style)) throw new Error(`Unknown features_options.style: ${style} (match, flat or console)`);
     const connection = badgesOf(card).connection;
     if (!CONNECTION_BADGE.some(([id]) => id === connection)) throw new Error(`Unknown badges.connection: ${connection} (true, false or disconnected)`);
   }

@@ -1,6 +1,6 @@
 // The card's menu for each gesture in the tile card's Interactions, as the
-// Prusa Connect card has them: the card's own actions (Connect or
-// disconnect, and with member subwoofers, Show or hide the member
+// Prusa Connect card has them: the card's own actions (Toggle
+// connection, and with member subwoofers, Show or hide the member
 // subwoofers) and Home Assistant action, which shows Home Assistant's own
 // action picker below it. Tap behavior and Icon tap behavior show at once,
 // the others under Add interaction, where Home Assistant puts them. Pure,
@@ -52,7 +52,7 @@ export function gestureMenus(config: Config, members: boolean): Record<string, s
 
 function choicesFor(offers: Offers, chosen: string): [string, string][] {
   return [
-    ...(offers.connects || chosen === "connection" ? [["connection", "Connect or disconnect"] as [string, string]] : []),
+    ...(offers.connects || chosen === "connection" ? [["connection", "Toggle connection"] as [string, string]] : []),
     ...(offers.members || chosen === "members" ? [["members", "Show or hide the member subwoofers"] as [string, string]] : []),
     ["action", "Home Assistant action"],
   ];
