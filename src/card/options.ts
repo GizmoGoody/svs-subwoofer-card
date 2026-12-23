@@ -26,9 +26,9 @@ export const patternOf = (config?: Config): number => {
   return Number.isFinite(pattern) ? pattern : DEFAULT_PATTERN;
 };
 export const featuresStyleOf = (config?: Config): string => groupOf(config, "features_options").style ?? "match";
-export const badgesOf = (config?: Config): { connection: string; standby: boolean } => {
+export const badgesOf = (config?: Config): { connection: boolean | "disconnected"; standby: boolean } => {
   const badges = groupOf(config, "badges");
-  return { connection: badges.connection ?? "show", standby: !!badges.standby };
+  return { connection: badges.connection ?? true, standby: !!badges.standby };
 };
 
 // Option names in this card's own namespace: one that is not a current
@@ -81,8 +81,8 @@ export function innerTileConfig(config: Config): Config {
   return tile;
 }
 
-const oneOf = (options: [string, string][], value: unknown, fallback: string): string =>
-  (options.some(([id]) => id === value) ? (value as string) : fallback);
+const oneOf = <T>(options: [T, string][], value: unknown, fallback: T): T =>
+  (options.some(([id]) => id === value) ? (value as T) : fallback);
 
 /**
  * The configuration as the editor saves it: the card's options written
@@ -95,7 +95,7 @@ export function explicit(config: Config): Config {
   c.style = finish === "none" ? { finish } : { finish, pattern: patternOf(c) };
   if (finish === "none") delete c.features_options;
   else c.features_options = { style: oneOf(FEATURES_STYLES, featuresStyleOf(c), "match") };
-  c.badges = { connection: oneOf(CONNECTION_BADGE, badges.connection, "show"), standby: badges.standby };
+  c.badges = { connection: oneOf(CONNECTION_BADGE, badges.connection, true), standby: badges.standby };
   c.vibration = c.vibration !== false;
   c.driver_ring = c.driver_ring !== false;
   return c;

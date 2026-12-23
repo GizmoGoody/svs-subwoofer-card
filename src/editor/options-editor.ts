@@ -37,7 +37,7 @@ function optionsSchema(finish: string): Config[] {
     {
       name: "bluetooth", label: "Bluetooth badge",
       helper: "A tap on the driver connects or disconnects, unless Icon tap behavior (under Interactions) is set to something else. On a group with member subwoofers, the badge and the tap cover them.",
-      selector: select(CONNECTION_BADGE),
+      selector: select(CONNECTION_BADGE.map(([value, label]) => [String(value), label])),
     },
     { name: "driver_ring", label: "Driver ring", helper: "In the active preset's color, or the volume threshold's color.", selector: { boolean: {} } },
     {
@@ -51,10 +51,11 @@ function optionsSchema(finish: string): Config[] {
   ];
 }
 
-// The form's fields are flat; _changed puts them in their groups
+// The form's fields are flat, and its lists hold text only; _changed puts
+// them in their groups, as the values they stand for
 const optionsData = (c: Config): Config => ({
   features_style: featuresStyleOf(c), vibration: c.vibration !== false,
-  bluetooth: badgesOf(c).connection, standby_badge: badgesOf(c).standby, driver_ring: c.driver_ring !== false,
+  bluetooth: String(badgesOf(c).connection), standby_badge: badgesOf(c).standby, driver_ring: c.driver_ring !== false,
 });
 
 export class SvsSubwooferOptionsEditor extends LitElement {
@@ -182,7 +183,7 @@ export class SvsSubwooferOptionsEditor extends LitElement {
     const v = { finish: finishOf(c), ...optionsData(c), ...ev.detail.value };
     this._update({
       style: { finish: v.finish, pattern: patternOf(c) }, features_options: { style: v.features_style },
-      badges: { connection: v.bluetooth, standby: v.standby_badge }, vibration: v.vibration, driver_ring: v.driver_ring,
+      badges: { connection: CONNECTION_BADGE.find(([value]) => String(value) === v.bluetooth)?.[0], standby: v.standby_badge }, vibration: v.vibration, driver_ring: v.driver_ring,
     });
   };
 

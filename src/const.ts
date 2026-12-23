@@ -46,10 +46,11 @@ export const FINISHES: [string, string][] = [
 ];
 // The same keys and values as the xTool, Prusa and Lampster cards
 export const FEATURES_STYLES: [string, string][] = [["match", "Match style"], ["flat", "Flat"], ["console", "Console"]];
-export const CONNECTION_BADGE: [string, string][] = [
-  ["show", "Show"],
+// When the connection badge shows: always, only when not connected, or never
+export const CONNECTION_BADGE: [boolean | "disconnected", string][] = [
+  [true, "Show"],
   ["disconnected", "Show only when not connected"],
-  ["off", "Hide"],
+  [false, "Hide"],
 ];
 export const DEFAULT_PATTERN = 4242;
 

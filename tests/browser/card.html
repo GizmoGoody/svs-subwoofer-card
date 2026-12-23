@@ -69,7 +69,7 @@
     const width = badge.getBoundingClientRect().width;
     check("K-5 bluetooth", Math.round(width) === 18, `18 px (${width})`);
     const onlyOff = addCard("disconnected only", { entity: LEFT, badges: { connection: "disconnected" } });
-    const hidden = addCard("hidden", { entity: LEFT, badges: { connection: "off" } }, { hass: makeHass({ "binary_sensor.subwoofer_left_connected": "off" }) });
+    const hidden = addCard("hidden", { entity: LEFT, badges: { connection: false } }, { hass: makeHass({ "binary_sensor.subwoofer_left_connected": "off" }) });
     const lost = addCard("lost", { entity: LEFT, badges: { connection: "disconnected" } }, { hass: makeHass({ "binary_sensor.subwoofer_left_connected": "off" }) });
     const group = addCard("group alone", { entity: BOTH });
     await until(() => driverOf(onlyOff) && driverOf(hidden) && driverOf(lost) && driverOf(group));
@@ -232,17 +232,20 @@
     // O-1 to O-4 (temporary, see src/card/convert.ts): options saved before their groups
     if (!window.PROTOTYPE) {
       const old = addCard("old options", { entity: LEFT, finish: "black_ash", pattern: 7, features_style: "flat", bluetooth: "off", standby_badge: true, features });
-      const now = addCard("the same, in groups", { entity: LEFT, style: { finish: "black_ash", pattern: 7 }, features_options: { style: "flat" }, badges: { connection: "off", standby: true }, features });
+      const now = addCard("the same, in groups", { entity: LEFT, style: { finish: "black_ash", pattern: 7 }, features_options: { style: "flat" }, badges: { connection: false, standby: true }, features });
       await until(() => patches(old).length === 5 && patches(now).length === 5 && shown(standbyBadgeOf(old)));
       check("O-1 old options", picture(old) === picture(now) && patches(old).length === patches(now).length && !shown(bluetoothBadgeOf(old)) && textOf(standbyBadgeOf(old)) === textOf(standbyBadgeOf(now)),
         "draw the same as in their groups");
+      const oldValue = addCard("an old badge value", { entity: LEFT, badges: { connection: "show" }, features });
+      await until(() => shown(bluetoothBadgeOf(oldValue)));
       const notice = (card) => textOf(deep(card, "ha-alert")[0]);
       check("O-2 notice", !notice(old), "none while the dashboard is not edited");
       old.preview = true;
       now.preview = true;
+      oldValue.preview = true;
       await settle();
-      check("O-2 notice", notice(old) === "Open this card's editor and select Save to update it. A later version will not read its old options." && !notice(now),
-        `while the dashboard is edited, on the old one only (${notice(old)})`);
+      check("O-2 notice", notice(old) === "Open this card's editor and select Save to update it. A later version will not read its old options." && notice(oldValue) === notice(old) && !notice(now),
+        `while the dashboard is edited, on the old ones only (${notice(old)})`);
       check("O-2 notice", cardHelperCalls.some((c) => c.type === "markdown"), "Home Assistant's alert is loaded with its markdown card");
       old.setConfig({ type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "black_ash" } });
       await settle();
