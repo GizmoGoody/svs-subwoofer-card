@@ -21,11 +21,11 @@
 
   runChecks(async () => {
     // K-1: the tile card inside, with the card's own options left out and the driver as its picture
-    const plain = addCard("tile", { entity: LEFT, name: "Left", finish: "black_ash", pattern: 7, vibration: true, state_content: ["state", "preset", "standby_mode"] });
+    const plain = addCard("tile", { entity: LEFT, name: "Left", style: { finish: "black_ash", pattern: 7 }, vibration: true, state_content: ["state", "preset", "standby_mode"] });
     await until(() => driverOf(plain));
     const inner = tileOf(plain).config;
     check("K-1 tile", inner.type === "tile" && inner.show_entity_picture === true && inner.name === "Left"
-      && !["finish", "pattern", "vibration"].some((k) => k in inner), `the tile card's options only (${Object.keys(inner).join(", ")})`);
+      && !["style", "finish", "pattern", "vibration"].some((k) => k in inner), `the tile card's options only (${Object.keys(inner).join(", ")})`);
     check("K-1 tile", JSON.stringify(inner.icon_tap_action) === JSON.stringify({ action: "fire-dom-event", svs_subwoofer: "connection" }),
       `a tap on the driver connects or disconnects by default (${JSON.stringify(inner.icon_tap_action)})`);
     check("K-1 tile", /^data:image\/svg\+xml/.test(driverOf(plain).getAttribute("src")), "the driver in place of the icon");
@@ -68,9 +68,9 @@
     check("K-5 bluetooth", b.x > d.x && b.y > d.y, `at the driver's bottom right (${Math.round(b.x - d.x)}, ${Math.round(b.y - d.y)})`);
     const width = badge.getBoundingClientRect().width;
     check("K-5 bluetooth", Math.round(width) === 18, `18 px (${width})`);
-    const onlyOff = addCard("disconnected only", { entity: LEFT, bluetooth: "disconnected" });
-    const hidden = addCard("hidden", { entity: LEFT, bluetooth: "off" }, { hass: makeHass({ "binary_sensor.subwoofer_left_connected": "off" }) });
-    const lost = addCard("lost", { entity: LEFT, bluetooth: "disconnected" }, { hass: makeHass({ "binary_sensor.subwoofer_left_connected": "off" }) });
+    const onlyOff = addCard("disconnected only", { entity: LEFT, badges: { connection: "disconnected" } });
+    const hidden = addCard("hidden", { entity: LEFT, badges: { connection: "off" } }, { hass: makeHass({ "binary_sensor.subwoofer_left_connected": "off" }) });
+    const lost = addCard("lost", { entity: LEFT, badges: { connection: "disconnected" } }, { hass: makeHass({ "binary_sensor.subwoofer_left_connected": "off" }) });
     const group = addCard("group alone", { entity: BOTH });
     await until(() => driverOf(onlyOff) && driverOf(hidden) && driverOf(lost) && driverOf(group));
     await wait(50);
@@ -82,13 +82,13 @@
     // K-6: the standby mode badge: A, O or T at the driver's bottom left; off by default
     const letters = [];
     for (const mode of ["Auto ON", "ON", "Trigger"]) {
-      const card = addCard(`standby ${mode}`, { entity: LEFT, standby_badge: true }, { hass: makeHass({ "select.subwoofer_left_standby_mode": mode }) });
+      const card = addCard(`standby ${mode}`, { entity: LEFT, badges: { standby: true } }, { hass: makeHass({ "select.subwoofer_left_standby_mode": mode }) });
       await until(() => standbyBadgeOf(card) && driverOf(card));
       letters.push([textOf(standbyBadgeOf(card)), standbyBadgeOf(card)?.title]);
     }
     check("K-6 standby badge", JSON.stringify(letters.map((l) => l[0])) === '["A","O","T"]', `A, O, T (${letters.map((l) => l[0]).join(", ")})`);
     check("K-6 standby badge", letters[0][1] === "Standby mode: Auto" && letters[1][1] === "Standby mode: On", `named (${letters.map((l) => l[1]).join(", ")})`);
-    const withLetter = addCard("letter", { entity: LEFT, standby_badge: true });
+    const withLetter = addCard("letter", { entity: LEFT, badges: { standby: true } });
     await until(() => shown(standbyBadgeOf(withLetter)) && driverOf(withLetter) && standbyBadgeOf(withLetter).getBoundingClientRect().width > 0);
     await wait(50);
     const s = center(standbyBadgeOf(withLetter)), sd = center(driverOf(withLetter));
@@ -136,20 +136,20 @@
     // K-9: wrong options are refused with a message
     const refused = (config) => {
       try {
-        document.createElement("svs-subwoofer-card").setConfig({ type: "custom:svs-subwoofer-card", ...config });
+        document.createElement("svs-subwoofer-card").setConfig(asWritten({ type: "custom:svs-subwoofer-card", ...config }));
         return "";
       } catch (err) {
         return err.message;
       }
     };
     check("K-9 options", refused({}) === "Choose an SVS Subwoofer entity", `no entity (${refused({})})`);
-    check("K-9 options", refused({ entity: LEFT, finish: "walnut" }) === "Unknown finish: walnut", `an unknown finish (${refused({ entity: LEFT, finish: "walnut" })})`);
+    check("K-9 options", refused({ entity: LEFT, style: { finish: "walnut" } }) === "Unknown finish: walnut", `an unknown finish (${refused({ entity: LEFT, style: { finish: "walnut" } })})`);
     check("K-9 options", refused({ entity: LEFT, member_features: ["volume"] }) === "Unknown option: member_features",
       `an old option (${refused({ entity: LEFT, member_features: ["volume"] })})`);
 
     // K-10: a new card starts on the group's volume, with presets and volume
     const stub = customElements.get(GROUP_CARD).getStubConfig(makeHass());
-    check("K-10 stub", stub.entity === BOTH && stub.finish === "none" && stub.vibration === true && stub.features_position === "bottom"
+    check("K-10 stub", stub.entity === BOTH && grouped(stub).style.finish === "none" && stub.vibration === true && stub.features_position === "bottom"
       && JSON.stringify(stub.features) === JSON.stringify([{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }]), JSON.stringify(stub));
 
     // K-11: the tile card's size and grid options
@@ -168,7 +168,7 @@
     check("K-12 callouts", !clipped.length && getComputedStyle(plain).overflow === "visible", `nothing clips the tile card (${clipped.join(", ")})`);
 
     // F-1, F-2: a finish is drawn behind the card, at its size; the tile card's own background is clear
-    const finished = addCard("finish", { entity: LEFT, finish: "black_ash", pattern: 7 });
+    const finished = addCard("finish", { entity: LEFT, style: { finish: "black_ash", pattern: 7 } });
     const theme = addCard("theme", { entity: LEFT });
     await until(() => deep(finished, "canvas")[0]?.width > 0);
     const canvas = deep(finished, "canvas")[0];
@@ -177,15 +177,15 @@
     check("F-2 finish", getComputedStyle(deep(tileOf(finished), "ha-card")[0]).backgroundColor === "rgba(0, 0, 0, 0)", "the tile card is see-through on a finish");
     check("F-1 none", !shown(deep(theme, "canvas")[0]) && getComputedStyle(deep(tileOf(theme), "ha-card")[0]).backgroundColor === rgb("#1c1c1c"),
       "None: the theme's own card");
-    const same = addCard("same pattern", { entity: LEFT, finish: "black_ash", pattern: 7 });
-    const other = addCard("other pattern", { entity: LEFT, finish: "black_ash", pattern: 8 });
+    const same = addCard("same pattern", { entity: LEFT, style: { finish: "black_ash", pattern: 7 } });
+    const other = addCard("other pattern", { entity: LEFT, style: { finish: "black_ash", pattern: 8 } });
     await until(() => deep(same, "canvas")[0]?.width > 0 && deep(other, "canvas")[0]?.width > 0);
     const picture = (card) => deep(card, "canvas")[0].toDataURL();
     check("F-2 pattern", picture(same) === picture(finished) && picture(other) !== picture(finished), "the pattern sets the grain: the same pattern draws the same");
     // F-1: every finish draws
     const drawn = [];
     for (const finish of ["black_ash", "black_oak", "gloss_black", "gloss_white", "fabric", "grille"]) {
-      const card = addCard(finish, { entity: LEFT, finish });
+      const card = addCard(finish, { entity: LEFT, style: { finish } });
       await until(() => deep(card, "canvas")[0]?.width > 0);
       const c = deep(card, "canvas")[0];
       const [r, g, bl] = c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data;
@@ -194,7 +194,7 @@
     check("F-1 finishes", drawn.every(([f, v]) => (f === "gloss_white" ? v > 180 : v < 130)), `dark finishes dark, gloss white light (${drawn.map(([f, v]) => `${f} ${Math.round(v)}`).join(", ")})`);
 
     // F-3: on a finish, the text takes the finish's tone
-    const white = addCard("gloss white", { entity: LEFT, finish: "gloss_white" });
+    const white = addCard("gloss white", { entity: LEFT, style: { finish: "gloss_white" } });
     await until(() => driverOf(white));
     const nameColor = (card) => getComputedStyle(deep(tileOf(card), "ha-tile-info")[0].firstElementChild).color;
     check("F-3 text", nameColor(finished) === "rgba(255, 255, 255, 0.95)" && nameColor(white) === "rgba(0, 0, 0, 0.85)",
@@ -202,8 +202,8 @@
 
     // F-4: Features style. Flat: a patch of the finish's base color behind each control (each preset key on its own)
     const features = [{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }, { type: "toggle" }];
-    const flat = addCard("flat", { entity: LEFT, finish: "black_ash", features_style: "flat", features });
-    const match = addCard("match", { entity: LEFT, finish: "black_ash", features_style: "match", features });
+    const flat = addCard("flat", { entity: LEFT, style: { finish: "black_ash" }, features_options: { style: "flat" }, features });
+    const match = addCard("match", { entity: LEFT, style: { finish: "black_ash" }, features_options: { style: "match" }, features });
     await until(() => featureOf(flat, "svs-subwoofer-presets") && buttonsOf(featureOf(flat, "svs-subwoofer-presets")).length === 3);
     await wait(300);
     const patches = (card) => [...(deep(card, PART)[0] ?? card).shadowRoot.querySelectorAll("*")].filter((el) => getComputedStyle(el).backgroundColor === rgb("#1a1a1d"));
@@ -211,7 +211,7 @@
     check("F-4 match", patches(match).length === 0, `Match style: the finish shows through (${patches(match).length})`);
 
     // F-4: Console: keys that press in, one color selected or not; Home Assistant's toggles become a slide
-    const consoleCard = addCard("console", { entity: LEFT, finish: "black_ash", features_style: "console", features });
+    const consoleCard = addCard("console", { entity: LEFT, style: { finish: "black_ash" }, features_options: { style: "console" }, features });
     await until(() => featureOf(consoleCard, "svs-subwoofer-presets") && buttonsOf(featureOf(consoleCard, "svs-subwoofer-presets")).length === 3);
     await wait(300);
     const keys = buttonsOf(featureOf(consoleCard, "svs-subwoofer-presets"));
@@ -228,6 +228,26 @@
     // F-7: the volume's loupe bezel is of the finish
     const bezel = getComputedStyle(featureOf(consoleCard, "svs-subwoofer-volume")).getPropertyValue("--svs-bezel").trim();
     check("F-7 bezel", bezel === "#24211f", `Black Ash's bezel (${bezel})`);
+
+    // O-1 to O-4 (temporary, see src/card/convert.ts): options saved before their groups
+    if (!window.PROTOTYPE) {
+      const old = addCard("old options", { entity: LEFT, finish: "black_ash", pattern: 7, features_style: "flat", bluetooth: "off", standby_badge: true, features });
+      const now = addCard("the same, in groups", { entity: LEFT, style: { finish: "black_ash", pattern: 7 }, features_options: { style: "flat" }, badges: { connection: "off", standby: true }, features });
+      await until(() => patches(old).length === 5 && patches(now).length === 5 && shown(standbyBadgeOf(old)));
+      check("O-1 old options", picture(old) === picture(now) && patches(old).length === patches(now).length && !shown(bluetoothBadgeOf(old)) && textOf(standbyBadgeOf(old)) === textOf(standbyBadgeOf(now)),
+        "draw the same as in their groups");
+      const notice = (card) => textOf(deep(card, "ha-alert")[0]);
+      check("O-2 notice", !notice(old), "none while the dashboard is not edited");
+      old.preview = true;
+      now.preview = true;
+      await settle();
+      check("O-2 notice", notice(old) === "Open this card's editor and select Save to update it. A later version will not read its old options." && !notice(now),
+        `while the dashboard is edited, on the old one only (${notice(old)})`);
+      check("O-2 notice", cardHelperCalls.some((c) => c.type === "markdown"), "Home Assistant's alert is loaded with its markdown card");
+      old.setConfig({ type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "black_ash" } });
+      await settle();
+      check("O-2 notice", !notice(old), "gone once saved in the groups");
+    }
 
     // F-6: the card's corners are the theme's
     const frameRadius = getComputedStyle(tileOf(finished).parentElement).borderTopLeftRadius;

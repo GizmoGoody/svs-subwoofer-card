@@ -45,8 +45,8 @@
 
     // W-1: no contractions anywhere the card writes text (editors, cards, features)
     const hass = makeHass();
-    const editor = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: BOTH, finish: "black_ash" }, { hass });
-    const panelEditor = addEditor(`${GROUP_CARD}-editor`, panelConfig({ finish: "fabric" }), { hass });
+    const editor = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: BOTH, style: { finish: "black_ash" } }, { hass });
+    const panelEditor = addEditor(`${GROUP_CARD}-editor`, panelConfig({ style: { finish: "fabric" } }), { hass });
     const presets = customElements.get("svs-subwoofer-presets").getConfigElement();
     presets.hass = hass;
     presets.context = { entity_id: BOTH };
@@ -55,7 +55,7 @@
     volume.hass = hass;
     volume.setConfig({ type: "custom:svs-subwoofer-volume", volume_thresholds: [{ below: -30, color: "green" }, { below: -15, color: "yellow" }, { color: "red" }] });
     document.getElementById("cards").append(presets, volume);
-    const panel = addPanel("panel", { standby_badge: true, features: [{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }, { type: "custom:svs-subwoofer-standby" }] },
+    const panel = addPanel("panel", { badges: { standby: true }, features: [{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }, { type: "custom:svs-subwoofer-standby" }] },
       { hass: makeHass({ "binary_sensor.subwoofer_left_connected": "off" }) });
     await until(() => deep(panelEditor, "hui-tile-card-editor, [role=tab]").length && tilesOf(panel).length === 3);
     await wait(100);

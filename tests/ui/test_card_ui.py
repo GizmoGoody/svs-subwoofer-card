@@ -69,6 +69,8 @@ async def test_card_ui(
         "data": {"config": {"views": [{"title": "Test", "path": "test", "cards": []}]}},
     }
     assert await async_setup_component(hass, "frontend", {})
+    # Serves the integrations' icons (the card's editor shows this one's)
+    assert await async_setup_component(hass, "brands", {})
     # The card, served the way HACS serves it: a plain file the page imports
     paths = [StaticPathConfig(CARD_URL, str(card), cache_headers=False)]
     # The original card, to compare with (optional)

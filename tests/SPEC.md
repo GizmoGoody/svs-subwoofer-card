@@ -99,6 +99,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | E-6 | The labels and helpers, word for word |
 | E-7 | The State content picker sees the preset and standby mode |
 | E-9 | Icon tap behavior is a menu: Connect or disconnect (the default, not saved) or Home Assistant action, with help for the choice, and Home Assistant's own picker below the second only. With no action picked, Home Assistant's default (none) is saved. A card's own action is kept. On single subwoofers, member subwoofers and a group with members; a group with no subwoofers to connect keeps Home Assistant's field |
+| E-10 | The card's own sections carry the integration's icon, in color |
 | PE-1 | With member subwoofers: the card's options, then SVS subwoofer, then Member subwoofers with numbered tabs |
 | PE-2 | Adding a subwoofer: those not in the card yet, alphabetical by name |
 | PE-3 | Duplicate, move and remove a member subwoofer |
@@ -109,6 +110,17 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | FE-2 | The volume feature's settings: Slider from, Slider to, thresholds |
 | FE-3 | Copy to members on the main volume; Copy from main on a member's; never grayed out |
 | FE-4 | Copy from main shows only on a member subwoofer's volume |
+
+## Options saved before version 2.1.0, browser: card.html and editor.html
+
+Temporary: remove with `src/card/convert.ts`.
+
+| ID | Behavior |
+| --- | --- |
+| O-1 | Old options (finish, pattern, features_style, bluetooth, standby_badge) draw the same as in their groups (style, features_options, badges) |
+| O-2 | A card with old options says so while the dashboard is edited, until it is saved |
+| O-3 | Opening the editor puts them in their groups, for Save, on member subwoofers too |
+| O-4 | Handed back, nothing more changes |
 
 ## Wording and registration, browser: feedback.html
 
@@ -131,6 +143,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | U-5 | Connection targets: reconnect those not connected, else disconnect all |
 | U-7 | Icon tap behavior: the menu's choice, and what each saves |
 | U-8 | Wrong options are refused, on the card and on a member subwoofer |
+| U-9 | Old options move into their groups; an option already in its group wins (temporary) |
 | U-6 | Text on a color: dark or white, whichever contrasts more (WCAG) |
 
 ## Real Home Assistant frontend, real HA
@@ -141,6 +154,7 @@ Run on the real frontend with the SVS integration at v1.10.2, on both bundles. T
 - card shows the driver and the Bluetooth badge (K-1, K-5)
 - deployed panel: the group above its two subwoofers, rows hidden until a tap (M-1, M-3, M-4)
 - state content: every card shows its preset, and the panel's cards do not highlight on hover (K-4, M-6)
+- old options: the editor saves them in their groups, and its sections show the integration's icon (E-10, O-2, O-3)
 - state content picker: the editors' states context has the subwoofer attributes (E-7)
 - card editor: a removed state content stays removed (E-3)
 - card editor: an added feature appears in the list

@@ -3,10 +3,10 @@
 // the card's own options (the SVS subwoofer section).
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { BLUETOOTH, FEATURES_STYLES, FINISHES, RANDOMIZE_LABEL } from "../const";
+import { CONNECTION_BADGE, FEATURES_STYLES, FINISHES, RANDOMIZE_LABEL } from "../const";
 import { fire, same, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
 import { connectionSensors, svsVolumes, withSubwooferAttributes } from "../subwoofer/device";
-import { explicit, OWN_KEYS, tileConfig } from "../card/options";
+import { badgesOf, explicit, featuresStyleOf, finishOf, OWN_KEYS, patternOf, tileConfig } from "../card/options";
 import { createTileEditor, type TileEditor } from "./tile-editor";
 
 const label = (s: Config) => s.label ?? s.name;
@@ -37,7 +37,7 @@ function optionsSchema(finish: string): Config[] {
     {
       name: "bluetooth", label: "Bluetooth badge",
       helper: "A tap on the driver connects or disconnects, unless Icon tap behavior (under Interactions) is set to something else. On a group with member subwoofers, the badge and the tap cover them.",
-      selector: select(BLUETOOTH),
+      selector: select(CONNECTION_BADGE),
     },
     { name: "driver_ring", label: "Driver ring", helper: "In the active preset's color, or the volume threshold's color.", selector: { boolean: {} } },
     {
@@ -51,9 +51,10 @@ function optionsSchema(finish: string): Config[] {
   ];
 }
 
+// The form's fields are flat; _changed puts them in their groups
 const optionsData = (c: Config): Config => ({
-  features_style: c.features_style ?? "match", vibration: c.vibration !== false,
-  bluetooth: c.bluetooth ?? "show", standby_badge: !!c.standby_badge, driver_ring: c.driver_ring !== false,
+  features_style: featuresStyleOf(c), vibration: c.vibration !== false,
+  bluetooth: badgesOf(c).connection, standby_badge: badgesOf(c).standby, driver_ring: c.driver_ring !== false,
 });
 
 export class SvsSubwooferOptionsEditor extends LitElement {
@@ -162,14 +163,14 @@ export class SvsSubwooferOptionsEditor extends LitElement {
   private _content(): TemplateResult | typeof nothing {
     const c = this._config;
     if (!c) return nothing;
-    const randomize = RANDOMIZE_LABEL[c.finish];
+    const finish = finishOf(c), randomize = RANDOMIZE_LABEL[finish];
     return html`<div class="content">
-      <ha-form .hass=${this._hass} .schema=${FINISH_SCHEMA} .data=${{ finish: c.finish }} .computeLabel=${label}
+      <ha-form .hass=${this._hass} .schema=${FINISH_SCHEMA} .data=${{ finish }} .computeLabel=${label}
         .computeHelper=${helper} @value-changed=${this._changed}></ha-form>
       <div class="row" style=${styleMap({ display: randomize ? undefined : "none" })}>
         <ha-button @click=${this._randomize}>${randomize ?? ""}</ha-button>
       </div>
-      <ha-form .hass=${this._hass} .schema=${optionsSchema(c.finish)} .data=${optionsData(c)} .computeLabel=${label}
+      <ha-form .hass=${this._hass} .schema=${optionsSchema(finish)} .data=${optionsData(c)} .computeLabel=${label}
         .computeHelper=${helper} @value-changed=${this._changed}></ha-form>
     </div>`;
   }
@@ -178,15 +179,15 @@ export class SvsSubwooferOptionsEditor extends LitElement {
   private _changed = (ev: CustomEvent): void => {
     ev.stopPropagation();
     const c = this._config!;
-    const v = { finish: c.finish, ...optionsData(c), ...ev.detail.value };
+    const v = { finish: finishOf(c), ...optionsData(c), ...ev.detail.value };
     this._update({
-      finish: v.finish ?? "none", features_style: v.features_style ?? "match",
-      vibration: v.vibration !== false, bluetooth: v.bluetooth ?? "show", standby_badge: !!v.standby_badge, driver_ring: v.driver_ring !== false,
+      style: { finish: v.finish, pattern: patternOf(c) }, features_options: { style: v.features_style },
+      badges: { connection: v.bluetooth, standby: v.standby_badge }, vibration: v.vibration, driver_ring: v.driver_ring,
     });
   };
 
   private _randomize = (): void => {
-    this._update({ pattern: 1 + Math.floor(Math.random() * 99999) });
+    this._update({ style: { finish: finishOf(this._config), pattern: 1 + Math.floor(Math.random() * 99999) } });
   };
 
   private _update(changes: Config): void {
