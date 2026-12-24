@@ -70,6 +70,17 @@ describe("U-4 saved config", () => {
     expect(minimal(defaults)).toEqual({ type: "custom:svs-subwoofer-card", entity: "number.a" });
     expect(minimal({ entity: "number.a", badges: { connection: "disconnected", standby: false }, vibration: false })).toEqual({ entity: "number.a", badges: { connection: "disconnected" }, vibration: false });
   });
+  it("leaves out the features' settings at their defaults, on every subwoofer", () => {
+    const presets = { type: "custom:svs-subwoofer-presets", style: "cycle", show: "both", presets: { MEDIUM: { color: "yellow", icon: "mdi:star" }, Default: { icon: "mdi:restore" } }, presets_shown: ["LOW"] };
+    expect(minimal({ entity: "number.a", features: [presets, { type: "custom:svs-subwoofer-volume", min: -60, max: 0 }], members: [{ entity: "number.l", features: [{ type: "custom:svs-subwoofer-standby", show: "icons" }] }] })).toEqual({
+      entity: "number.a",
+      features: [{ type: "custom:svs-subwoofer-presets", style: "cycle", presets: { MEDIUM: { icon: "mdi:star" } }, presets_shown: ["LOW"] }, { type: "custom:svs-subwoofer-volume" }],
+      members: [{ entity: "number.l", features: [{ type: "custom:svs-subwoofer-standby", show: "icons" }] }],
+    });
+    const names = { type: "custom:svs-subwoofer-presets", show: "names" };
+    expect(minimal({ entity: "number.a", features: [names, { type: "custom:svs-subwoofer-presets", style: "cycle", show: "icons" }] }).features)
+      .toEqual([names, { type: "custom:svs-subwoofer-presets", style: "cycle", show: "icons" }]);
+  });
   it("keeps the pattern and features style only with a finish", () => {
     expect(minimal({ entity: "number.a", style: { finish: "black_ash", pattern: 7 }, features_options: { style: "flat" } }))
       .toEqual({ entity: "number.a", style: { finish: "black_ash", pattern: 7 }, features_options: { style: "flat" } });

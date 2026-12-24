@@ -7,10 +7,9 @@ import { unavailable, type Config } from "../ha";
 import { cssColor } from "../subwoofer/colors";
 import { presetLook, presetNames, presetStyleOf, shownPresets, type PresetLook } from "../subwoofer/presets";
 import { SvsFeature } from "./base";
-import { faceOf, showOf } from "./show";
+import { presetsShowOf } from "./defaults";
+import { faceOf } from "./show";
 
-/** What the keys show unless chosen: their icons; the cycle button, its icon and the active preset's name. */
-export const presetsShowOf = (config?: Config): string => showOf(config, presetStyleOf(config) === "cycle" ? "both" : "icons");
 import { presetStyles } from "./styles";
 
 export class SvsPresets extends SvsFeature {

@@ -2,11 +2,10 @@
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { choiceHelp, copy, fire, same, type Config, type FeatureContext, type HomeAssistant } from "../ha";
 import { sibling } from "../subwoofer/device";
-import { convertPresetStyle, defaultShown, PRESET_STYLES, presetDefaults, presetLook, presetNames, presetStyleOf } from "../subwoofer/presets";
+import { convertPresetStyle, defaultShown, PRESET_STYLES, presetLook, presetNames, presetStyleOf } from "../subwoofer/presets";
 import { thresholdsOf, volumeConfig, volumeData } from "../subwoofer/volume";
-import { presetsShowOf } from "./presets";
+import { minimalFeature, presetsShowOf, STANDBY_SHOW } from "./defaults";
 import { SHOW_HELP, SHOWS, showOf } from "./show";
-import { STANDBY_SHOW } from "./standby";
 
 const label = (s: Config) => s.label ?? s.name;
 const helper = (s: Config) => s.helper;
@@ -110,22 +109,13 @@ export class SvsPresetsEditor extends LightEditor {
     ev.stopPropagation();
     const value = ev.detail.value;
     const names = this._names();
+    // The shown presets' colors and icons; defaults left out
     const presets: Config = {};
-    // Each preset's color and icon only where they differ from its defaults; the default style and Show left out
-    for (const name of value.presets_shown ?? defaultShown(names)) {
-      const defaults = presetDefaults(name, names);
-      const color = value[`color_${name}`], icon = value[`icon_${name}`];
-      const own = { ...(color && color !== defaults.color ? { color } : {}), ...(icon && icon !== defaults.icon ? { icon } : {}) };
-      if (Object.keys(own).length) presets[name] = own;
-    }
-    const config: Config = {
-      type: this._config!.type,
-      ...(value.style === "cycle" ? { style: "cycle" } : {}),
-      ...(value.show && value.show !== presetsShowOf({ style: value.style }) ? { show: value.show } : {}),
-      ...(Object.keys(presets).length ? { presets } : {}),
-    };
-    // Kept only when it differs from the default (every preset but Default, in slot order)
-    if (Array.isArray(value.presets_shown) && !same(value.presets_shown, defaultShown(names))) config.presets_shown = value.presets_shown;
+    for (const name of value.presets_shown ?? defaultShown(names)) presets[name] = { color: value[`color_${name}`], icon: value[`icon_${name}`] };
+    const config = minimalFeature({
+      type: this._config!.type, style: value.style, show: value.show, presets,
+      ...(Array.isArray(value.presets_shown) ? { presets_shown: value.presets_shown } : {}),
+    }, names);
     this._config = config;
     this.requestUpdate();
     fire(this, "config-changed", { config });
@@ -152,7 +142,7 @@ export class SvsStandbyEditor extends LightEditor {
     ev.stopPropagation();
     const show = ev.detail.value.show;
     // Names, the default, left out
-    const config: Config = { type: this._config!.type, ...(show && show !== STANDBY_SHOW ? { show } : {}) };
+    const config = minimalFeature({ type: this._config!.type, show });
     this._config = config;
     this.requestUpdate();
     fire(this, "config-changed", { config });
