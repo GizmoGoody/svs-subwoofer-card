@@ -114,7 +114,7 @@ hold_action:
 
 ### The card asks to be opened and saved
 
-Version 2.1.0 keeps the finish, features style and badges options in groups, and version 2.2.0 saves the connection badge as `true`, `disconnected` or `false`, replaces `members_toggle` and `members_open` with Tap behavior and When the card loads, and saves the presets feature's Style as `buttons` or `cycle`. Cards saved before version 2.2.0 keep working, and show a note saying so while you edit the dashboard. For each one, open its editor and select **Save**. A later version will stop reading the old options.
+Version 2.1.0 keeps the finish, features style and badges options in groups, and version 2.2.0 saves the connection badge as `true`, `disconnected` or `false`, replaces `members_toggle` and `members_open` with Tap behavior and When the card loads, and saves the presets feature's Style as `buttons` or `cycle`. Cards saved before version 2.2.0 keep working, and show a note saying so while you edit the dashboard. Reload the page once after the update, then for each card open its editor and select **Save**. If **Save** is not available right after the editor opens, the page still has the old version: reload it again. A later version will stop reading the old options.
 
 ### The card shows "Custom element does not exist"
 
