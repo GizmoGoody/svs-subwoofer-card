@@ -101,7 +101,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | --- | --- |
 | E-1 | The tile card's own editor first, then the SVS subwoofer section |
 | E-2 | The tile card's editor without the icon and entity options; above it, Subwoofer: Home Assistant's device picker with the SVS devices, saved as the device's volume |
-| E-3 | The editor leaves out the card's options at their defaults |
+| E-3 | The editor leaves out the card's options at their defaults, and the features' settings at theirs on every subwoofer |
 | E-5 | A finish adds Features style and Randomize, with their defaults |
 | E-6 | The labels and helpers, word for word; a menu's help says what the choice made does |
 | E-7 | The State content picker sees the preset and standby mode |
@@ -147,7 +147,7 @@ Temporary: remove with `src/card/convert.ts`.
 | U-1 | Slider range: -60 to 0 dB unless Slider from and Slider to; positions and values convert both ways and clamp |
 | U-2 | Thresholds: the color of the range a volume falls in |
 | U-3 | Short names: the words the member subwoofers share are left out |
-| U-4 | Saved config: only what the user set, without the defaults and the options that do nothing; emptied fields stay out |
+| U-4 | Saved config: only what the user set, without the defaults (the features' included) and the options that do nothing; emptied fields stay out |
 | U-5 | Connection targets: reconnect those not connected, else disconnect all |
 | U-7 | Gesture menus: each menu's choice, what each saves, and the actions the tile card gets |
 | U-8 | Wrong options and values are refused, on the card and on a member subwoofer |

@@ -7,11 +7,10 @@ import { NOT_PRESETS, STANDBY_TYPE } from "../const";
 import { unavailable, type Config } from "../ha";
 import { standbyLabel } from "../subwoofer/device";
 import { SvsFeature } from "./base";
+import { STANDBY_SHOW } from "./defaults";
 import { faceOf, showOf } from "./show";
 import { buttonRowStyles } from "./styles";
 
-// What the keys show unless chosen: their names
-export const STANDBY_SHOW = "names";
 
 /** A standby mode's icon: its first letter (A for Auto, O for On, T for Trigger). */
 export const standbyIcon = (mode: string): string | undefined => {

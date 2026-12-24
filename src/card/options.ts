@@ -3,6 +3,7 @@
 // them on. Pure, so the unit tests can check them.
 import { CONNECTION_BADGE, DEFAULT_PATTERN, FEATURES_STYLES, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
 import { same, type Config, type HomeAssistant } from "../ha";
+import { minimalFeature } from "../features/defaults";
 import { isGroup, subwoofers, svsVolumes } from "../subwoofer/device";
 
 // The options of the member subwoofers, kept out of the main subwoofer's tile
@@ -145,6 +146,8 @@ function withoutDefaults(group: Config, defaults: Config): Config | undefined {
  * defaults left out (the card applies them), and those that do nothing
  * left out too: the pattern and features style without a finish, and when
  * the card loads without a gesture that shows or hides the member subwoofers.
+ * The features' settings at their defaults are left out too, on every
+ * subwoofer, as their own settings leave them out.
  */
 export function minimal(config: Config): Config {
   const c: Config = { ...config };
@@ -164,6 +167,11 @@ export function minimal(config: Config): Config {
   for (const key of ["vibration", "driver_ring"]) if (c[key] === true) delete c[key];
   const members = membersOf(c).length > 0;
   for (const g of GESTURES) if (c[g] && same(c[g], { action: defaultAction(g, members) })) delete c[g];
+  // The features' settings too, on the main subwoofer and its member subwoofers
+  if (Array.isArray(c.features)) c.features = c.features.map((f: Config) => minimalFeature(f));
+  if (Array.isArray(c.members)) {
+    c.members = c.members.map((m: Config) => (Array.isArray(m?.features) ? { ...m, features: m.features.map((f: Config) => minimalFeature(f)) } : m));
+  }
   return c;
 }
 

@@ -43,6 +43,15 @@
     // E-3: the editor leaves out the card's options at their defaults
     const editor = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "none" }, vibration: true, badges: { connection: true, standby: false }, driver_ring: true });
     check("E-3 saved", sameOptions(last(editor), { type: "custom:svs-subwoofer-card", entity: LEFT }), JSON.stringify(last(editor)));
+    // The features' settings at their defaults too, on the main subwoofer and its member subwoofers
+    const presetsAtDefaults = { type: "custom:svs-subwoofer-presets", style: "buttons", show: "icons", presets: { LOW: { color: "green", icon: "mdi:volume-low" }, HIGH: { color: "purple", icon: "mdi:volume-high" } } };
+    const withFeatures = addEditor("svs-subwoofer-card-editor", {
+      type: "custom:svs-subwoofer-card", entity: BOTH, features: [presetsAtDefaults, { type: "custom:svs-subwoofer-volume", min: -60, max: -10 }],
+      members: [{ entity: LEFT, features: [{ type: "custom:svs-subwoofer-standby", show: "names" }] }],
+    });
+    await settle();
+    check("E-3 features", sameJson(last(withFeatures).features, [{ type: "custom:svs-subwoofer-presets", presets: { HIGH: { color: "purple" } } }, { type: "custom:svs-subwoofer-volume", max: -10 }])
+      && sameJson(last(withFeatures).members[0].features, [{ type: "custom:svs-subwoofer-standby" }]), JSON.stringify([last(withFeatures).features, last(withFeatures).members?.[0]?.features]));
     // The finish, as saved or by default
     const finishIn = (config) => config.style?.finish ?? "none";
     await until(() => tileEditorsOf(editor).length === 1);
