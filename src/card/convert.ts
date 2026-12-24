@@ -86,5 +86,5 @@ export function convertNotice(shown: boolean): TemplateResult | typeof nothing {
     alertLoaded = true;
     window.loadCardHelpers?.().then((helpers) => helpers.createCardElement({ type: "markdown", content: "" }));
   }
-  return html`<ha-alert alert-type="info">Open this card's editor and select Save to update it. A later version will not read its old options.</ha-alert>`;
+  return html`<ha-alert alert-type="info">Updates since version 2.1.0 save this card's options differently. Reload the page, then open this card's editor and select Save. If Save is not available right after the editor opens, reload the page again. A later version will not read the old options.</ha-alert>`;
 }
