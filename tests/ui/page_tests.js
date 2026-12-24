@@ -374,7 +374,7 @@
       card.preview = true;
       stage().append(card);
       const alert = await until(() => card.shadowRoot.querySelector("ha-alert")?.shadowRoot && card.shadowRoot.querySelector("ha-alert"), "Home Assistant's alert, loaded");
-      if (!/select Save/.test(alert.textContent)) throw new Error(`the notice says: ${alert.textContent}`);
+      if (!/before version 2\.2\.0.*select Save/.test(alert.textContent)) throw new Error(`the notice says: ${alert.textContent}`);
     });
 
     await test("state content picker: the editors' states context has the subwoofer attributes", async () => {

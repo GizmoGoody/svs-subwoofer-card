@@ -126,7 +126,7 @@ Temporary: remove with `src/card/convert.ts`.
 | ID | Behavior |
 | --- | --- |
 | O-1 | Old options (finish, pattern, features_style, bluetooth, standby_badge) draw the same as in their groups (style, features_options, badges); the connection badge's old values, show and off, as true and false; members_toggle as Tap behavior, members_open as When the card loads; the presets' style values presets_buttons and presets_cycle as buttons and cycle |
-| O-2 | A card with old options says so while the dashboard is edited, until it is saved |
+| O-2 | A card with old options says so while the dashboard is edited, naming version 2.2.0, until it is saved |
 | O-3 | Opening the editor puts them in their groups, with their values now, for Save, on member subwoofers too |
 | O-4 | Handed back, nothing more changes |
 

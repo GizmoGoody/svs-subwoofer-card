@@ -244,7 +244,7 @@
       now.preview = true;
       oldValue.preview = true;
       await settle();
-      check("O-2 notice", notice(old) === "Open this card's editor and select Save to update it. A later version will not read its old options." && notice(oldValue) === notice(old) && !notice(now),
+      check("O-2 notice", notice(old) === "This card was saved before version 2.2.0. Open its editor and select Save to update it. A later version will not read its old options." && notice(oldValue) === notice(old) && !notice(now),
         `while the dashboard is edited, on the old ones only (${notice(old)})`);
       check("O-2 notice", cardHelperCalls.some((c) => c.type === "markdown"), "Home Assistant's alert is loaded with its markdown card");
       old.setConfig({ type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "black_ash" } });
