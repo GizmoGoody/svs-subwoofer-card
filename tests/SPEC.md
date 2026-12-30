@@ -134,7 +134,7 @@ Temporary: remove with `src/card/convert.ts`.
 
 | ID | Behavior |
 | --- | --- |
-| B-1 | The console badge is GizmoGoody's card-badge: 🔊 SVS subwoofer card, its version and the repository |
+| B-1 | The console badge is the GizmoGoody card package's: 🔊 SVS subwoofer card, its version and the repository |
 | C-1 | The card picker lists one card, SVS subwoofer (`svs-subwoofer-card`), with a preview and the README link |
 | W-1 | No contractions anywhere the card writes text |
 | W-2 | The standby mode is written On and Auto, never ON or Auto ON |
