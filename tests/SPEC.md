@@ -159,7 +159,7 @@ The GizmoGoody card package's checks every card takes (STD-1 to STD-12). None is
 
 ## Real Home Assistant frontend, real HA
 
-Run on the real frontend with the SVS integration at v1.10.2: the basic test on every push and every Monday (then with the newest Home Assistant and integration release), the detailed test by hand (Run workflow, level detailed) before every stable release. Every check below runs in both, except those marked detailed. Every card there loads Expanded unless the test names its views, so the gallery compares with v2.2.2 and the tests reach the features. The gallery is compared with the card's last release (v2.2.2); pictures that differ on purpose are listed in `window.svsExpectedDifferences`.
+Run on the real frontend with the SVS integration at v1.10.2: the basic test on every push and every Monday (then with the newest Home Assistant that its test package supports, and the integration's newest release), the detailed test by hand (Run workflow, level detailed) before every stable release. Every check below runs in both, except those marked detailed. Every card there loads Expanded unless the test names its views, so the gallery compares with v2.2.2 and the tests reach the features. The gallery is compared with the card's last release (v2.2.2); pictures that differ on purpose are listed in `window.svsExpectedDifferences`.
 
 - control: Home Assistant's tile card editor, hosted the same way
 - card shows the driver and the Connection badge (K-1, K-5)

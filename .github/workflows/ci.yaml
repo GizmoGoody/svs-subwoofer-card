@@ -4,7 +4,8 @@
 # with the card's last release.
 #
 # The basic real Home Assistant test also runs every Monday, with the newest
-# Home Assistant and the integration's newest release, to catch their updates
+# Home Assistant that its test package supports and the integration's newest
+# release, to catch their updates
 # (GitHub pauses it after 60 days without activity in the repository). Start
 # the detailed test by hand (Run workflow, level detailed) when a change calls
 # for it and before every stable release.
@@ -113,13 +114,11 @@ jobs:
         working-directory: integration
         run: |
           pip install -r requirements_test.txt
-          # The newest Home Assistant. Its test package can be releases behind
-          # (it pins one Home Assistant), so Home Assistant is installed over it,
-          # on its own: installed together, pip keeps the pinned one
-          if [ "$NEWEST" = "true" ]; then
-            pip install -U pytest-homeassistant-custom-component
-            pip install -U homeassistant
-          fi
+          # The newest Home Assistant its test package supports. The package
+          # pins one Home Assistant and can be releases behind it; a newer Home
+          # Assistant does not start under it (2026.12.4 under the package for
+          # 2026.10.4 fails before any test), so the weekly run follows the package
+          if [ "$NEWEST" = "true" ]; then pip install -U pytest-homeassistant-custom-component; fi
           python .github/scripts/component_requirements.py > component-requirements.txt
           # The frontend's own requirements (the integration's tests do not serve it)
           python -c "import json, pathlib, homeassistant.components as c; print('\n'.join(json.loads((pathlib.Path(c.__file__).parent / 'frontend' / 'manifest.json').read_text())['requirements']))" >> component-requirements.txt
