@@ -4,7 +4,7 @@
 // saves an entity: the chosen device's volume.
 import { html, type TemplateResult } from "lit";
 import { DOMAIN } from "../const";
-import type { Config, HomeAssistant } from "../ha";
+import type { Config, HomeAssistant } from "@gizmogoody/card-package";
 import { svsVolumes } from "../subwoofer/device";
 
 /** The field: every SVS device with a volume, or only single subwoofers (a group has no connection sensor of its own). */

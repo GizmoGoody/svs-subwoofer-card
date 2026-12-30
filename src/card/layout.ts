@@ -1,7 +1,7 @@
 // What the card measures and styles in the tile card it wraps: the areas
 // the feature controls take (for Flat and Console), and the Console look
 // of the controls.
-import { adopt, findAllDeep, findDeep, sheetOf } from "../ha";
+import { adopt, findAllDeep, findDeep, sheetOf } from "@gizmogoody/card-package";
 import { FEATURE_TAGS } from "../features";
 import { HA_CONTROL_SHEET } from "./styles";
 

@@ -1,6 +1,7 @@
 // The features' settings, as Home Assistant's editor dialog opens them.
 import { html, LitElement, nothing, type TemplateResult } from "lit";
-import { choiceHelp, copy, fire, same, type Config, type FeatureContext, type HomeAssistant } from "../ha";
+import { copy, fire, same, type Config, type FeatureContext, type HomeAssistant } from "@gizmogoody/card-package";
+import { choiceHelp } from "../ha";
 import { sibling } from "../subwoofer/device";
 import { convertPresetStyle, defaultShown, PRESET_STYLES, presetLook, presetNames, presetStyleOf } from "../subwoofer/presets";
 import { thresholdsOf, volumeConfig, volumeData } from "../subwoofer/volume";

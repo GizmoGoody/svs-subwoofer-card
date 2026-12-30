@@ -1,6 +1,6 @@
 // The volume slider's range and its thresholds: pure, so the card's driver
 // and the volume feature agree, and the unit tests can check them.
-import type { Config } from "../ha";
+import type { Config } from "@gizmogoody/card-package";
 
 // The integration's volume range when its entity does not say
 const MIN = -60, MAX = 0;

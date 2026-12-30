@@ -4,7 +4,7 @@
 // card for one subwoofer, that subwoofer.
 import { LitElement, type PropertyValues } from "lit";
 import type { Role } from "../const";
-import type { Config, FeatureContext, HassEntity, HomeAssistant } from "../ha";
+import type { Config, FeatureContext, HassEntity, HomeAssistant } from "@gizmogoody/card-package";
 import { textOn } from "../subwoofer/colors";
 import { sibling } from "../subwoofer/device";
 

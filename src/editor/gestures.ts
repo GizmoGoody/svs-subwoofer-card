@@ -5,7 +5,7 @@
 // the others under Add interaction, where Home Assistant puts them. Pure,
 // so the unit tests can check it.
 import { cardActionOf, CONNECTION_TOGGLE, defaultAction, GESTURES, isCardAction, EXPANDED_VIEW } from "../card/options";
-import { select, type Config } from "../ha";
+import { select, type Config } from "@gizmogoody/card-package";
 
 /** The subwoofers a tap on the driver connects or disconnects: the card's own, or a group's member subwoofers. */
 export type Connects = "subwoofer" | "members";

@@ -3,7 +3,7 @@
 // editor class, so it keeps every future change to it; if a Home Assistant
 // update renames its form layout, it still works and shows those options again.
 import { TILE_EDITOR_TYPE } from "../const";
-import type { Config, HomeAssistant } from "../ha";
+import type { Config, HomeAssistant } from "@gizmogoody/card-package";
 import { fromGestures, gestureMenus, showsMenus, toGestures, withGestures, type Connects, type Offers } from "./gestures";
 
 // The icon is the driver, always shown as the entity's picture; the

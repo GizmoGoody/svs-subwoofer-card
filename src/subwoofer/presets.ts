@@ -1,6 +1,6 @@
 // The subwoofer's presets: which are shown, and how each looks.
 import { NOT_PRESETS } from "../const";
-import type { Config, HassEntity } from "../ha";
+import type { Config, HassEntity } from "@gizmogoody/card-package";
 
 // "Default" is the subwoofer's factory settings (SVS's fourth preset slot):
 // not shown unless chosen

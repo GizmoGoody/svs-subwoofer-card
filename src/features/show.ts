@@ -1,6 +1,6 @@
 // What a feature's keys show: their icons, their names, or both, named as
 // on the Prusa Connect card.
-import type { Config } from "../ha";
+import type { Config } from "@gizmogoody/card-package";
 
 export const SHOWS: [string, string][] = [
   ["icons", "Icons"],

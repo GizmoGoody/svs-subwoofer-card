@@ -2,7 +2,7 @@
 // saved: by each feature's own settings, and by the card's editor for the
 // features on its subwoofers. Pure, so the unit tests can check them.
 import { PRESETS_TYPE, STANDBY_TYPE, VOLUME_TYPE } from "../const";
-import { same, type Config } from "../ha";
+import { same, type Config } from "@gizmogoody/card-package";
 import { defaultShown, presetDefaults, presetStyleOf } from "../subwoofer/presets";
 import { showOf } from "./show";
 
