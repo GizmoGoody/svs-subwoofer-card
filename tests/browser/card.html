@@ -96,6 +96,15 @@
     const s = center(standbyBadgeOf(withLetter)), sd = center(driverOf(withLetter));
     check("K-6 standby badge", s.x < sd.x && s.y > sd.y, `at the driver's bottom left (${Math.round(s.x - sd.x)}, ${Math.round(s.y - sd.y)})`);
     check("K-6 standby badge", !shown(standbyBadgeOf(plain)) || !textOf(standbyBadgeOf(plain)), "off by default");
+    // K-6, K-5: the look: the letter in a dark gray circle with a ring, the connection an icon without a circle
+    {
+      const letter = standbyBadgeOf(withLetter), look = getComputedStyle(letter);
+      check("K-6 standby badge", look.backgroundColor === rgb("#606060") && look.borderTopWidth === "2px" && look.borderRadius === "50%" && Math.round(letter.getBoundingClientRect().width) === 18
+        && look.color === rgb("#ffffff"), `${look.backgroundColor}, ${look.borderTopWidth} ring, ${look.color} letter`);
+      const icon = bluetoothBadgeOf(withLetter);
+      check("K-5 bluetooth", !!icon && getComputedStyle(icon).borderTopWidth === "0px" && getComputedStyle(icon).backgroundColor === "rgba(0, 0, 0, 0)" && !!icon.querySelector("ha-icon"),
+        "an icon, without a circle");
+    }
 
     // K-7: a tap on the driver disconnects a connected subwoofer and reconnects one that is not
     const tapHass = makeHass();
