@@ -851,7 +851,7 @@
       const calls = [];
       const fake = { ...hass(), states: mixedStates(), callService: async (domain, service, data) => { calls.push({ domain, service, data }); } };
       const panel = document.createElement(GROUP_CARD);
-      panel.setConfig({ ...deployedPanel(group, first, second), state_content: ["state", "preset", "standby_mode"] });
+      panel.setConfig({ ...deployedPanel(group, first, second), state_content: ["state", "preset", "standby_mode"], ...ALWAYS_SHOWN });
       panel.hass = fake;
       stage().append(panel);
       const header = await until(() => headerOf(panel), "the header card");
