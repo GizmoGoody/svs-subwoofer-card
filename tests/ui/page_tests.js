@@ -16,9 +16,10 @@
   const STANDBY_CIRCLE = "the standby badge's letter sits in the card package's mode badge circle, and the selected keys are filled as on the Prusa Connect card";
   for (const look of ["none · match", "black_ash · match", "black_ash · console", "black_oak · flat",
     "gloss_black · match", "gloss_white · console", "fabric · match", "grille · console"]) {
-    window.svsExpectedDifferences[`${look}   -15 dB · On`] = STANDBY_CIRCLE;
+    window.svsExpectedDifferences[`${look}   -15 dB · MEDIUM · On`] = STANDBY_CIRCLE;
   }
-  window.svsExpectedDifferences["Both   -15 dB"] = STANDBY_CIRCLE;
+  window.svsExpectedDifferences["Both   -15 dB · MEDIUM"] = STANDBY_CIRCLE;
+  window.svsExpectedDifferences["Panel   -15 dB"] = "the selected preset key is filled as on the Prusa Connect card";
 
   // The card, and its part and editor part that show one subwoofer
   const GROUP_CARD = "svs-subwoofer-card";
