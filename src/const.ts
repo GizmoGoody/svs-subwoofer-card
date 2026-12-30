@@ -11,7 +11,6 @@ export const EDITOR_TYPE = "svs-subwoofer-card-editor";
 // Parts of the card and its editor, not cards of their own: the tile card with
 // the driver and badges, the options of one, and Home Assistant's tile card editor
 export const TILE_TYPE = "svs-subwoofer-tile";
-export const OPTIONS_EDITOR_TYPE = "svs-subwoofer-options-editor";
 export const TILE_EDITOR_TYPE = "svs-subwoofer-tile-card-editor";
 export const PRESETS_TYPE = "svs-subwoofer-presets";
 export const VOLUME_TYPE = "svs-subwoofer-volume";
