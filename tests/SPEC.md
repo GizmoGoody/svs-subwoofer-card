@@ -38,7 +38,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | --- | --- |
 | F-1 | Every finish draws (Premium Black Ash, Black Oak, Gloss Black, Gloss White, Fabric, Grille) |
 | F-3 | On a finish, the text takes the finish's tone |
-| F-4 | Features style. Match: the theme's controls. Flat: a patch of the finish's base color behind each control (each preset key on its own). Console: keys that press in, the selected one filled in its color and pressed in, its shading over the fill; Home Assistant's toggles become a slide |
+| F-4 | Features style. Match: the theme's controls. Flat: a patch of the finish's base color behind each control (each preset key on its own). Console: keys that press in, the selected one filled in its color with no gradient over the fill, a shadow at its edges showing it pressed in; Home Assistant's toggles become a slide |
 | F-6 | The card's corners are the theme's |
 | F-7 | The volume's loupe bezel is of the finish |
 
@@ -185,6 +185,7 @@ Run on the real frontend with the SVS integration at v1.10.2. Every card there l
 - Subwoofer field: Home Assistant's device picker, saved as the device's volume; single subwoofers on a member's tab (E-2, PE-4)
 - standby: the selected mode's text is readable from the first render (S-2)
 - readability: every control and the value callout reach 4.5:1 on every finish and style, for six feature colors (P-5)
+- drawn readability: every gallery card's text reaches 4.5:1 against the picture drawn behind it, every layer included (the card package's check) (P-5)
 
 ## Real Home Assistant (by hand)
 
