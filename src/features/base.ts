@@ -4,8 +4,7 @@
 // card for one subwoofer, that subwoofer.
 import { LitElement, type PropertyValues } from "lit";
 import type { Role } from "../const";
-import type { Config, FeatureContext, HassEntity, HomeAssistant } from "@gizmogoody/card-package";
-import { textOn } from "../subwoofer/colors";
+import { fillKeys, type Config, type FeatureContext, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
 import { checkFeature } from "./defaults";
 import { sibling } from "../subwoofer/device";
 
@@ -16,7 +15,6 @@ export class SvsFeature extends LitElement {
   protected _config?: Config;
   protected _hass?: HomeAssistant;
   protected _context?: FeatureContext;
-  private _retry = false;
 
   constructor() {
     super();
@@ -70,21 +68,13 @@ export class SvsFeature extends LitElement {
     this._showNothing(!this._entity);
   }
 
-  /**
-   * Text that reads on a color, read where it is used. Until the browser
-   * knows the color (a theme not applied yet), the feature draws again on
-   * the next frame.
-   */
-  protected _textOn(cssValue: string): string | undefined {
-    const on = textOn(this, cssValue);
-    if (!on && !this._retry) {
-      this._retry = true;
-      requestAnimationFrame(() => {
-        this._retry = false;
-        this.requestUpdate();
-      });
-    }
-    return on ?? undefined;
+  protected override updated(): void {
+    this.fillKeys();
+  }
+
+  /** Fill the selected keys so their text can be read; the card calls it too, as its style changes the text color. */
+  fillKeys(): void {
+    fillKeys(this.renderRoot, "::before");
   }
 
   /**

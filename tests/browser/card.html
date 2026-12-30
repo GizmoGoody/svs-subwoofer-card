@@ -221,7 +221,7 @@
     check("F-4 flat", patches(flat).length === 5, `one patch per preset key, slider and toggle (${patches(flat).length})`);
     check("F-4 match", patches(match).length === 0, `Match style: the finish shows through (${patches(match).length})`);
 
-    // F-4: Console: keys that press in, one color selected or not; Home Assistant's toggles become a slide
+    // F-4: Console: keys that press in, the selected one filled in its color and its shading over the fill; Home Assistant's toggles become a slide
     const consoleCard = addCard("console", { entity: LEFT, style: { finish: "black_ash" }, features_options: { style: "console" }, features });
     await until(() => featureOf(consoleCard, "svs-subwoofer-presets") && buttonsOf(featureOf(consoleCard, "svs-subwoofer-presets")).length === 3);
     await wait(300);
@@ -229,8 +229,11 @@
     const pressed = keys.find((k) => k.getAttribute("aria-pressed") === "true");
     const raised = keys.find((k) => k.getAttribute("aria-pressed") === "false");
     check("F-4 console", getComputedStyle(pressed).transform !== "none" && getComputedStyle(raised).transform === "none", "the selected key is pressed in");
-    check("F-4 console", getComputedStyle(pressed, "::before").opacity === getComputedStyle(raised, "::before").opacity,
-      `one color selected or not (${getComputedStyle(pressed, "::before").opacity}, ${getComputedStyle(raised, "::before").opacity})`);
+    check("F-4 console", getComputedStyle(pressed, "::before").opacity === "1" && Number(getComputedStyle(raised, "::before").opacity) < 0.5,
+      `the selected key filled, the others tinted (${getComputedStyle(pressed, "::before").opacity}, ${getComputedStyle(raised, "::before").opacity})`);
+    check("F-4 console", getComputedStyle(pressed, "::after").boxShadow.includes("inset") && getComputedStyle(pressed, "::after").backgroundImage !== "none",
+      "the pressed-in shading lies over the selected key's fill");
+    check("F-4 console", getComputedStyle(pressed).color === getComputedStyle(raised).color, "the selected key's text keeps the others' color");
     const toggle = deep(consoleCard, "ha-control-switch")[0];
     check("F-4 console", getComputedStyle(toggle.shadowRoot.querySelector(".switch")).paddingLeft === "0px", "Home Assistant's toggle becomes a slide");
     const flatToggle = deep(flat, "ha-control-switch")[0];

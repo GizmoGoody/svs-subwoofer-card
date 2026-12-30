@@ -54,6 +54,8 @@ Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One car
 
 **Tap to connect**: a tap on the driver disconnects a connected subwoofer and reconnects one that is not connected. On a group with member subwoofers, it disconnects every member subwoofer when all are connected, and otherwise reconnects those that are not. To use the tap for something else, set **Icon tap behavior** (under Interactions) to **Home Assistant action** and pick the action. Every interaction under Interactions (Tap, Icon tap, Hold, Icon hold, Double tap, Icon double tap) offers **Toggle connection** and the views (see [Views](#views)).
 
+With every style, a preset or standby button that is not selected is faintly tinted in its color, and the selected one is filled in it, made darker or lighter only as far as its text needs. Every button's icon and text keep the card's text color.
+
 In place of the tile card's icon, the card shows a subwoofer driver. Its size follows the volume.
 
 ```yaml

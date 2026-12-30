@@ -54,7 +54,11 @@ let haControlSheet: CSSStyleSheet | undefined;
 
 /** Console: the SVS features' buttons become keys, and Home Assistant's toggles a slide. */
 export function styleControls(tileRoot: ShadowRoot | null | undefined, keys: boolean): void {
-  for (const el of findAllDeep(tileRoot, FEATURE_TAGS.join(", "))) el.toggleAttribute("svs-console", keys);
+  for (const el of findAllDeep(tileRoot, FEATURE_TAGS.join(", "))) {
+    el.toggleAttribute("svs-console", keys);
+    // The selected keys are filled for the style's text color
+    (el as Element & { fillKeys?: () => void }).fillKeys?.();
+  }
   for (const el of findAllDeep(tileRoot, "ha-control-switch")) {
     const root = el.shadowRoot;
     if (!root) continue;

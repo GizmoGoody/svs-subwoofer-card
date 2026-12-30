@@ -9,13 +9,17 @@
   // The gallery's cards that look different from the last release on
   // purpose: each card's name, and the part of the work that changed it
   window.svsExpectedDifferences = {};
-  // The standby badge is the card package's mode badge: its letter now sits in a dark grey circle
-  const STANDBY_CIRCLE = "the standby badge's letter sits in the card package's mode badge circle";
+  // The standby badge is the card package's mode badge: its letter now sits
+  // in a dark grey circle. The preset and standby keys follow the Prusa
+  // Connect card's rule: the selected key filled in its color (adjusted by
+  // fillKeys), the others faintly tinted, every key's text in the card's text color
+  const STANDBY_CIRCLE = "the standby badge's letter sits in the card package's mode badge circle, and the selected keys are filled as on the Prusa Connect card";
   for (const look of ["none · match", "black_ash · match", "black_ash · console", "black_oak · flat",
     "gloss_black · match", "gloss_white · console", "fabric · match", "grille · console"]) {
-    window.svsExpectedDifferences[`${look}   -15 dB · On`] = STANDBY_CIRCLE;
+    window.svsExpectedDifferences[`${look}   -15 dB · MEDIUM · On`] = STANDBY_CIRCLE;
   }
-  window.svsExpectedDifferences["Both   -15 dB"] = STANDBY_CIRCLE;
+  window.svsExpectedDifferences["Both   -15 dB · MEDIUM"] = STANDBY_CIRCLE;
+  window.svsExpectedDifferences["Panel   -15 dB"] = "the selected preset key is filled as on the Prusa Connect card";
 
   // The card, and its part and editor part that show one subwoofer
   const GROUP_CARD = "svs-subwoofer-card";
@@ -887,7 +891,7 @@
       expectEqual(pressed(calls), [], "the buttons pressed");
     });
 
-    await test("console: keys keep one color whether selected or not; preset keys at full strength", async () => {
+    await test("console: as on the Prusa card, the selected key filled in its color and pressed in, every key's text in the card's text color", async () => {
       const card = document.createElement("svs-subwoofer-card");
       card.setConfig({
         type: "custom:svs-subwoofer-card", entity: first, style: { finish: "fabric" }, features_options: { style: "console" },
@@ -903,16 +907,12 @@
         const off = keys.find((b) => b.getAttribute("aria-pressed") !== "true");
         if (!on || !off) continue;
         const tint = (b) => Number(getComputedStyle(b, "::before").opacity);
-        if (tint(on) !== tint(off)) throw new Error(`${feature.localName}: the selected key's tint is ${tint(on)}, the others' ${tint(off)}`);
-        // Preset keys show their colors at full strength, as the volume
-        // slider does; each picks its own text color for that
-        if (feature.localName === "svs-subwoofer-presets" && keys.some((b) => tint(b) !== 1)) {
-          throw new Error(`preset keys are not at full strength: ${keys.map(tint).join(", ")}`);
-        }
-        if (feature.localName === "svs-subwoofer-standby" && getComputedStyle(on).color !== getComputedStyle(off).color) {
-          throw new Error(`${feature.localName}: the selected key's text color differs`);
-        }
-        if (!getComputedStyle(on).boxShadow.includes("inset")) throw new Error(`${feature.localName}: the selected key does not look pressed in`);
+        if (tint(on) !== 1 || tint(off) >= 0.5) throw new Error(`${feature.localName}: the selected key's tint is ${tint(on)}, the others' ${tint(off)}`);
+        if (getComputedStyle(on).color !== getComputedStyle(off).color) throw new Error(`${feature.localName}: the selected key's text color differs`);
+        const fill = rgba(getComputedStyle(on, "::before").backgroundColor);
+        const ratio = contrast(over(rgba(getComputedStyle(on).color), fill), fill);
+        if (ratio < 4.5) throw new Error(`${feature.localName}: the selected key's text is ${ratio.toFixed(2)}:1 on its fill`);
+        if (!getComputedStyle(on, "::after").boxShadow.includes("inset")) throw new Error(`${feature.localName}: the selected key does not look pressed in`);
         if (getComputedStyle(on).transform === "none") throw new Error(`${feature.localName}: the selected key is not pressed down`);
       }
       if (!standby) throw new Error("no selected standby mode");
@@ -966,7 +966,7 @@
       expectEqual(row.data.device, deviceOf(first), "the member's device");
     });
 
-    await test("standby: the selected mode's text is readable from the first render", async () => {
+    await test("standby: the selected mode's text is readable on a white feature color", async () => {
       const card = document.createElement("svs-subwoofer-card");
       card.setConfig({
         type: "custom:svs-subwoofer-card", entity: first, style: { finish: "gloss_white" }, features_options: { style: "match" },
@@ -975,10 +975,13 @@
       card.hass = hass();
       card.style.setProperty("--feature-color", "#ffffff");
       stage().append(card);
-      const standby = await until(() => findDeep(card.shadowRoot, "svs-subwoofer-standby")?.style.getPropertyValue("--svs-on-color") && findDeep(card.shadowRoot, "svs-subwoofer-standby"), "the standby text color");
-      const color = standby.style.getPropertyValue("--svs-on-color");
-      const featureColor = getComputedStyle(standby).getPropertyValue("--feature-color").trim();
-      if (/^#f/i.test(featureColor) && color === "#fff") throw new Error(`white text on the feature color ${featureColor}`);
+      const standby = await until(() => findDeep(card.shadowRoot, "svs-subwoofer-standby")?.shadowRoot?.querySelector('button[aria-pressed="true"]') && findDeep(card.shadowRoot, "svs-subwoofer-standby"), "the selected standby mode");
+      const key = standby.shadowRoot.querySelector('button[aria-pressed="true"]');
+      const readable = () => {
+        const fill = rgba(getComputedStyle(key, "::before").backgroundColor);
+        return contrast(over(rgba(getComputedStyle(key).color), fill), fill) >= 4.5;
+      };
+      await until(readable, "the selected mode's text to read on its fill");
       const labels = [...(standby.shadowRoot ?? standby).querySelectorAll("*")].map((e) => e.textContent).join("|");
       if (/Auto On/i.test(labels)) throw new Error("the card says Auto On, not Auto");
       if (/\bON\b/.test(labels)) throw new Error("the card says ON, not On");
@@ -1165,13 +1168,16 @@
 
   // The cards in every finish, for screenshots; returns the area to capture
   // and each card's place in it. Every card gets the same fixed states, with
-  // every subwoofer connected, so two runs (the last release and this one)
-  // show the same thing.
+  // every subwoofer connected and on the MEDIUM preset (so a selected preset
+  // key shows), so two runs (the last release and this one) show the same thing.
   // With extras, it also shows cards the last release cannot be compared on.
   window.svsUiGallery = async (extras = false) => {
     const [first, second] = subVolumes();
     const states = { ...hass().states };
     for (const e of entities().filter((x) => x.translation_key === "connected")) states[e.entity_id] = { ...states[e.entity_id], state: "on" };
+    for (const e of entities().filter((x) => x.translation_key === "preset")) {
+      if (states[e.entity_id]?.attributes.options?.includes("MEDIUM")) states[e.entity_id] = { ...states[e.entity_id], state: "MEDIUM" };
+    }
     const shown = { ...hass(), states };
     const box = stage();
     box.replaceChildren();

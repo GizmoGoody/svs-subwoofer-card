@@ -10,10 +10,10 @@ import { presetLook, presetNames, presetStyleOf, shownPresets, type PresetLook }
 import { SvsFeature } from "./base";
 import { presetsShowOf } from "./defaults";
 
-import { presetStyles } from "./styles";
+import { buttonRowStyles } from "./styles";
 
 export class SvsPresets extends SvsFeature {
-  static override styles = presetStyles;
+  static override styles = buttonRowStyles;
   static override role = "preset" as const;
 
   static getStubConfig(): Config {
@@ -28,8 +28,6 @@ export class SvsPresets extends SvsFeature {
     const stateObj = this._stateObj;
     const names = presetNames(stateObj);
     const shown = shownPresets(this._config, names);
-    const on = this._textOn("var(--feature-color)");
-    if (on) this.style.setProperty("--svs-on-color", on);
     const off = unavailable(stateObj);
     const keys = presetStyleOf(this._config) === "cycle"
       ? [this._cycleButton(shown, names)]
@@ -40,7 +38,7 @@ export class SvsPresets extends SvsFeature {
   private _button(key: string, look: PresetLook, pressed: boolean, title: string, label: string, onClick: () => void,
     text?: string, cycle = false): TemplateResult {
     const color = look.color ? cssColor(look.color) : undefined;
-    const style = { "--c": color, "--svs-on-color": color ? this._textOn(color) : undefined };
+    const style = { "--c": color };
     const face = faceOf(presetsShowOf(this._config), look.icon);
     return html`<button type="button" class=${cycle ? "cycle" : ""} data-key=${key} title=${title} aria-label=${label}
       aria-pressed=${String(pressed)} style=${styleMap(style)} @click=${(ev: Event) => {
