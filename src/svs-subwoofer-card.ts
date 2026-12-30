@@ -13,12 +13,11 @@
 // member subwoofers below it on one surface (see card/card.ts). Each
 // subwoofer in it is Home Assistant's tile card, wrapped (see card/tile.ts).
 import { printBadge } from "@gizmogoody/card-package";
-import { CARD_TYPE, EDITOR_TYPE, OPTIONS_EDITOR_TYPE, TILE_TYPE, VERSION } from "./const";
+import { CARD_TYPE, EDITOR_TYPE, TILE_TYPE, VERSION } from "./const";
 import { define, type HomeAssistant } from "@gizmogoody/card-package";
 import { SvsSubwooferCard } from "./card/card";
 import { SvsSubwooferTile } from "./card/tile";
 import { SvsSubwooferCardEditor } from "./editor/card-editor";
-import { SvsSubwooferOptionsEditor } from "./editor/options-editor";
 import { FEATURES, SvsPresetsEditor, SvsStandbyEditor, SvsVolumeEditor } from "./features";
 import { isSvs, sibling } from "./subwoofer/device";
 
@@ -30,7 +29,6 @@ if (!customElements.get(CARD_TYPE)) {
   define(CARD_TYPE, SvsSubwooferCard);
   define(EDITOR_TYPE, SvsSubwooferCardEditor);
   define(TILE_TYPE, SvsSubwooferTile);
-  define(OPTIONS_EDITOR_TYPE, SvsSubwooferOptionsEditor);
 
   // Each feature is offered for any entity of a subwoofer or group that has its entity
   window.customCardFeatures = window.customCardFeatures || [];

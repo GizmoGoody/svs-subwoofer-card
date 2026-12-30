@@ -20,7 +20,6 @@
   // The card, and its part and editor part that show one subwoofer
   const GROUP_CARD = "svs-subwoofer-card";
   const PART = "svs-subwoofer-tile";
-  const PART_EDITOR = "svs-subwoofer-options-editor";
   // The card expanded at load, and always expanded (no interaction changes the view)
   const EXPANDED = { views: { card_load: "expanded" } };
   const CYCLE = "cycle";
@@ -106,11 +105,12 @@
     return { el, saved };
   }
 
-  // The tile card's editor inside one of our editors, once it has rendered
-  const tileEditorIn = (root, not) => until(() => [...(root.shadowRoot?.querySelectorAll("*") ?? [])].find(
-    (e) => e !== not && e.tagName.toLowerCase().endsWith("tile-card-editor") && e.shadowRoot?.querySelector("ha-form")), "the tile card editor");
-  // A single subwoofer's tile card editor, in the card's editor
-  const mainTileEditorIn = async (el) => tileEditorIn(await until(() => mainCardEditor(el), "the main subwoofer's editor"));
+  // The tile card's editors in the card's editor, once they have rendered:
+  // the main subwoofer's sits directly in the editor, and the member's in its tab
+  const isTileEditor = (e) => e.localName.endsWith("tile-card-editor") && e.shadowRoot?.querySelector("ha-form");
+  const mainTileEditorIn = (el) => until(() => [...(el.shadowRoot?.children ?? [])].find(isTileEditor), "the main subwoofer's tile card editor");
+  const memberTileEditorIn = (el) => until(() => [...(el.shadowRoot?.querySelector("#body")?.querySelectorAll("*") ?? [])].find(isTileEditor),
+    "the member's tile card editor");
   const mainForm = (tileEditor) => tileEditor.shadowRoot.querySelector("ha-form");
   const setFormValue = (form, changes) => form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, ...changes } } }));
   const featuresEditor = (tileEditor) => tileEditor.shadowRoot.querySelector("hui-card-features-editor");
@@ -161,9 +161,6 @@
   const calloutOf = (feature) => [...feature.shadowRoot.querySelectorAll("*")]
     .find((el) => !el.children.length && / dB$/.test(el.textContent) && !sliderOf(feature)?.contains(el));
   const visible = (el) => !!el && Number(getComputedStyle(el).opacity) > 0.5 && getComputedStyle(el).display !== "none";
-  // The main subwoofer's part of the editor: the one showing the tile card's options
-  const mainCardEditor = (panelEditor) => [...panelEditor.shadowRoot.querySelectorAll(PART_EDITOR)]
-    .find((e) => [...e.shadowRoot.querySelectorAll("*")].some((n) => n.localName.endsWith("tile-card-editor")));
   // What clips between an element and the card or panel around it
   const clippedBetween = (el, host) => {
     const found = [];
@@ -405,7 +402,7 @@
       const panel = hosted(`${GROUP_CARD}-editor`).el;
       panel.hass = withPreset;
       panel.setConfig({ type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first, members: [{ entity: first }] });
-      const row = await tileEditorIn(panel);
+      const row = await memberTileEditorIn(panel);
       const rowAttributes = Object.keys((await contextStates(mainForm(row)))?.[first]?.attributes ?? {});
       if (!rowAttributes.includes("preset")) throw new Error(`the row editor's states context has no preset: ${rowAttributes.join(", ")}`);
     });
@@ -501,34 +498,39 @@
       const tabs = () => [...el.shadowRoot.querySelectorAll('[role="tab"]')];
       await until(() => tabs().length === 1, "the tabs");
       expectEqual(tabs().map((t) => t.textContent), ["1"], "tab labels");
-      // As on the xTool card: the main subwoofer's tile card options first,
-      // untouched, then the SVS Subwoofer section, then the rows' section
+      // As on every card on the card package: the Subwoofer field, the main
+      // subwoofer's tile card options, untouched, then the SVS subwoofer
+      // section with Style, Badges, Views and Member subwoofers inside it
       const top = [...el.shadowRoot.children];
-      // Before the rewrite, the rows' section is beside the card's; now it is inside it
       const outer = top.filter((n) => n.localName === "ha-expansion-panel");
-      const sections = [...outer, ...outer[0].querySelectorAll("ha-expansion-panel")];
       expectEqual(outer.length, 1, "the outer sections");
-      expectEqual(sections.map((p) => p.querySelector('[slot="header"]')?.textContent.replace("SVS Subwoofer", "SVS subwoofer")), ["SVS subwoofer", "Views", "Member subwoofers"], "the sections");
-      // Views starts collapsed, as Prusa's does
-      const [svsSection, viewsSection, rowsSection] = sections;
-      if (!svsSection.expanded || viewsSection.expanded || !rowsSection.expanded) throw new Error("a section starts as it should not");
-      const cardAbove = await until(() => mainCardEditor(el), "the main subwoofer's editor");
-      if (!(cardAbove.compareDocumentPosition(svsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("the tile card options are not before the SVS Subwoofer section");
-      if ([...cardAbove.shadowRoot.querySelectorAll("ha-expansion-panel")].some((p) => p.checkVisibility())) throw new Error("the main subwoofer's options show the style options too");
-      // The main Subwoofer field (before the rewrite, the entity picker) says to choose the group subwoofer
-      const mainTile = await until(() => [...cardAbove.shadowRoot.querySelectorAll("*")].find((n) => n.localName.endsWith("tile-card-editor") && n.shadowRoot?.querySelector("ha-form")), "the main tile card options");
+      const [svsSection] = outer;
+      const titleOf = (p) => p.querySelector('[slot="header"]')?.textContent.trim();
+      const inner = [...svsSection.querySelectorAll("ha-expansion-panel")];
+      expectEqual([titleOf(svsSection), ...inner.map(titleOf)], ["SVS subwoofer", "Style", "Member subwoofers"], "the sections");
+      const [styleSection, rowsSection] = inner;
+      // Style starts collapsed, and Member subwoofers open
+      if (!svsSection.expanded || styleSection.expanded || !rowsSection.expanded) throw new Error("a section starts as it should not");
+      // Badges and Views: expandable fields of one form, between Style and Member subwoofers
+      const options = await until(() => svsSection.querySelector("ha-form#options"), "the Badges and Views form");
+      expectEqual(options.schema.filter((s) => s.type === "expandable").map((s) => s.title), ["Badges", "Views"], "the form's sections");
+      if (!(styleSection.compareDocumentPosition(options) & Node.DOCUMENT_POSITION_FOLLOWING)
+        || !(options.compareDocumentPosition(rowsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("Badges and Views are not between Style and Member subwoofers");
+      const mainTile = await mainTileEditorIn(el);
+      if (!(mainTile.compareDocumentPosition(svsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("the tile card options are not before the SVS subwoofer section");
+      // The Subwoofer field, above the tile card options, says to choose the group subwoofer
+      const subwooferForm = await until(() => top.find((n) => n.matches("ha-form.device-field")), "the Subwoofer field");
+      if (!(subwooferForm.compareDocumentPosition(mainTile) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("the Subwoofer field is not above the tile card options");
       const helperOf = (name) => mainForm(mainTile).computeHelper?.({ name });
-      const subwooferForm = await until(() => cardAbove.shadowRoot.querySelector("ha-form.subwoofer"), "the Subwoofer field");
       const mainHelper = subwooferForm.computeHelper(subwooferForm.schema[0]);
       expectEqual(mainHelper, "With Member subwoofers, choose their group subwoofer.", "the main subwoofer's helper");
       if (helperOf("features_position") === mainHelper) throw new Error("the other fields show the main subwoofer's helper");
-      const style = await until(() => svsSection.querySelector(PART_EDITOR), "the card's style options");
-      await until(() => [...style.shadowRoot.querySelectorAll("ha-form")].some((f) => f.schema?.some((s) => s.name === "finish")), "the Finish field");
-      if ([...style.shadowRoot.querySelectorAll("*")].some((n) => n.localName.endsWith("tile-card-editor"))) throw new Error("the SVS Subwoofer section shows the tile card's options");
+      await until(() => [...styleSection.querySelectorAll("ha-form")].some((f) => f.schema?.some((s) => s.name === "finish")), "the Finish field");
+      if ([...svsSection.querySelectorAll("*")].some((n) => n !== mainTile && n.localName.endsWith("tile-card-editor") && !rowsSection.contains(n))) throw new Error("the SVS subwoofer section shows the tile card's options");
       if (!rowsSection.querySelector('[role="tablist"]')) throw new Error("the tabs are not in the rows' section");
 
       // State content and features stay as edited (the first tab is open)
-      const tile = await tileEditorIn(el);
+      const tile = await memberTileEditorIn(el);
       setFormValue(mainForm(tile), { state_content: ["state", "preset"] });
       await until(() => same(mainForm(tile).data?.state_content, ["state", "preset"]), "the row's form to show two state contents");
       expectEqual(saved.at(-1).members[0].state_content, ["state", "preset"], "saved row state content");
@@ -546,7 +548,7 @@
       expectEqual(saved.at(-1).members[1].state_content, ["state", "preset"], "the copy's state content");
 
       // The card: its edits stay, and the rows are kept
-      const cardTile = await tileEditorIn(cardAbove);
+      const cardTile = mainTile;
       setFormValue(mainForm(cardTile), { state_content: ["state"] });
       await until(() => same(mainForm(cardTile).data?.state_content, ["state"]), "the card's form to show one state content");
       expectEqual(saved.at(-1).state_content, ["state"], "saved card state content");
@@ -659,7 +661,7 @@
       const shown = (button) => getComputedStyle(button).display !== "none";
 
       // The row's volume: shown and enabled; it copies the main subwoofer's
-      const rowTile = await tileEditorIn(panel);
+      const rowTile = await memberTileEditorIn(panel);
       await until(() => featuresEditor(rowTile), "the row's features list");
       const row = open(rowTile, 0, rowVolume);
       await until(() => row.button && shown(row.button), "the row's Copy from main");
@@ -672,8 +674,7 @@
 
       // The main subwoofer's own volume, even with the same settings: Copy to
       // members instead, which puts its settings on every row
-      const cardEditor = await until(() => mainCardEditor(panel), "the main subwoofer's editor");
-      const mainTile = await tileEditorIn(cardEditor);
+      const mainTile = await mainTileEditorIn(panel);
       await until(() => featuresEditor(mainTile), "the main subwoofer's features list");
       const changed = { ...main, min: -45 };
       const own = open(mainTile, 0, main);
@@ -943,7 +944,7 @@
       const { el, saved } = hosted("svs-subwoofer-card-editor");
       el.setConfig({ type: "custom:svs-subwoofer-card", entity: first });
       const tile = await mainTileEditorIn(el);
-      const form = await until(() => mainCardEditor(el)?.shadowRoot.querySelector("ha-form.subwoofer"), "the Subwoofer field");
+      const form = await until(() => [...el.shadowRoot.children].find((n) => n.matches("ha-form.device-field")), "the Subwoofer field");
       expectEqual([form.computeLabel(form.schema[0]), form.data.device], ["Subwoofer", deviceOf(first)], "its label and device");
       if (JSON.stringify(mainForm(tile).schema).includes('"name":"entity"')) throw new Error("the tile card's entity picker still shows");
       await until(() => form.shadowRoot?.querySelector("ha-selector-device, ha-selector"), "Home Assistant's device picker on the page");
@@ -960,7 +961,7 @@
       stage().replaceChildren();
       const panel = hosted("svs-subwoofer-card-editor").el;
       panel.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume(), members: [{ entity: first }] });
-      const row = await until(() => panel.shadowRoot.querySelector("#body ha-form.subwoofer"), "the member's Subwoofer field");
+      const row = await until(() => panel.shadowRoot.querySelector("#body ha-form.device-field"), "the member's Subwoofer field");
       expectEqual(row.schema[0].selector.device.entity, [{ integration: "svs_subwoofer", domain: "binary_sensor", device_class: "connectivity" }], "single subwoofers only");
       expectEqual(row.data.device, deviceOf(first), "the member's device");
     });

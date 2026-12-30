@@ -20,7 +20,11 @@
   const fieldNames = (tile) => tile.fields.map((f) => (typeof f === "string" ? f : f.name));
   const ownForms = (editor) => [...editor.shadowRoot.querySelectorAll("ha-form")];
   const formWith = (editor, name) => deep(editor, "ha-form").find((f) => f.fields.includes(name));
-  const headings = (editor) => deep(editor, '[slot="header"]').filter((h) => h.checkVisibility()).map((h) => textOf(h));
+  // The sections' names, in order: Home Assistant's sections, and the form's expandable ones (titled in its schema)
+  const headings = (editor) => deep(editor, '[slot="header"], ha-form').filter((h) => h.localName === "ha-form" || h.checkVisibility())
+    .flatMap((h) => (h.localName === "ha-form" ? (h.schema ?? []).filter((s) => s.type === "expandable").map((s) => s.title) : [textOf(h)]));
+  // Which expandable section of a form a field is in
+  const sectionOf = (form, name) => (form.schema ?? []).find((s) => s.type === "expandable" && s.schema.some((f) => f.name === name))?.title;
   const buttonNamed = (root, text) => deep(root, "ha-button").find((b) => textOf(b) === text);
   const iconButton = (root, label) => deep(root, "ha-icon-button").find((b) => b.getAttribute("aria-label") === label);
   const optionLabels = (field) => field.selector.select.options.map((o) => (typeof o === "string" ? o : o.label));
@@ -64,19 +68,22 @@
     const finishForm = formWith(editor, "finish");
     check("E-1 finishes", same(optionLabels(finishForm.field("finish")), ["None (theme)", "Premium Black Ash", "Black Oak Real Wood Veneer", "Piano Gloss Black", "Piano Gloss White", "Fabric", "Grille"]),
       optionLabels(finishForm.field("finish")).join(", "));
-    const options = formWith(editor, "bluetooth");
-    check("E-1 fields", same(options.fields, ["bluetooth", "driver_ring", "standby_badge", "vibration"]), `without a finish: ${options.fields.join(", ")}`);
+    const look = formWith(editor, "driver_ring"), options = formWith(editor, "connection");
+    check("E-1 fields", same(look.fields, ["driver_ring", "vibration"]) && same(options.fields, ["connection", "standby", "card_load"]), `without a finish: ${look.fields.join(", ")}; ${options.fields.join(", ")}`);
+    check("E-1 sections", same(headings(editor), ["SVS subwoofer", "Style", "Badges", "Views", "Member subwoofers"]) && sectionOf(options, "connection") === "Badges" && sectionOf(options, "standby") === "Badges"
+      && !!deep(editor, "ha-expansion-panel").find((p) => textOf(p.querySelector(':scope > [slot="header"]')) === "Style")?.contains(look), headings(editor).join(", "));
 
     // E-6: the labels and helpers
     const texts = {
-      bluetooth: ["Connection badge", "Shown at the bottom right of the driver. Show: whether the subwoofer is connected. On a group with member subwoofers: whether all, some or none are."],
+      connection: ["Connection badge", "Shown at the bottom right of the card's icon. Show: whether the subwoofer is connected. On a group with member subwoofers: whether all, some or none are."],
       driver_ring: ["Driver ring", "In the active preset's color, or the volume threshold's color."],
-      standby_badge: ["Standby mode badge", "A letter on the driver for the standby mode: A (Auto), O (On) or T (Trigger)."],
+      standby: ["Standby mode badge", "Shown at the bottom left of the card's icon: a letter for the standby mode, A (Auto), O (On) or T (Trigger)."],
       vibration: ["Shake when the volume or preset changes", "The driver shakes harder at a higher volume. It stays still for anyone who has reduced motion turned on."],
     };
-    const wrong = Object.entries(texts).filter(([name, [label, helper]]) => options.label(name) !== label || options.helper(name) !== helper).map(([n]) => n);
+    const formOf = (name) => (look.fields.includes(name) ? look : options);
+    const wrong = Object.entries(texts).filter(([name, [label, helper]]) => formOf(name).label(name) !== label || formOf(name).helper(name) !== helper).map(([n]) => n);
     check("E-6 texts", !wrong.length, `labels and helpers (${wrong.join(", ") || "as written"})`);
-    check("E-6 texts", same(optionLabels(options.field("bluetooth")), ["Show", "Show only when not connected", "Hide"]), optionLabels(options.field("bluetooth")).join(", "));
+    check("E-6 texts", same(optionLabels(options.field("connection")), ["Show", "Show only when not connected", "Hide"]), optionLabels(options.field("connection")).join(", "));
 
     // E-2: the tile card's editor without the icon options; above it, the Subwoofer field: a device of the integration, saved as its volume
     check("E-2 tile editor", !fieldNames(tile).includes("icon") && !fieldNames(tile).includes("show_entity_picture") && fieldNames(tile).includes("color"), tile.fields.join(", "));
@@ -97,6 +104,8 @@
       picker.edit({ device: "dev_right" });
       check("E-2 subwoofer", last(editor).entity === RIGHT, `the device's volume is saved (${last(editor).entity})`);
       editor.setConfig(last(editor));
+      // The field compares a pick with the subwoofer it last showed
+      await wait(30);
       picker.edit({ device: "dev_left" });
       editor.setConfig(last(editor));
       await wait(30);
@@ -121,8 +130,8 @@
       JSON.stringify(last(editor)));
     editor.setConfig(last(editor));
     await settle();
-    const finished = formWith(editor, "bluetooth");
-    check("E-5 finish", same(finished.fields, ["features_style", "bluetooth", "driver_ring", "standby_badge", "vibration"]), finished.fields.join(", "));
+    const finished = formWith(editor, "driver_ring");
+    check("E-5 finish", same(finished.fields, ["features_style", "driver_ring", "vibration"]), finished.fields.join(", "));
     check("E-5 finish", same(optionLabels(finished.field("features_style")), ["Match style", "Flat", "Console"]),
       optionLabels(finished.field("features_style")).join(", "));
     check("E-6 texts", finished.helper("features_style") === "How the features' controls sit on the finish. Console: each control sits in a channel pressed into the finish.",
@@ -150,8 +159,8 @@
       check("O-3 editor", same(last(old), { type: "custom:svs-subwoofer-card", entity: BOTH, style: { finish: "black_oak", pattern: 5 }, badges: { connection: "disconnected", standby: true },
         vibration: false, members: [{ entity: LEFT, badges: { connection: false } }] }), JSON.stringify(last(old)));
       // E-3: the badge's list holds text; what is saved is true, disconnected or false
-      const badge = formWith(old, "bluetooth");
-      const savedAs = (choice) => { badge.edit({ bluetooth: choice }); return last(old).badges?.connection ?? true; };
+      const badge = formWith(old, "connection");
+      const savedAs = (choice) => { badge.edit({ badges: { ...badge.data.badges, connection: choice } }); return last(old).badges?.connection ?? true; };
       check("E-3 badge", same(["false", "true", "disconnected"].map(savedAs), [false, true, "disconnected"]), "Hide, Show and Show only when not connected");
       const sent = old.sent.length;
       old.setConfig(last(old));
@@ -223,7 +232,7 @@
     const tabs = deep(panel, '[role="tab"]');
 
     // PE-1: the card's options, then SVS subwoofer, then Member subwoofers with numbered tabs
-    check("PE-1 layout", same(headings(panel), ["SVS subwoofer", "Views", "Member subwoofers"]), headings(panel).join(", "));
+    check("PE-1 layout", same(headings(panel), ["SVS subwoofer", "Style", "Badges", "Views", "Member subwoofers"]), headings(panel).join(", "));
     // Before the rewrite, two sections side by side
     const inside = deep(panel, "ha-expansion-panel").filter((p) => /^Member subwoofers/.test(textOf(p.querySelector(':scope > [slot="header"]'))));
     check("PE-1 layout", (inside.length === 1 && !!inside[0].parentElement.closest("ha-expansion-panel")), "Member subwoofers is inside SVS subwoofer");
@@ -261,13 +270,12 @@
 
     // PE-6: When the card loads, in Views, only while an interaction changes the view
     const loadForm = () => formWith(panel, "card_load");
-    const viewsSection = () => deep(panel, "ha-expansion-panel").find((p) => textOf(p.querySelector(':scope > [slot="header"]')) === "Views");
-    check("PE-6 load", !!loadForm() && !!viewsSection()?.contains(loadForm()), "When the card loads, in Views");
+    check("PE-6 load", !!loadForm() && sectionOf(loadForm(), "card_load") === "Views", "When the card loads, in Views");
     {
       const form = loadForm();
-      check("PE-6 load", form.label("card_load") === "When the card loads" && same(optionLabels(form.field("card_load")), ["Collapsed", "Expanded"]) && form.data.card_load === "collapsed"
+      check("PE-6 load", form.label("card_load") === "When the card loads" && same(optionLabels(form.field("card_load")), ["Collapsed", "Expanded"]) && form.data.views.card_load === "collapsed"
         && form.helper("card_load") === "The view the first time the card loads in this browser; after that, the card loads in the view it was left in. Collapsed: shows only the title row.", form.helper("card_load"));
-      form.edit({ card_load: "expanded" });
+      form.edit({ views: { card_load: "expanded" } });
       check("PE-6 load", same(last(panel).views, { card_load: "expanded" }), JSON.stringify(last(panel).views));
       panel.setConfig(last(panel));
       main.change({ ...main.config, [TAP]: "action", [DOUBLE]: "action" });

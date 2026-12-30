@@ -1,16 +1,22 @@
-// The card's editor: the main subwoofer's tile card options, the SVS
-// Subwoofer section, then the member subwoofers, laid out like Home
-// Assistant's stack card editor: a numbered tab for each member subwoofer
+// The card's editor, as every GizmoGoody card's: the Subwoofer field, the
+// main subwoofer's tile card options, then the SVS subwoofer section with
+// Style, Badges, Views and Member subwoofers. The member subwoofers are laid
+// out like Home Assistant's stack card editor: a numbered tab for each one
 // (edited like any tile card), and a plus button that adds one.
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
-import { DOMAIN, OPTIONS_EDITOR_TYPE, TILE_EDITOR_TYPE, VOLUME_TYPE } from "../const";
-import { cardLoadField, copy, createTileEditor, fire, same, select, type TileEditor, StatesProvider, type Config, type HomeAssistant } from "@gizmogoody/card-package";
-import { defaultMemberNames, subwoofers, withSubwooferAttributes } from "../subwoofer/device";
+import { styleMap } from "lit/directives/style-map.js";
+import { DOMAIN, FINISHES, RANDOMIZE_LABEL, TILE_EDITOR_TYPE, VOLUME_TYPE } from "../const";
+import {
+  cardLoadField, CONNECTION_BADGE, connectionBadgeField, copy, createTileEditor, deviceField, editorStyles, featuresStyleField, fire, innerSection, memo,
+  productSection, same, select, StatesProvider, type Config, type HomeAssistant, type TileEditor,
+} from "@gizmogoody/card-package";
+import { connectionSensors, defaultMemberNames, subwoofers, svsVolumes, withSubwooferAttributes } from "../subwoofer/device";
 import { markCardVolume, markMainFeature } from "../features/editors";
 import { convert } from "../card/convert";
-import { CARD_LOADS, cardLoadOf, MEMBER_INTERACTIONS, MEMBERS_KEYS, membersOf, minimal, newMember, tileConfig, viewChanges } from "../card/options";
-import { editorStyles, type SvsSubwooferOptionsEditor } from "./options-editor";
-import { subwooferPicker } from "./subwoofer-picker";
+import {
+  badgesOf, CARD_LOADS, cardInteractions, cardLoadOf, featuresStyleOf, finishOf, MEMBER_INTERACTIONS, MEMBERS_KEYS, membersOf, minimal, newMember,
+  OWN_KEYS, patternOf, tileConfig, viewChanges,
+} from "../card/options";
 
 // Material Design Icons used by the editor
 const MDI = {
@@ -22,17 +28,23 @@ const MDI = {
 };
 
 const VOLUME = `custom:${VOLUME_TYPE}`;
-const label = (s: Config) => s.label;
+const label = (s: Config) => s.label ?? s.title ?? s.name;
 const helper = (s: Config) => s.helper;
 
-// The integration's icon, in color, marks the card's own section; the sections inside it have none
-const SECTION_ICON = html`<ha-domain-icon slot="leading-icon" .domain=${DOMAIN} brand-fallback></ha-domain-icon>`;
+/** The Subwoofer field's devices: every SVS device with a volume, or only single subwoofers (a group has no connection sensor of its own). */
+const subwooferFilter = (singles: boolean): Config => ({
+  integration: DOMAIN,
+  entity: [singles ? { integration: DOMAIN, domain: "binary_sensor", device_class: "connectivity" } : { integration: DOMAIN, domain: "number" }],
+});
+/** A device's volume entity: what the card saves for a subwoofer. */
+const volumeOf = (hass: HomeAssistant | undefined, device: string): string | undefined =>
+  svsVolumes(hass).find((id) => hass?.entities?.[id]?.device_id === device);
+
+const FINISH_SCHEMA = [{ name: "finish", label: "Finish", selector: select(FINISHES) }];
 
 export class SvsSubwooferCardEditor extends LitElement {
   static override styles = [editorStyles, css`
-    .content { display: block; }
-    /* A section inside the card's section */
-    .inner { margin: 0 12px 12px; }
+    .row { display: flex; align-items: center; gap: 12px; }
     .hint { margin: 0 0 8px; color: var(--secondary-text-color); font-size: var(--ha-font-size-s, 12px); }
     .toolbar { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--divider-color); margin-bottom: 16px; }
     .tabs { display: flex; flex: 1; gap: 4px; overflow-x: auto; }
@@ -44,7 +56,7 @@ export class SvsSubwooferCardEditor extends LitElement {
     .tab:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
     .row-options { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-bottom: 8px; }
     #body ha-form { display: block; margin-top: 24px; }
-    #body ha-form.subwoofer { margin: 0 0 24px; }
+    #body ha-form.device-field { margin: 0 0 24px; }
   `];
 
   private _hass?: HomeAssistant;
@@ -52,9 +64,9 @@ export class SvsSubwooferCardEditor extends LitElement {
   private _lovelace?: unknown;
   // The selected tab: a member subwoofer's index, or "add"
   private _selected: number | "add" = 0;
-  // The main subwoofer's tile card options, and the card's own options
-  private _mainEditor?: SvsSubwooferOptionsEditor;
-  private _styleEditor?: SvsSubwooferOptionsEditor;
+  // The main subwoofer's tile card options, once Home Assistant has loaded them
+  private _mainEditor?: TileEditor;
+  private _mainLoading?: Promise<void>;
   // The selected member subwoofer's tile card editor, and the index it is for
   private _memberEditor?: TileEditor;
   private _memberIndex?: number;
@@ -64,9 +76,7 @@ export class SvsSubwooferCardEditor extends LitElement {
 
   set hass(hass: HomeAssistant) {
     this._hass = hass;
-    if (this._mainEditor) this._mainEditor.hass = hass;
-    if (this._styleEditor) this._styleEditor.hass = hass;
-    this._setMemberHass();
+    this._setTileHass();
     if (!this._built) this._show();
   }
 
@@ -107,14 +117,31 @@ export class SvsSubwooferCardEditor extends LitElement {
   private _fire(config: Config): void {
     config = minimal(config);
     this._config = config;
-    this._setMemberEntities();
+    this._setTileHass();
     fire(this, "config-changed", { config });
     this.requestUpdate();
   }
 
-  /** The main subwoofer's interaction menus cover the member subwoofers, as they are now. */
-  private _setMemberEntities(): void {
-    if (this._mainEditor) this._mainEditor.memberEntities = this._members.map((m) => m.entity);
+  /**
+   * The tile editors' hass, and the states their State content pickers read
+   * (from the states context), with the subwoofer attributes; and what the
+   * main subwoofer's interaction menus offer, for its member subwoofers as
+   * they are now.
+   */
+  private _setTileHass(): void {
+    const hass = this._hass, c = this._config;
+    if (!hass || !c) return;
+    const member = typeof this._memberIndex === "number" ? this._members[this._memberIndex] : undefined;
+    const main = withSubwooferAttributes(hass, c.entity);
+    const both = member ? withSubwooferAttributes(main, member.entity) : main;
+    this._statesProvider.states = both.states;
+    if (this._mainEditor) {
+      this._mainEditor.hass = main;
+      const members = this._members.map((m) => m.entity);
+      const connects = connectionSensors(hass, c.entity).length ? "subwoofer" : connectionSensors(hass, c.entity, members).length ? "members" : undefined;
+      this._mainEditor.cardInteractions = cardInteractions(connects, members.length > 0);
+    }
+    if (this._memberEditor && member) this._memberEditor.hass = withSubwooferAttributes(hass, member.entity);
   }
 
   private _show(): void {
@@ -126,17 +153,12 @@ export class SvsSubwooferCardEditor extends LitElement {
     this.requestUpdate();
   }
 
-  // First the main subwoofer's tile card options, then the SVS subwoofer
-  // section with the card's own options: two parts of the same card
+  // The main subwoofer's tile card options: made once, and handed the card's settings after
   private _showCard(): void {
-    if (!this._mainEditor) {
-      this._styleEditor = document.createElement(OPTIONS_EDITOR_TYPE) as SvsSubwooferOptionsEditor;
-      this._styleEditor.svsPart = "style";
-      this._mainEditor = document.createElement(OPTIONS_EDITOR_TYPE) as SvsSubwooferOptionsEditor;
-      this._mainEditor.svsPart = "tile";
-      this._mainEditor.entityHelper = "With Member subwoofers, choose their group subwoofer.";
-      // The main subwoofer's volume settings can be copied to every member subwoofer
-      this._mainEditor.addEventListener("edit-sub-element", (ev) => {
+    this._mainLoading ??= (async () => {
+      const editor = await createTileEditor({ type: TILE_EDITOR_TYPE, entity: this._config!.entity, interactions: cardInteractions(undefined, false) });
+      // The main subwoofer's features: the compact view's switch, and its volume settings can be copied to every member subwoofer
+      editor.addEventListener("edit-sub-element", (ev) => {
         const feature = (ev as CustomEvent).detail?.config;
         markMainFeature(feature ?? null);
         markCardVolume(feature?.type === VOLUME ? {
@@ -145,27 +167,24 @@ export class SvsSubwooferCardEditor extends LitElement {
           copyTo: (volume) => this._copyVolumeToMembers(volume),
         } : null);
       });
-      for (const editor of [this._styleEditor, this._mainEditor]) {
-        editor.addEventListener("config-changed", (ev) => {
-          ev.stopPropagation();
-          const card = (ev as CustomEvent).detail.config;
-          const keep = Object.fromEntries(MEMBERS_KEYS.filter((k) => k in this._config!).map((k) => [k, this._config![k]]));
-          this._fire({ ...card, ...keep, type: this._config!.type });
-          // Editors show a change only when handed their configuration back
-          // (Home Assistant does this for a card's own editor)
-          this._styleEditor!.setConfig(card);
-          this._mainEditor!.setConfig(card);
-        });
-      }
-    }
-    this._setMemberEntities();
-    const card = { ...this._config };
-    for (const key of MEMBERS_KEYS) delete card[key];
-    for (const editor of [this._styleEditor!, this._mainEditor]) {
-      editor.hass = this._hass!;
+      editor.addEventListener("config-changed", (ev) => {
+        // The tile card's options changed: the card's own and the member subwoofers stay
+        ev.stopPropagation();
+        const c = this._config!;
+        const keep = Object.fromEntries([...OWN_KEYS, ...MEMBERS_KEYS].filter((k) => k in c).map((k) => [k, c[k]]));
+        const next: Config = { ...(ev as CustomEvent).detail.config, ...keep, type: c.type };
+        // Always on: the driver is shown there
+        delete next.show_entity_picture;
+        this._fire(next);
+        // The tile editor shows a change only once its configuration is handed back
+        editor.setConfig(tileConfig(this._config!));
+      });
       if (this._lovelace) editor.lovelace = this._lovelace;
-      editor.setConfig(card);
-    }
+      this._mainEditor = editor;
+      this._setTileHass();
+      this.requestUpdate();
+    })();
+    this._mainLoading.then(() => this._mainEditor?.setConfig(tileConfig(this._config!)));
   }
 
   // The main subwoofer's volume settings on every member subwoofer: each one's volume feature is replaced (or added)
@@ -202,7 +221,7 @@ export class SvsSubwooferCardEditor extends LitElement {
     if (!member) return;
     if (this._memberIndex === index && this._memberEditor) {
       this._memberEditor.setConfig(tileConfig({ ...member, type: "tile" }));
-      this._setMemberHass();
+      this._setTileHass();
       return;
     }
     this._memberIndex = index;
@@ -231,69 +250,125 @@ export class SvsSubwooferCardEditor extends LitElement {
       // The tile editor shows a change (a removed state content, an added
       // feature) only once its configuration is handed back
       editor.setConfig(config);
-      this._setMemberHass();
+      this._setTileHass();
     });
     this._memberEditor = editor;
-    this._setMemberHass();
+    this._setTileHass();
     if (this._lovelace) editor.lovelace = this._lovelace;
     editor.setConfig(tileConfig({ ...member, type: "tile" }));
     this.requestUpdate();
   }
 
-  /** The member's tile editor's hass, and the states context it reads, with the subwoofer attributes. */
-  private _setMemberHass(): void {
-    const editor = this._memberEditor;
-    const member = typeof this._memberIndex === "number" ? this._members[this._memberIndex] : undefined;
-    if (!editor || !this._hass || !member) return;
-    const hass = withSubwooferAttributes(this._hass, member.entity);
-    this._statesProvider.states = hass.states;
-    editor.hass = hass;
-  }
-
   protected override render(): TemplateResult | typeof nothing {
-    if (!this._config || !this._hass) return nothing;
-    const members = this._members;
-    return html`${this._mainEditor ?? nothing}
-      <ha-expansion-panel outlined expanded>
-        ${SECTION_ICON}
-        <div slot="header" role="heading" aria-level="3">SVS subwoofer</div>
-        ${this._styleEditor ?? nothing}
-        ${this._viewsSection()}
-        <ha-expansion-panel class="inner" outlined expanded>
-          <div slot="header" role="heading" aria-level="4">Member subwoofers</div>
-          <div class="content">
-            <p class="hint">Recommended: the subwoofers in the main subwoofer's group, so each one can also be adjusted on its own. Each numbered tab is one member subwoofer; the plus button adds one.</p>
-            <div class="toolbar">
-              <div class="tabs" role="tablist" aria-label="Member subwoofers">${members.map((m, i) => html`
-                <button type="button" class="tab" role="tab" aria-selected=${String(this._selected === i)}
-                  title=${m.name || defaultMemberNames(this._hass, [m.entity])[m.entity] || m.entity}
-                  @click=${() => this._select(i)}>${i + 1}</button>`)}</div>
-              <ha-icon-button .path=${MDI.plus} .label=${"Add a subwoofer"} @click=${() => this._select("add")}></ha-icon-button>
-            </div>
-            <div id="body">${this._selected === "add" ? this._addForm() : this._memberBody(this._selected)}</div>
-          </div>
-        </ha-expansion-panel>
-      </ha-expansion-panel>`;
+    const c = this._config, hass = this._hass;
+    if (!c || !hass) return nothing;
+    return html`${deviceField({
+        hass, label: "Subwoofer", filter: subwooferFilter(false), entity: c.entity,
+        helper: "With Member subwoofers, choose their group subwoofer.",
+        entityOf: (device) => volumeOf(hass, device),
+        picked: (entity) => this._fire({ ...this._config, entity }),
+      })}
+      ${this._mainEditor ?? nothing}
+      ${productSection(hass, DOMAIN, "SVS subwoofer", html`
+        ${innerSection("Style", this._style(c))}
+        <ha-form id="options" .hass=${hass} .schema=${memo(this._optionsSchema(c))} .data=${this._optionsData(c)}
+          .computeLabel=${label} .computeHelper=${helper} @value-changed=${this._optionsChanged}></ha-form>
+        ${innerSection("Member subwoofers", this._membersContent(), { expanded: true })}`)}`;
   }
 
-  // The view when the card loads: only while an interaction changes the view
-  private _viewsSection(): TemplateResult | typeof nothing {
-    const c = this._config!;
-    if (!viewChanges(c)) return nothing;
-    const schema = [cardLoadField(cardLoadOf(c), CARD_LOADS, {
-      expanded: membersOf(c).length ? "Expanded: shows every feature and the member subwoofers." : "Expanded: shows every feature.",
-    })];
-    return html`<ha-expansion-panel class="inner" outlined>
-      <div slot="header" role="heading" aria-level="4">Views</div>
-      <div class="content">
-        <ha-form .hass=${this._hass} .schema=${schema} .computeLabel=${label} .computeHelper=${helper}
-          .data=${{ card_load: cardLoadOf(c) }}
-          @value-changed=${(ev: CustomEvent) => {
-            ev.stopPropagation();
-            this._fire({ ...this._config, views: { card_load: ev.detail.value.card_load } });
-          }}></ha-form>
+  // Style: the finish and how the features sit on it, the driver ring and the shake
+  private _style(c: Config): TemplateResult {
+    const finish = finishOf(c), randomize = RANDOMIZE_LABEL[finish];
+    const schema = memo([
+      ...(finish === "none" ? [] : [{ ...featuresStyleField(featuresStyleOf(c), "finish"), name: "features_style" }]),
+      { name: "driver_ring", label: "Driver ring", helper: "In the active preset's color, or the volume threshold's color.", selector: { boolean: {} } },
+      {
+        name: "vibration", label: "Shake when the volume or preset changes",
+        helper: "The driver shakes harder at a higher volume. It stays still for anyone who has reduced motion turned on.", selector: { boolean: {} },
+      },
+    ]);
+    return html`<ha-form id="finish" .hass=${this._hass} .schema=${FINISH_SCHEMA} .data=${{ finish }} .computeLabel=${label}
+        .computeHelper=${helper} @value-changed=${this._styleChanged}></ha-form>
+      <div class="row" style=${styleMap({ display: randomize ? undefined : "none" })}>
+        <ha-button @click=${this._randomize}>${randomize ?? ""}</ha-button>
       </div>
-    </ha-expansion-panel>`;
+      <ha-form id="look" .hass=${this._hass} .schema=${schema} .computeLabel=${label} .computeHelper=${helper}
+        .data=${{ features_style: featuresStyleOf(c), driver_ring: c.driver_ring !== false, vibration: c.vibration !== false }}
+        @value-changed=${this._styleChanged}></ha-form>`;
+  }
+
+  // Either Style form changed: both forms' values make the card's options
+  private _styleChanged = (ev: CustomEvent): void => {
+    ev.stopPropagation();
+    const c = this._config!;
+    const v = { finish: finishOf(c), features_style: featuresStyleOf(c), driver_ring: c.driver_ring !== false, vibration: c.vibration !== false, ...ev.detail.value };
+    this._fire({
+      ...c, style: { finish: v.finish, pattern: patternOf(c) }, features_options: { style: v.features_style },
+      driver_ring: v.driver_ring, vibration: v.vibration,
+    });
+  };
+
+  private _randomize = (): void => {
+    this._fire({ ...this._config, style: { finish: finishOf(this._config), pattern: 1 + Math.floor(Math.random() * 99999) } });
+  };
+
+  // Badges, and Views (only while an interaction changes the view), as the Prusa Connect card has them
+  private _optionsSchema(c: Config): Config[] {
+    const members = membersOf(c).length > 0;
+    return [
+      {
+        type: "expandable", name: "badges", title: "Badges",
+        schema: [
+          connectionBadgeField(badgesOf(c).connection, "subwoofer", {
+            true: "Show: whether the subwoofer is connected. On a group with member subwoofers: whether all, some or none are.",
+            disconnected: "Show only when not connected: only while the subwoofer is not connected. On a group with member subwoofers: while any of them is not.",
+          }),
+          {
+            name: "standby", label: "Standby mode badge",
+            helper: "Shown at the bottom left of the card's icon: a letter for the standby mode, A (Auto), O (On) or T (Trigger).", selector: { boolean: {} },
+          },
+        ],
+      },
+      ...(viewChanges(c) ? [{
+        type: "expandable", name: "views", title: "Views",
+        schema: [cardLoadField(cardLoadOf(c), CARD_LOADS, {
+          expanded: members ? "Expanded: shows every feature and the member subwoofers." : "Expanded: shows every feature.",
+        })],
+      }] : []),
+    ];
+  }
+
+  // The forms' lists hold text only: the connection badge's values as text
+  private _optionsData(c: Config): Config {
+    const badges = badgesOf(c);
+    return { badges: { connection: String(badges.connection), standby: badges.standby }, views: { card_load: cardLoadOf(c) } };
+  }
+
+  private _optionsChanged = (ev: CustomEvent): void => {
+    ev.stopPropagation();
+    const { badges = {}, views = {} } = ev.detail.value;
+    const c = this._config!;
+    const connection = CONNECTION_BADGE.find(([value]) => String(value) === String(badges.connection))?.[0] ?? badgesOf(c).connection;
+    this._fire({
+      ...c, badges: { connection, standby: badges.standby ?? badgesOf(c).standby },
+      views: { card_load: views.card_load ?? cardLoadOf(c) },
+    });
+  };
+
+  // Member subwoofers: numbered tabs, and the selected one's settings
+  private _membersContent(): TemplateResult {
+    const members = this._members;
+    return html`<p class="hint">Recommended: the subwoofers in the main subwoofer's group, so each one can also be adjusted on its own. Each numbered tab is one member subwoofer; the plus button adds one.</p>
+      <div>
+        <div class="toolbar">
+          <div class="tabs" role="tablist" aria-label="Member subwoofers">${members.map((m, i) => html`
+            <button type="button" class="tab" role="tab" aria-selected=${String(this._selected === i)}
+              title=${m.name || defaultMemberNames(this._hass, [m.entity])[m.entity] || m.entity}
+              @click=${() => this._select(i)}>${i + 1}</button>`)}</div>
+          <ha-icon-button .path=${MDI.plus} .label=${"Add a subwoofer"} @click=${() => this._select("add")}></ha-icon-button>
+        </div>
+        <div id="body">${this._selected === "add" ? this._addForm() : this._memberBody(this._selected)}</div>
+      </div>`;
   }
 
   // Adding a subwoofer: those not in the card yet, alphabetical by name
@@ -339,13 +414,17 @@ export class SvsSubwooferCardEditor extends LitElement {
         ${button(MDI.right, "Move after", index === members.length - 1, () => move(1))}
         ${button(MDI.delete, "Remove this subwoofer", false, remove)}
       </div>
-      ${subwooferPicker(this._hass, members[index].entity, true, undefined, (entity) => {
-        const now = this._members;
-        if (!now[index] || now[index].entity === entity) return;
-        const next = [...now];
-        next[index] = { ...now[index], entity };
-        this._fire({ ...this._config, members: next });
-        this._loadMember(index);
+      ${deviceField({
+        hass: this._hass, label: "Subwoofer", filter: subwooferFilter(true), entity: members[index].entity,
+        entityOf: (device) => volumeOf(this._hass, device),
+        picked: (entity) => {
+          const now = this._members;
+          if (!now[index] || now[index].entity === entity) return;
+          const next = [...now];
+          next[index] = { ...now[index], entity };
+          this._fire({ ...this._config, members: next });
+          this._loadMember(index);
+        },
       })}
       ${this._memberIndex === index ? this._memberEditor ?? nothing : nothing}`;
   }
