@@ -143,8 +143,9 @@ try {
       throw new Error(`Home Assistant or the ${label} card did not load: ${JSON.stringify(loaded)}`);
     }
     await evaluate(readFileSync(pageScript, "utf8"));
-    // Which card file this page runs, told apart by its documentation link
-    return evaluate(`(window.customCards ?? []).find((c) => c.type === "svs-subwoofer-card")?.documentationURL ?? ""`);
+    // Which card file this page runs: the card script it loaded, if it is
+    // the one asked for (the two files share a name and a documentation link)
+    return evaluate(`performance.getEntriesByType("resource").map((r) => r.name).find((n) => n.endsWith(${JSON.stringify(card)})) ?? ""`);
   }
 
   const capture = async (rect) => (await send("Page.captureScreenshot", {
