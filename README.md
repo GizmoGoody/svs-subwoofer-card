@@ -152,7 +152,7 @@ lovelace:
 
 The card's source is in `src/`, starting at `src/svs-subwoofer-card.ts`. Rollup bundles it with the parts it uses from the shared [GizmoGoody card package](https://github.com/GizmoGoody/gizmogoody-card-package) into `dist/svs-subwoofer-card.js` (`npm ci`, then `npm run build`). Each GitHub release gets the built file attached, and the Marketplace installs it from there.
 
-The card is tested in Home Assistant's real frontend, with the integration's fake subwoofers (two subwoofers and a group of both), on GitHub for every push. `tests/ui/` holds the tests: the workflow checks out the integration at a pinned release, copies the tests into its `tests` folder, and runs them in headless Chrome. Screenshots of every finish, in the light and the dark scheme, are kept with each run.
+The card is tested in Home Assistant's real frontend, with the integration's fake subwoofers (two subwoofers and a group of both), on GitHub: the basic test on every push and every Monday (then with the newest Home Assistant and integration release), and the detailed test, started by hand, before every stable release. `tests/ui/` holds the tests: the workflow checks out the integration, copies the tests into its `tests` folder, and runs them in headless Chrome. Screenshots of every finish, in the light and the dark scheme, are kept with each run.
 
 ## License
 

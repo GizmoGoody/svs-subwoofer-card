@@ -1,7 +1,18 @@
 # Checks every push and pull request: typecheck, unit tests, the build, the
 # browser tests (with the GizmoGoody card package's runner and standard
-# checks), and the real Home Assistant tests, whose pictures are compared with
-# the card's last release.
+# checks), and the basic real Home Assistant test, whose pictures are compared
+# with the card's last release.
+#
+# The basic real Home Assistant test also runs every Monday, with the newest
+# Home Assistant and the integration's newest release, to catch their updates
+# (GitHub pauses it after 60 days without activity in the repository). Start
+# the detailed test by hand (Run workflow, level detailed) when a change calls
+# for it and before every stable release.
+#
+# The card keeps this workflow rather than the card package's card-ui.yml:
+# that one adds a stand-in integration with fixed devices, and these tests
+# need the SVS integration's own fake subwoofers (their presets, standby
+# modes, connection buttons and group).
 #
 # HACS validation needs a release with the built card attached, so it runs
 # in release.yml
@@ -11,6 +22,18 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      level:
+        description: basic, or detailed (also the readability sweep over six feature colors)
+        type: choice
+        options: [basic, detailed]
+        default: basic
+      newest:
+        description: The newest Home Assistant and integration release, in place of the pinned ones
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 6 * * 1"
 
 permissions:
   contents: read
@@ -46,10 +69,12 @@ jobs:
     # Home Assistant's real frontend with the integration's fake subwoofers:
     # the tests run inside a checkout of the integration, at a pinned release,
     # and use its own test fixtures
-    name: Card UI tests
+    name: Card UI tests (${{ inputs.level || 'basic' }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      SVS_UI_LEVEL: ${{ inputs.level || 'basic' }}
+      NEWEST: ${{ github.event_name == 'schedule' || inputs.newest }}
       INTEGRATION_REF: v1.10.2
       # The card's last release: the gallery is compared with it
       BASELINE_REF: v2.2.2
@@ -61,6 +86,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download "$BASELINE_REF" --repo "$GITHUB_REPOSITORY" --pattern svs-subwoofer-card.js --output baseline-card.js
+      - name: Use the integration's newest release
+        if: env.NEWEST == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "INTEGRATION_REF=$(gh release view --repo dangerouslaser/svs-subwoofer-ha --json tagName -q .tagName)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
         with:
           repository: dangerouslaser/svs-subwoofer-ha
@@ -83,11 +113,15 @@ jobs:
         working-directory: integration
         run: |
           pip install -r requirements_test.txt
+          # The newest Home Assistant: its test package follows each release
+          if [ "$NEWEST" = "true" ]; then pip install -U pytest-homeassistant-custom-component; fi
           python .github/scripts/component_requirements.py > component-requirements.txt
           # The frontend's own requirements (the integration's tests do not serve it)
           python -c "import json, pathlib, homeassistant.components as c; print('\n'.join(json.loads((pathlib.Path(c.__file__).parent / 'frontend' / 'manifest.json').read_text())['requirements']))" >> component-requirements.txt
           cat component-requirements.txt
           pip install -r component-requirements.txt
+          python -c "import homeassistant.const as c; print('Home Assistant', c.__version__)"
+          echo "Integration $INTEGRATION_REF"
       - name: Add the card's tests to the integration's tests
         run: cp card/tests/ui/* integration/tests/
       - name: Run the card UI tests
