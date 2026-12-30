@@ -133,7 +133,6 @@ export function innerTileConfig(config: Config, view: View = "expanded"): Config
 }
 
 // The view the first time the card loads in a browser (after that, as it was left)
-export const CARD_LOADS = GROUPS.views.card_load.choices as [View, string][];
 export const cardLoadOf = (config?: Config): View => optionsOf(config, "views", GROUPS).card_load;
 
 /**

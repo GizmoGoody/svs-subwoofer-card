@@ -3,9 +3,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { PRESETS_TYPE } from "../const";
-import { faceOf, type Config } from "@gizmogoody/card-package";
-import { unavailable } from "../ha";
-import { cssColor } from "../subwoofer/colors";
+import { faceOf, type Config, toCssColor, usable } from "@gizmogoody/card-package";
 import { presetLook, presetNames, presetStyleOf, shownPresets, type PresetLook } from "../subwoofer/presets";
 import { SvsFeature } from "./base";
 import { presetsShowOf } from "./defaults";
@@ -28,7 +26,7 @@ export class SvsPresets extends SvsFeature {
     const stateObj = this._stateObj;
     const names = presetNames(stateObj);
     const shown = shownPresets(this._config, names);
-    const off = unavailable(stateObj);
+    const off = !usable(this._hass!, this._entity);
     const keys = presetStyleOf(this._config) === "cycle"
       ? [this._cycleButton(shown, names)]
       : shown.map((name) => this._button(name, presetLook(this._config, name, names), stateObj?.state === name, name, name, () => this._load(name)));
@@ -37,7 +35,7 @@ export class SvsPresets extends SvsFeature {
 
   private _button(key: string, look: PresetLook, pressed: boolean, title: string, label: string, onClick: () => void,
     text?: string, cycle = false): TemplateResult {
-    const color = look.color ? cssColor(look.color) : undefined;
+    const color = look.color ? toCssColor(look.color) : undefined;
     const style = { "--c": color };
     const face = faceOf(presetsShowOf(this._config), look.icon);
     return html`<button type="button" class=${cycle ? "cycle" : ""} data-key=${key} title=${title} aria-label=${label}

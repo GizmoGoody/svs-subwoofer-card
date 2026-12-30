@@ -5,9 +5,7 @@ import { html, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { VOLUME_TYPE } from "../const";
-import { fire, type Config } from "@gizmogoody/card-package";
-import { unavailable } from "../ha";
-import { cssColor } from "../subwoofer/colors";
+import { fire, type Config, toCssColor, usable } from "@gizmogoody/card-package";
 import { levelOf, sliderRange, thresholdColor, thresholdsOf, valueAt, type Range, type Threshold } from "../subwoofer/volume";
 import { SvsFeature } from "./base";
 import { volumeStyles } from "./styles";
@@ -121,7 +119,7 @@ export class SvsVolume extends SvsFeature {
     let from = min;
     for (const t of ranged ? thresholds : []) {
       const to = typeof t.below === "number" ? Math.max(min, Math.min(max, t.below)) : max;
-      zones.push(html`<i style=${styleMap({ width: `${Math.max(0, at(to) - at(from))}%`, background: cssColor(t.color ?? "primary") })}></i>`);
+      zones.push(html`<i style=${styleMap({ width: `${Math.max(0, at(to) - at(from))}%`, background: toCssColor(t.color ?? "primary") })}></i>`);
       if (to < max && to > min) ticks.push(html`<div class="tick" style=${styleMap({ left: `${at(to)}%` })}></div>`);
       from = to;
     }
@@ -131,12 +129,12 @@ export class SvsVolume extends SvsFeature {
     // over a span, it runs from the quietest's color to the loudest's.
     const loColor = span && ranged ? thresholdColor(thresholds, span.lo) : color;
     const loupe = span && loColor !== color
-      ? `linear-gradient(90deg, ${cssColor(loColor ?? "primary")}, ${cssColor(color ?? "primary")})`
-      : color ? cssColor(color) : "var(--feature-color)";
+      ? `linear-gradient(90deg, ${toCssColor(loColor ?? "primary")}, ${toCssColor(color ?? "primary")})`
+      : color ? toCssColor(color) : "var(--feature-color)";
     const control = {
-      "--fill": color ? cssColor(color) : "var(--feature-color)", "--at": `${pct}%`, "--lo": String(loPct / 100), "--hi": String(pct / 100), "--loupe": loupe,
+      "--fill": color ? toCssColor(color) : "var(--feature-color)", "--at": `${pct}%`, "--lo": String(loPct / 100), "--hi": String(pct / 100), "--loupe": loupe,
     };
-    return html`<div class=${classMap({ control: true, ranged, span: !!span, disabled: unavailable(stateObj) })} role="slider" tabindex="0"
+    return html`<div class=${classMap({ control: true, ranged, span: !!span, disabled: !usable(this._hass!, this._entity) })} role="slider" tabindex="0"
         aria-label="Volume" data-key="volume" aria-valuemin=${min} aria-valuemax=${max} aria-valuenow=${known ? value : nothing}
         aria-valuetext=${span ? text : nothing} style=${styleMap(control)}
         @pointerdown=${this._down} @pointermove=${this._move} @pointerup=${this._up}

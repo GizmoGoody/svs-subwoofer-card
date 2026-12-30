@@ -3,8 +3,7 @@
 // its letter's icon, its name or both.
 import { html, nothing, type TemplateResult } from "lit";
 import { NOT_PRESETS, STANDBY_TYPE } from "../const";
-import { faceOf, type Config } from "@gizmogoody/card-package";
-import { unavailable } from "../ha";
+import { faceOf, type Config, usable } from "@gizmogoody/card-package";
 import { standbyLabel } from "../subwoofer/device";
 import { SvsFeature } from "./base";
 import { settingsOf } from "./defaults";
@@ -33,7 +32,7 @@ export class SvsStandby extends SvsFeature {
     const stateObj = this._stateObj;
     const options = ((stateObj?.attributes.options ?? []) as string[]).filter((o) => !NOT_PRESETS.includes(o));
     const show = settingsOf(this._config).show;
-    return html`<div class="row ${unavailable(stateObj) ? "disabled" : ""}" role="group" aria-label="Standby mode">${options.map((option) => {
+    return html`<div class="row ${!usable(this._hass!, this._entity) ? "disabled" : ""}" role="group" aria-label="Standby mode">${options.map((option) => {
       const label = standbyLabel(option), icon = standbyIcon(option), face = faceOf(show, icon);
       return html`
       <button type="button" data-key=${option} title=${label} aria-label=${label} aria-pressed=${String(stateObj?.state === option)} @click=${(ev: Event) => {
