@@ -10,10 +10,14 @@
 # the detailed test by hand (Run workflow, level detailed) when a change calls
 # for it and before every stable release.
 #
-# The card keeps this workflow rather than the card package's card-ui.yml:
-# that one adds a stand-in integration with fixed devices, and these tests
-# need the SVS integration's own fake subwoofers (their presets, standby
-# modes, connection buttons and group).
+# The Card UI tests job runs the card's own tests (tests/ui/svs_tests.js) on
+# the SVS integration's own fake subwoofers (their presets, standby modes,
+# connection buttons and group). Its Home Assistant is the one the
+# integration's test package pins, which can be releases behind. So a second
+# job, Newest Home Assistant, runs the card package's card-ui.yml: the newest
+# Home Assistant, with the package's stand-in integration adding the devices
+# in tests/ui/devices.json, and the tests in tests/ui/page_tests.js (the
+# views, the features, the editor's save, and the gallery's readability).
 #
 # HACS validation needs a release with the built card attached, so it runs
 # in release.yml
@@ -65,6 +69,13 @@ jobs:
 
       - name: Browser tests
         run: python3 node_modules/@gizmogoody/card-package/testing/browser/run.py
+
+  newest:
+    name: Newest Home Assistant
+    uses: GizmoGoody/gizmogoody-card-package/.github/workflows/card-ui.yml@v0.1.0-alpha.10
+    with:
+      card: svs-subwoofer-card
+      level: ${{ inputs.level || 'basic' }}
 
   ui:
     # Home Assistant's real frontend with the integration's fake subwoofers:

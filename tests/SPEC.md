@@ -4,12 +4,13 @@ Every behavior has an ID. Each names the check that covers it:
 
 - **browser**: `tests/browser/<page>.html`, run by `python tests/browser/run.py [bundle]` on stand-ins for Home Assistant's elements. Each check's label starts with its ID. The card loads as a module, as Home Assistant loads it, and a check reads the page a moment after an action (`settle()`), as Lit draws in a microtask.
 - **unit**: `tests/unit/*.test.ts`, run by Vitest.
-- **real HA**: `tests/ui/page_tests.js`, run by `tests/ui/test_card_ui.py` on the real Home Assistant frontend. The test's name is given.
+- **real HA**: `tests/ui/svs_tests.js`, run by `tests/ui/test_card_ui.py` on the real Home Assistant frontend with the integration's own fake subwoofers, on the Home Assistant its test package pins. The test's name is given.
+- **newest HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with the package's stand-in integration adding the devices in `tests/ui/devices.json`: the package's standard checks (the views, the editor's save, the device field), the features, the member subwoofers, the badges, and the gallery's readability.
 - **real Home Assistant (by hand)**: what no stand-in can show. Check these on a dashboard (see the end).
 
 Checks use only the card's public surface: element tags, config, hass, `data-key`, rendered text, roles and labels, computed styles, and the service calls the card makes. They never read private fields or class names.
 
-The gate: every page passes on `dist/svs-subwoofer-card.js`, with the GizmoGoody card package's stand-ins and runner. `standard.html` runs the package's standard checks (STD-1 to STD-12), all of them. The card's look is compared with its last release (v2.2.2) in the real Home Assistant tests: a picture that differs on purpose is listed in `window.svsExpectedDifferences` in `tests/ui/page_tests.js`, with the reason.
+The gate: every page passes on `dist/svs-subwoofer-card.js`, with the GizmoGoody card package's stand-ins and runner. `standard.html` runs the package's standard checks (STD-1 to STD-12), all of them. The card's look is compared with its last release (v2.2.2) in the real Home Assistant tests: a picture that differs on purpose is listed in `window.svsExpectedDifferences` in `tests/ui/svs_tests.js`, with the reason.
 
 Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory (theme-agnostic, alphabetical subwoofer lists, no legacy aliases), and the owner's feedback in past sessions.
 
