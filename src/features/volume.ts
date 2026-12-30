@@ -5,9 +5,7 @@ import { html, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { VOLUME_TYPE } from "../const";
-import { fire, type Config } from "@gizmogoody/card-package";
-import { unavailable } from "../ha";
-import { toCssColor } from "@gizmogoody/card-package";
+import { fire, type Config, toCssColor, usable } from "@gizmogoody/card-package";
 import { levelOf, sliderRange, thresholdColor, thresholdsOf, valueAt, type Range, type Threshold } from "../subwoofer/volume";
 import { SvsFeature } from "./base";
 import { volumeStyles } from "./styles";
@@ -136,7 +134,7 @@ export class SvsVolume extends SvsFeature {
     const control = {
       "--fill": color ? toCssColor(color) : "var(--feature-color)", "--at": `${pct}%`, "--lo": String(loPct / 100), "--hi": String(pct / 100), "--loupe": loupe,
     };
-    return html`<div class=${classMap({ control: true, ranged, span: !!span, disabled: unavailable(stateObj) })} role="slider" tabindex="0"
+    return html`<div class=${classMap({ control: true, ranged, span: !!span, disabled: !usable(this._hass!, this._entity) })} role="slider" tabindex="0"
         aria-label="Volume" data-key="volume" aria-valuemin=${min} aria-valuemax=${max} aria-valuenow=${known ? value : nothing}
         aria-valuetext=${span ? text : nothing} style=${styleMap(control)}
         @pointerdown=${this._down} @pointermove=${this._move} @pointerup=${this._up}

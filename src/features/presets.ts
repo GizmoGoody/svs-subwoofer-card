@@ -3,9 +3,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { PRESETS_TYPE } from "../const";
-import { faceOf, type Config } from "@gizmogoody/card-package";
-import { unavailable } from "../ha";
-import { toCssColor } from "@gizmogoody/card-package";
+import { faceOf, type Config, toCssColor, usable } from "@gizmogoody/card-package";
 import { presetLook, presetNames, presetStyleOf, shownPresets, type PresetLook } from "../subwoofer/presets";
 import { SvsFeature } from "./base";
 import { presetsShowOf } from "./defaults";
@@ -28,7 +26,7 @@ export class SvsPresets extends SvsFeature {
     const stateObj = this._stateObj;
     const names = presetNames(stateObj);
     const shown = shownPresets(this._config, names);
-    const off = unavailable(stateObj);
+    const off = !usable(this._hass!, this._entity);
     const keys = presetStyleOf(this._config) === "cycle"
       ? [this._cycleButton(shown, names)]
       : shown.map((name) => this._button(name, presetLook(this._config, name, names), stateObj?.state === name, name, name, () => this._load(name)));
