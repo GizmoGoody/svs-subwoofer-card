@@ -14,7 +14,7 @@ import { connectionSensors, defaultMemberNames, subwoofers, svsVolumes, withSubw
 import { markCardVolume, markMainFeature } from "../features/editors";
 import { convert } from "../card/convert";
 import {
-  badgesOf, CARD_LOADS, cardInteractions, cardLoadOf, featuresStyleOf, finishOf, MEMBER_INTERACTIONS, MEMBERS_KEYS, membersOf, minimal, newMember,
+  badgesOf, cardInteractions, cardLoadOf, featuresStyleOf, finishOf, MEMBER_INTERACTIONS, MEMBERS_KEYS, membersOf, minimal, newMember,
   OWN_KEYS, patternOf, tileConfig, viewChanges,
 } from "../card/options";
 
@@ -331,7 +331,7 @@ export class SvsSubwooferCardEditor extends LitElement {
       },
       ...(viewChanges(c) ? [{
         type: "expandable", name: "views", title: "Views",
-        schema: [cardLoadField(cardLoadOf(c), CARD_LOADS, {
+        schema: [cardLoadField(cardLoadOf(c), undefined, {
           expanded: members ? "Expanded: shows every feature and the member subwoofers." : "Expanded: shows every feature.",
         })],
       }] : []),

@@ -43,12 +43,6 @@ export const FINISHES: [string, string][] = [
   ["fabric", "Fabric"],
   ["grille", "Grille"],
 ];
-// When the connection badge shows: always, only when not connected, or never
-export const CONNECTION_BADGE: [boolean | "disconnected", string][] = [
-  [true, "Show"],
-  ["disconnected", "Show only when not connected"],
-  [false, "Hide"],
-];
 export const DEFAULT_PATTERN = 4242;
 
 // The Randomize button's name, by what it changes in each finish
