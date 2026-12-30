@@ -1,6 +1,7 @@
-# Checks every push and pull request: typecheck, unit tests, the build, and
-# both test suites on the built card and on the card before the TypeScript rewrite
-# (reference/prototype.js).
+# Checks every push and pull request: typecheck, unit tests, the build, the
+# browser tests (with the GizmoGoody card package's runner and standard
+# checks), and the real Home Assistant tests, whose pictures are compared with
+# the card's last release.
 #
 # HACS validation needs a release with the built card attached, so it runs
 # in release.yml
@@ -38,38 +39,28 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Browser tests (the card before the rewrite)
-        run: python3 tests/browser/run.py reference/prototype.js
-
-      - name: Browser tests (the built card)
-        run: python3 tests/browser/run.py
+      - name: Browser tests
+        run: python3 node_modules/@gizmogoody/card-package/testing/browser/run.py
 
   ui:
     # Home Assistant's real frontend with the integration's fake subwoofers:
     # the tests run inside a checkout of the integration, at a pinned release,
     # and use its own test fixtures
-    name: Card UI tests (${{ matrix.bundle }})
+    name: Card UI tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        bundle: [dist, prototype]
     env:
       INTEGRATION_REF: v1.10.2
-      # The card as deployed before the move: the gallery is compared with it
-      ORIGINAL_CARD_REF: 9f6ea49dd7fb5d07b34c2ca6a512eb5b1d85797b
+      # The card's last release: the gallery is compared with it
+      BASELINE_REF: v2.2.2
     steps:
       - uses: actions/checkout@v5
         with:
           path: card
-          fetch-depth: 0
-      - name: Get the original card
-        run: |
-          git -C card show "$ORIGINAL_CARD_REF:svs-subwoofer-card.js" > original-card.js
-          # Changes made on purpose are applied to it, so only others show
-          # The rewrite (dist) also fixes bugs the prototype still has
-          python3 card/tests/ui/accepted_changes.py original-card.js ${{ matrix.bundle == 'dist' && '--fixes' || '' }}
+      - name: Get the baseline card
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$BASELINE_REF" --repo "$GITHUB_REPOSITORY" --pattern svs-subwoofer-card.js --output baseline-card.js
       - uses: actions/checkout@v5
         with:
           repository: dangerouslaser/svs-subwoofer-ha
@@ -82,18 +73,11 @@ jobs:
         with:
           node-version: 22
       - name: Build the card
-        if: matrix.bundle == 'dist'
         working-directory: card
         run: |
           npm ci --no-audit --no-fund
           npm run build
-      - name: Choose the bundle
-        run: |
-          if [ "${{ matrix.bundle }}" = dist ]; then
-            echo "SVS_CARD=$GITHUB_WORKSPACE/card/dist/svs-subwoofer-card.js" >> "$GITHUB_ENV"
-          else
-            echo "SVS_CARD=$GITHUB_WORKSPACE/card/reference/prototype.js" >> "$GITHUB_ENV"
-          fi
+          echo "SVS_CARD=$GITHUB_WORKSPACE/card/dist/svs-subwoofer-card.js" >> "$GITHUB_ENV"
       - name: Install test dependencies
         working-directory: integration
         run: |
@@ -108,13 +92,13 @@ jobs:
       - name: Run the card UI tests
         working-directory: integration
         env:
-          SVS_BASELINE: ${{ github.workspace }}/original-card.js
+          SVS_BASELINE: ${{ github.workspace }}/baseline-card.js
           SVS_UI_OUT: ${{ github.workspace }}/ui-results
         run: pytest tests/test_card_ui.py -q -rs -s
       - name: Keep the screenshots and the report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: card-ui-${{ matrix.bundle }}
+          name: card-ui
           path: ui-results
           if-no-files-found: ignore

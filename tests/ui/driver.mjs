@@ -2,13 +2,13 @@
  * Drives a headless Chrome through the Chrome DevTools Protocol, with no
  * packages to install: Node's built-in WebSocket and fetch.
  *
- * Usage: node driver.mjs <home assistant url> <access token> <output dir> <page script> <card url> [original card url]
+ * Usage: node driver.mjs <home assistant url> <access token> <output dir> <page script> <card url> [baseline card url]
  *
  * Opens Home Assistant logged in with the token, loads the page script
  * (which defines window.svsUiTests and window.svsUiGallery), runs the tests,
  * and saves report.json plus screenshots of the gallery in light and dark.
- * With the original card's address, it also draws the same gallery with the
- * original card and compares the two card by card.
+ * With the baseline card's address (the last release), it also draws the
+ * same gallery with that card and compares the two card by card.
  */
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -143,8 +143,9 @@ try {
       throw new Error(`Home Assistant or the ${label} card did not load: ${JSON.stringify(loaded)}`);
     }
     await evaluate(readFileSync(pageScript, "utf8"));
-    // Which card file this page runs, told apart by its documentation link
-    return evaluate(`(window.customCards ?? []).find((c) => c.type === "svs-subwoofer-card")?.documentationURL ?? ""`);
+    // Which card file this page runs: the card script it loaded, if it is
+    // the one asked for (the two files share a name and a documentation link)
+    return evaluate(`performance.getEntriesByType("resource").map((r) => r.name).find((n) => n.endsWith(${JSON.stringify(card)})) ?? ""`);
   }
 
   const capture = async (rect) => (await send("Page.captureScreenshot", {
@@ -173,7 +174,7 @@ try {
     return cards;
   }
 
-  // The original card's picture, this card's, and the pixels that differ
+  // The baseline card's picture, this card's, and the pixels that differ
   // (magenta), side by side; and how many pixels differ
   const compare = (before, after) => evaluate(`(async () => {
     const load = (d) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = "data:image/png;base64," + d; });
@@ -206,17 +207,20 @@ try {
   const after = await gallery("new", report);
   writeFileSync(join(outDir, "report.json"), JSON.stringify(report, null, 2));
 
-  // The original card (as deployed before the move), in a fresh page: the
-  // same gallery, compared card by card. A card fails when more than 0.1 %
-  // of its pixels differ, or its size changed.
+  // The card's last release (the baseline), in a fresh page: the same
+  // gallery, compared card by card. A card fails when more than 0.1 % of its
+  // pixels differ, or its size changed, unless the page script lists it as a
+  // difference made on purpose (window.svsExpectedDifferences: its name, and why).
   if (baselineUrl) {
     const originalLink = await openWith(baselineUrl, "original");
     report.push({
-      name: "compare: the second page runs the original card, not this one",
+      name: "compare: the second page runs the baseline card, not this one",
       ok: !!originalLink && originalLink !== newLink,
       detail: `original: ${originalLink || "(none)"}; new: ${newLink || "(none)"}`,
     });
     const before = await gallery("original");
+    const expected = (await evaluate("JSON.stringify(window.svsExpectedDifferences ?? {})")) ?? "{}";
+    const onPurpose = JSON.parse(typeof expected === "string" ? expected : "{}");
     mkdirSync(join(outDir, "compare"), { recursive: true });
     for (const scheme of ["light", "dark"]) {
       for (const [i, old] of before[scheme].entries()) {
@@ -229,10 +233,12 @@ try {
         const c = await compare(old.data, now.data);
         const slug = `${scheme}-${String(i + 1).padStart(2, "0")}-${old.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase()}`;
         writeFileSync(join(outDir, "compare", `${slug}.png`), Buffer.from(c.png, "base64"));
+        const same = c.sameSize && c.changed / c.total <= 0.001;
+        const why = onPurpose[old.name];
         report.push({
           name,
-          ok: c.sameSize && c.changed / c.total <= 0.001,
-          detail: `${c.changed} of ${c.total} pixels differ${c.sameSize ? "" : ", and the size changed"} (compare/${slug}.png: original, new, difference)`,
+          ok: same || !!why,
+          detail: `${c.changed} of ${c.total} pixels differ${c.sameSize ? "" : ", and the size changed"}${!same && why ? `, on purpose: ${why}` : ""} (compare/${slug}.png: baseline, new, difference)`,
         });
       }
     }

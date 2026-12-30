@@ -9,23 +9,7 @@ Every behavior has an ID. Each names the check that covers it:
 
 Checks use only the card's public surface: element tags, config, hass, `data-key`, rendered text, roles and labels, computed styles, and the service calls the card makes. They never read private fields or class names.
 
-The gate: both suites pass on `reference/prototype.js` (the card before the rewrite) and on `dist/svs-subwoofer-card.js`. The prototype had two cards, one for a subwoofer and one for a group with its members; the checks use whichever fits. On the prototype, these are reported as KNOWN, not failures:
-
-| ID | Why |
-| --- | --- |
-| L-1 | change: a feature with nothing to show takes no place (approved) |
-| C-1 | change: one card in the picker, SVS subwoofer (approved) |
-| FE-4 | bug: a volume feature outside the card offers Copy from main when a card's volume with the same settings was opened before |
-| M-8 | change: without a group, a new card is one subwoofer on its own (approved) |
-| K-13 | bug: the driver ring is gray until the next state change when the card gets hass before it is on the page |
-| E-5 | change: a finish has no extent of its own (approved) |
-| E-6 | change: the Connection badge's name, and each menu's help for the choice made (approved) |
-| E-2, PE-4, PE-5 | change: a Subwoofer device field in place of the entity picker (approved) |
-| FE-1 | change: the presets settings leave out their defaults, and Style explains the choice made (approved) |
-| E-3 | change: the editor leaves out the card's options at their defaults (approved) |
-| PE-6 | change: Tap behavior's Expanded view shows or hides the member subwoofers, and When the card loads replaces Show at load (approved) |
-| K-14, E-9 | change: every gesture has a menu with the card's own actions, which have names (approved) |
-| P-7, S-3, FE-5 | change: the presets and standby mode have Show (Icons, Names, or Icons and names), with an icon for each preset slot and each standby mode (approved) |
+The gate: every page passes on `dist/svs-subwoofer-card.js`, with the GizmoGoody card package's stand-ins and runner. `standard.html` runs the package's standard checks (STD-1 to STD-12); those the card does not meet yet are left out there, each with the part of the work that brings it in. The card's look is compared with its last release (v2.2.2) in the real Home Assistant tests: a picture that differs on purpose is listed in `window.svsExpectedDifferences` in `tests/ui/page_tests.js`, with the reason.
 
 Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory (theme-agnostic, alphabetical subwoofer lists, no legacy aliases), and the owner's feedback in past sessions.
 
@@ -140,6 +124,10 @@ Temporary: remove with `src/card/convert.ts`.
 | W-2 | The standby mode is written On and Auto, never ON or Auto ON |
 | W-3 | The subwoofers below a group are called Member subwoofers |
 
+## Standard checks, browser: standard.html
+
+The GizmoGoody card package's checks every card takes (STD-1 to STD-12). Left out until their part of the work is done: STD-4 (errors naming the allowed values: options), STD-5 (views), STD-7 (one editor: editor parts), STD-8 (interactions), STD-9 (the tile card's defaults left out: options) and STD-12 (one icon and text color: selected keys).
+
 ## Pure parts, unit
 
 | ID | Behavior |
@@ -157,7 +145,7 @@ Temporary: remove with `src/card/convert.ts`.
 
 ## Real Home Assistant frontend, real HA
 
-Run on the real frontend with the SVS integration at v1.10.2, on both bundles. The gallery is compared with the card as first released (`9f6ea49`); accepted differences are in `tests/ui/accepted_changes.py`.
+Run on the real frontend with the SVS integration at v1.10.2. The gallery is compared with the card's last release (v2.2.2); pictures that differ on purpose are listed in `window.svsExpectedDifferences`.
 
 - control: Home Assistant's tile card editor, hosted the same way
 - card shows the driver and the Connection badge (K-1, K-5)

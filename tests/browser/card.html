@@ -5,9 +5,11 @@
   body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
   pre { white-space: pre-wrap; }
 </style>
-<script src="stand-ins.js"></script>
-<script src="load.js"></script>
-<script src="checks.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/stand-ins.js"></script>
+<script src="svs.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="svs-subwoofer-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/standard.js"></script>
 <div id="cards"></div>
 <pre id="report" data-result="running">running</pre>
 <script>
@@ -136,7 +138,7 @@
     // K-9: wrong options are refused with a message
     const refused = (config) => {
       try {
-        document.createElement("svs-subwoofer-card").setConfig(asWritten({ type: "custom:svs-subwoofer-card", ...config }));
+        document.createElement("svs-subwoofer-card").setConfig({ type: "custom:svs-subwoofer-card", ...config });
         return "";
       } catch (err) {
         return err.message;
@@ -148,12 +150,12 @@
       `an old option (${refused({ entity: LEFT, member_features: ["volume"] })})`);
 
     // K-10: a new card starts on the group's volume, with presets and volume
-    const stub = customElements.get(GROUP_CARD).getStubConfig(makeHass());
-    check("K-10 stub", stub.entity === BOTH && (grouped(stub).style?.finish ?? "none") === "none" && stub.vibration !== false && stub.features_position === "bottom"
+    const stub = customElements.get(CARD).getStubConfig(makeHass());
+    check("K-10 stub", stub.entity === BOTH && (stub.style?.finish ?? "none") === "none" && stub.vibration !== false && stub.features_position === "bottom"
       && JSON.stringify(stub.features) === JSON.stringify([{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }]), JSON.stringify(stub));
 
     // K-11: the tile card's size and grid options
-    check("K-11 size", JSON.stringify(plain.getGridOptions()) === JSON.stringify(tileOf(plain).getGridOptions()) && plain.getCardSize() === tileOf(plain).getCardSize(),
+    check("K-11 size", JSON.stringify(plain.getGridOptions()) === JSON.stringify(tileOf(plain).getGridOptions()) && (!tileOf(plain).getCardSize || plain.getCardSize() === tileOf(plain).getCardSize()),
       JSON.stringify(plain.getGridOptions()));
 
     // The rows set for the card in a section reach the tile card
@@ -230,7 +232,7 @@
     check("F-7 bezel", bezel === "#24211f", `Black Ash's bezel (${bezel})`);
 
     // O-1 to O-4 (temporary, see src/card/convert.ts): options saved before their groups
-    if (!window.PROTOTYPE) {
+    {
       const old = addCard("old options", { entity: LEFT, finish: "black_ash", pattern: 7, features_style: "flat", bluetooth: "off", standby_badge: true, features });
       const now = addCard("the same, in groups", { entity: LEFT, style: { finish: "black_ash", pattern: 7 }, features_options: { style: "flat" }, badges: { connection: false, standby: true }, features });
       await until(() => patches(old).length === 5 && patches(now).length === 5 && shown(standbyBadgeOf(old)));

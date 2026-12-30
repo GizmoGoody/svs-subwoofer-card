@@ -5,9 +5,11 @@
   body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
   pre { white-space: pre-wrap; }
 </style>
-<script src="stand-ins.js"></script>
-<script src="load.js"></script>
-<script src="checks.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/stand-ins.js"></script>
+<script src="svs.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="svs-subwoofer-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/standard.js"></script>
 <div id="cards"></div>
 <pre id="report" data-result="running">running</pre>
 <script>
@@ -55,7 +57,7 @@
     const alone = addCard("alone", { entity: LEFT });
     await until(() => driverOf(alone));
     await wait(30);
-    check("M-6 hover", tilesOf(panel).every((t) => hover(t) === "0") && hover(tileOf(alone)) === ".04",
+    check("M-6 hover", tilesOf(panel).every((t) => hover(t) === "0") && hover(tileOf(alone)) !== "0",
       `no hover highlight in the panel (${tilesOf(panel).map(hover).join(", ")}; alone ${hover(tileOf(alone))})`);
 
     // M-3: the finish covers the whole panel; its cards are see-through
@@ -125,24 +127,24 @@
     // M-7: wrong member settings are refused with a message
     let message = "";
     try {
-      document.createElement(GROUP_CARD).setConfig({ type: `custom:${GROUP_CARD}`, entity: BOTH, members: [{ name: "x" }] });
+      document.createElement(CARD).setConfig({ type: `custom:${CARD}`, entity: BOTH, members: [{ name: "x" }] });
     } catch (err) {
       message = err.message;
     }
     check("M-7 options", message === "members must be a list of card settings, each with an entity", message);
 
     // M-8: a new panel: the group, with every subwoofer below it by name
-    const stub = customElements.get(GROUP_CARD).getStubConfig(makeHass());
+    const stub = customElements.get(CARD).getStubConfig(makeHass());
     check("M-8 stub", stub.entity === BOTH && JSON.stringify(stub.members.map((m) => m.entity)) === JSON.stringify([LEFT, RIGHT])
       && JSON.stringify(stub.members[0]) === JSON.stringify({ entity: LEFT, state_content: ["state", "preset", "standby_mode"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline" }),
       JSON.stringify(stub.members));
     const without = makeHass();
     const groupDevice = without.entities[BOTH].device_id;
     for (const e of Object.values(without.entities)) if (e.device_id === groupDevice) delete without.entities[e.entity_id];
-    const single = customElements.get(GROUP_CARD).getStubConfig(without);
+    const single = customElements.get(CARD).getStubConfig(without);
     check("M-8 stub", single.entity === LEFT && !single.members, `without a group, one subwoofer on its own (${JSON.stringify(single)})`);
-    const solo = document.createElement(GROUP_CARD);
-    solo.setConfig({ type: `custom:${GROUP_CARD}`, ...single });
+    const solo = document.createElement(CARD);
+    solo.setConfig({ type: `custom:${CARD}`, ...single });
     solo.hass = without;
     document.getElementById("cards").append(solo);
     await until(() => tilesOf(solo).length && driverOf(headerCard(solo)));

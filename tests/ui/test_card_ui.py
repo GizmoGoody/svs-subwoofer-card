@@ -9,7 +9,7 @@ in the light and the dark scheme, are saved for review.
 This file runs inside a checkout of the SVS Subwoofer integration (it is
 copied into its tests folder by the workflow), so it uses the integration's
 own test fixtures. SVS_CARD is the path of the card file to serve, and
-SVS_BASELINE (optional) the original card's, which draws the same gallery
+SVS_BASELINE (optional) the last release's, which draws the same gallery
 for a card-by-card comparison.
 """
 
@@ -73,7 +73,7 @@ async def test_card_ui(
     assert await async_setup_component(hass, "brands", {})
     # The card, served the way HACS serves it: a plain file the page imports
     paths = [StaticPathConfig(CARD_URL, str(card), cache_headers=False)]
-    # The original card, to compare with (optional)
+    # The last release, to compare with (optional)
     baseline = os.environ.get("SVS_BASELINE")
     if baseline:
         paths.append(
