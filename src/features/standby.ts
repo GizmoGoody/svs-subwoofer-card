@@ -4,7 +4,8 @@
 // white to read on that color.
 import { html, nothing, type TemplateResult } from "lit";
 import { NOT_PRESETS, STANDBY_TYPE } from "../const";
-import { unavailable, type Config } from "../ha";
+import { type Config } from "@gizmogoody/card-package";
+import { unavailable } from "../ha";
 import { standbyLabel } from "../subwoofer/device";
 import { SvsFeature } from "./base";
 import { STANDBY_SHOW } from "./defaults";

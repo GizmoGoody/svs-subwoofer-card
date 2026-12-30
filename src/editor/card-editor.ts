@@ -4,7 +4,8 @@
 // (edited like any tile card), and a plus button that adds one.
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { DOMAIN, OPTIONS_EDITOR_TYPE, VOLUME_TYPE } from "../const";
-import { choiceHelp, copy, fire, same, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
+import { copy, fire, same, select, StatesProvider, type Config, type HomeAssistant } from "@gizmogoody/card-package";
+import { choiceHelp } from "../ha";
 import { defaultMemberNames, subwoofers, withSubwooferAttributes } from "../subwoofer/device";
 import { markCardVolume } from "../features/editors";
 import { convert } from "../card/convert";

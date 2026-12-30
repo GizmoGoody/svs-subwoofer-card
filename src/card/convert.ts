@@ -10,7 +10,7 @@
 // and convertPresetStyle with its uses (subwoofer/presets.ts).
 import { css, html, nothing, type TemplateResult } from "lit";
 import { PRESETS_TYPE } from "../const";
-import type { Config } from "../ha";
+import type { Config } from "@gizmogoody/card-package";
 import { convertPresetStyle } from "../subwoofer/presets";
 
 // Each option's name before, and its group and name now

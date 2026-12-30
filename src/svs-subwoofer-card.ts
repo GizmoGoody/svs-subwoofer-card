@@ -14,7 +14,7 @@
 // subwoofer in it is Home Assistant's tile card, wrapped (see card/tile.ts).
 import { printBadge } from "@gizmogoody/card-package";
 import { CARD_TYPE, EDITOR_TYPE, OPTIONS_EDITOR_TYPE, TILE_TYPE, VERSION } from "./const";
-import { define, type HomeAssistant } from "./ha";
+import { define, type HomeAssistant } from "@gizmogoody/card-package";
 import { SvsSubwooferCard } from "./card/card";
 import { SvsSubwooferTile } from "./card/tile";
 import { SvsSubwooferCardEditor } from "./editor/card-editor";

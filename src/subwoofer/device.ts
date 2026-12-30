@@ -2,7 +2,7 @@
 // entities, found by their translation keys on the same device, its name,
 // and what the card adds to its state for State content.
 import { DOMAIN, NOT_PRESETS, ROLES, type Role } from "../const";
-import { known, type HassEntity, type HomeAssistant } from "../ha";
+import { known, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
 
 /** The entity with this role on the same device as entityId, or undefined. */
 export function sibling(hass: HomeAssistant | undefined, entityId: string | undefined, role: Role): string | undefined {

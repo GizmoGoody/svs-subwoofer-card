@@ -3,7 +3,8 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { PRESETS_TYPE } from "../const";
-import { unavailable, type Config } from "../ha";
+import { type Config } from "@gizmogoody/card-package";
+import { unavailable } from "../ha";
 import { cssColor } from "../subwoofer/colors";
 import { presetLook, presetNames, presetStyleOf, shownPresets, type PresetLook } from "../subwoofer/presets";
 import { SvsFeature } from "./base";

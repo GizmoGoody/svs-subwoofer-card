@@ -1,6 +1,6 @@
 // The driver: the picture shown in place of the tile card's icon, its size
 // (it follows the volume) and its shake.
-import { reducedMotion } from "../ha";
+import { reducedMotion } from "@gizmogoody/card-package";
 
 // The driver's outer ring, as a share of the picture's radius: where the badges sit
 export const DRIVER_RING = 16.7 / 20;

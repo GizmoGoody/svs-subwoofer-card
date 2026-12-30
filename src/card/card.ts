@@ -5,7 +5,7 @@
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { CARD_TYPE, EDITOR_TYPE, TILE_TYPE } from "../const";
-import type { Config, HomeAssistant } from "../ha";
+import type { Config, HomeAssistant } from "@gizmogoody/card-package";
 import { defaultMemberNames } from "../subwoofer/device";
 import { finishTone, paint } from "../subwoofer/finishes";
 import { convert, convertNotice, convertStyles } from "./convert";

@@ -2,7 +2,7 @@
 // writes them, and the tile card's options as the card passes
 // them on. Pure, so the unit tests can check them.
 import { CONNECTION_BADGE, DEFAULT_PATTERN, FEATURES_STYLES, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
-import { same, type Config, type HomeAssistant } from "../ha";
+import { same, type Config, type HomeAssistant } from "@gizmogoody/card-package";
 import { minimalFeature } from "../features/defaults";
 import { isGroup, subwoofers, svsVolumes } from "../subwoofer/device";
 

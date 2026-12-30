@@ -4,7 +4,8 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { CONNECTION_BADGE, FEATURES_STYLES, FINISHES, RANDOMIZE_LABEL } from "../const";
-import { choiceHelp, fire, select, StatesProvider, type Config, type HomeAssistant } from "../ha";
+import { fire, select, StatesProvider, type Config, type HomeAssistant } from "@gizmogoody/card-package";
+import { choiceHelp } from "../ha";
 import { connectionSensors, withSubwooferAttributes } from "../subwoofer/device";
 import { badgesOf, featuresStyleOf, finishOf, OWN_KEYS, patternOf, tileConfig } from "../card/options";
 import { subwooferPicker } from "./subwoofer-picker";
