@@ -10,7 +10,7 @@
 import { html, LitElement, nothing, svg, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { PRESETS_TYPE, VOLUME_TYPE } from "../const";
-import { adopt, cardActionFrom, sheetOf, StatesProvider, type Config, type View, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
+import { adopt, cardActionFrom, InnerTile, sheetOf, StatesProvider, type Config, type View, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
 import { resolveColor } from "../subwoofer/colors";
 import { connectionOf, connectionTargets } from "../subwoofer/connection";
 import { connectionSensors, isChoice, membersMixed, sibling, standbyLabel, subwooferAttributes } from "../subwoofer/device";
@@ -56,9 +56,14 @@ export class SvsSubwooferTile extends LitElement {
   // The features the tile card shows: the card's view (a member subwoofer's tile shows them all)
   private _view: View = "expanded";
   private _hass?: HomeAssistant;
-  private _tile?: Tile;
+  // Home Assistant's tile card, given each view's features (see InnerTile)
+  private _innerTile = new InnerTile(() => this._tileReady());
   private _preview?: boolean;
   private _layoutValue?: string;
+
+  private get _tile(): Tile | undefined {
+    return this._innerTile.element as Tile | undefined;
+  }
   private _statesProvider = new StatesProvider(this);
   private _resize = new ResizeObserver(() => this._layout());
   // The tile card's hass (see _innerHass)
@@ -95,31 +100,16 @@ export class SvsSubwooferTile extends LitElement {
 
   setConfig(config: Config): void {
     this._config = config;
-    const tile = innerTileConfig(this._config, this._view);
-    if (this._tile) {
-      this._tile.setConfig(tile);
-    } else if (customElements.get("hui-tile-card")) {
-      this._createTile(tile);
-    } else {
-      // The tile card is loaded on demand; the card helpers load it
-      window.loadCardHelpers?.().then(async (helpers) => {
-        helpers.createCardElement({ type: "tile", entity: tile.entity });
-        await customElements.whenDefined("hui-tile-card");
-        if (!this._tile && this._config) this._createTile(innerTileConfig(this._config, this._view));
-      });
-    }
+    this._innerTile.configure(innerTileConfig(this._config, this._view));
     this._areasKey = undefined;
     this._syncTile();
     this.requestUpdate();
   }
 
-  private _createTile(config: Config): void {
-    const tile = document.createElement("hui-tile-card") as Tile;
+  // The tile card is there (loaded on demand)
+  private _tileReady(): void {
+    const tile = this._tile!;
     tile.classList.add("tile");
-    tile.setConfig(config);
-    if (this._preview !== undefined) tile.preview = this._preview;
-    if (this._layoutValue !== undefined) tile.layout = this._layoutValue;
-    this._tile = tile;
     this._syncTile();
     // Its shadow root and own styles are in place after its first update
     Promise.resolve(tile.updateComplete).then(() => this._styleTile());
@@ -142,7 +132,7 @@ export class SvsSubwooferTile extends LitElement {
   // Dashboard properties the tile card uses
   set preview(value: boolean) {
     this._preview = value;
-    if (this._tile) this._tile.preview = value;
+    this._innerTile.preview = value;
   }
 
   get preview(): boolean {
@@ -151,7 +141,7 @@ export class SvsSubwooferTile extends LitElement {
 
   set layout(value: string | undefined) {
     this._layoutValue = value;
-    if (this._tile) this._tile.layout = value;
+    this._innerTile.layout = value as string;
   }
 
   get layout(): string | undefined {
