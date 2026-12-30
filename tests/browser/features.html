@@ -5,9 +5,11 @@
   body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
   pre { white-space: pre-wrap; }
 </style>
-<script src="stand-ins.js"></script>
-<script src="load.js"></script>
-<script src="checks.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/stand-ins.js"></script>
+<script src="svs.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="svs-subwoofer-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/standard.js"></script>
 <div id="cards"></div>
 <pre id="report" data-result="running">running</pre>
 <script>
@@ -15,7 +17,7 @@
   const labels = (feature) => buttonsOf(feature).map((b) => b.getAttribute("aria-label") ?? textOf(b));
   const pressedOf = (feature) => buttonsOf(feature).find((b) => b.getAttribute("aria-pressed") === "true");
   // The presets' Cycle button, as the card before the rewrite wrote it too
-  const CYCLE = window.PROTOTYPE ? "presets_cycle" : "cycle";
+  const CYCLE = "cycle";
   const THRESHOLDS = [{ below: -30, color: "green" }, { below: -15, color: "yellow" }, { color: "red" }];
   // The colors shown in the slider, and how often each one is used
   const colorsIn = (slider) => {
@@ -30,7 +32,7 @@
   runChecks(async () => {
     // N-1: the features' names, and the entities they are offered for
     const svs = customCardFeatures.filter((f) => f.type.startsWith("svs-"));
-    check("N-1 names", JSON.stringify(svs.map((f) => named(f.name))) === JSON.stringify(["SVS subwoofer presets", "SVS subwoofer volume", "SVS subwoofer standby mode"]),
+    check("N-1 names", JSON.stringify(svs.map((f) => f.name)) === JSON.stringify(["SVS subwoofer presets", "SVS subwoofer volume", "SVS subwoofer standby mode"]),
       svs.map((f) => f.name).join(", "));
     const hass = makeHass();
     check("N-1 offered", svs.every((f) => f.isSupported(hass, { entity_id: BOTH }) && f.isSupported(hass, { entity_id: "select.subwoofer_left_preset" }))

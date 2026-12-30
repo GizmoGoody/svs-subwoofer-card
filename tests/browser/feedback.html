@@ -5,9 +5,11 @@
   body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
   pre { white-space: pre-wrap; }
 </style>
-<script src="stand-ins.js"></script>
-<script src="load.js"></script>
-<script src="checks.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/stand-ins.js"></script>
+<script src="svs.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="svs-subwoofer-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/standard.js"></script>
 <div id="cards"></div>
 <pre id="report" data-result="running">running</pre>
 <script>
@@ -46,7 +48,7 @@
     // W-1: no contractions anywhere the card writes text (editors, cards, features)
     const hass = makeHass();
     const editor = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: BOTH, style: { finish: "black_ash" } }, { hass });
-    const panelEditor = addEditor(`${GROUP_CARD}-editor`, panelConfig({ style: { finish: "fabric" } }), { hass });
+    const panelEditor = addEditor(`${CARD}-editor`, panelConfig({ style: { finish: "fabric" } }), { hass });
     const presets = customElements.get("svs-subwoofer-presets").getConfigElement();
     presets.hass = hass;
     presets.context = { entity_id: BOTH };
