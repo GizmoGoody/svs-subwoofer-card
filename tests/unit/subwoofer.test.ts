@@ -68,6 +68,9 @@ describe("U-4 saved config", () => {
       badges: { connection: true, standby: false }, vibration: true, driver_ring: true, icon_tap_action: { action: "toggle-connection" },
     };
     expect(minimal(defaults)).toEqual({ type: "custom:svs-subwoofer-card", entity: "number.a" });
+    // The tile card's own defaults, which Home Assistant's form sends with any change, on the card and its member subwoofers
+    expect(minimal({ entity: "number.a", vertical: false, features_position: "bottom", features: [], members: [{ entity: "number.l", vertical: false, features_position: "inline", badges: { standby: false } }] }))
+      .toEqual({ entity: "number.a", members: [{ entity: "number.l", features_position: "inline", badges: { standby: false } }] });
     expect(minimal({ entity: "number.a", badges: { connection: "disconnected", standby: false }, vibration: false })).toEqual({ entity: "number.a", badges: { connection: "disconnected" }, vibration: false });
   });
   it("leaves out the features' settings at their defaults, on every subwoofer", () => {
@@ -118,22 +121,32 @@ describe("U-4 saved config", () => {
 describe("U-8 wrong options", () => {
   const wrong = (config: Record<string, unknown>) => () => checkCard({ entity: "number.a", ...config });
   it("refuses an unknown option, on the card and on a member subwoofer", () => {
-    expect(wrong({ finish_area: "card" })).toThrow("Unknown option: finish_area");
-    expect(wrong({ members: [{ entity: "number.l", members: [] }] })).toThrow("Unknown option: members");
+    expect(wrong({ finish_area: "card" })).toThrow("Unknown option: finish_area. Use style, features_options, badges, views, vibration, driver_ring or members");
+    expect(wrong({ members: [{ entity: "number.l", members: [] }] })).toThrow("Unknown option: members[0].members. Use style, features_options, badges, vibration or driver_ring");
+    expect(wrong({ members: [{ entity: "number.l", views: { card_load: "expanded" } }] })).toThrow("Unknown option: members[0].views");
   });
   it("refuses an unknown option in a group, and a group that is not one", () => {
-    expect(wrong({ badges: { bluetooth: "off" } })).toThrow("Unknown option: badges.bluetooth");
-    expect(wrong({ style: "fabric" })).toThrow("style must be a group of options: finish, pattern");
+    expect(wrong({ badges: { bluetooth: "off" } })).toThrow("Unknown option: badges.bluetooth. Use connection or standby");
+    expect(wrong({ style: "fabric" })).toThrow("style must be a group with finish or pattern");
     expect(wrong({ features_style: "flat" })).toThrow("Unknown option: features_style");
   });
   it("accepts the card's options, and a member subwoofer's own badges", () => {
     expect(wrong({ style: { finish: "fabric" }, views: { card_load: "collapsed" }, members: [{ entity: "number.l", badges: { standby: true } }] })).not.toThrow();
   });
   it("refuses an unknown value for the connection badge or When the card loads", () => {
-    expect(wrong({ badges: { connection: "show" } })).toThrow("Unknown badges.connection: show (true, false or disconnected)");
-    expect(wrong({ members: [{ entity: "number.l", badges: { connection: "yes" } }] })).toThrow("Unknown badges.connection: yes");
-    expect(wrong({ views: { card_load: "compact" } })).toThrow("Unknown views.card_load: compact (collapsed or expanded)");
-    expect(wrong({ features_options: { style: "flatt" } })).toThrow("Unknown features_options.style: flatt (match, flat or console)");
+    expect(wrong({ badges: { connection: "show" } })).toThrow("Unknown badges.connection: show. Use true, disconnected or false");
+    expect(wrong({ members: [{ entity: "number.l", badges: { connection: "yes" } }] })).toThrow("Unknown members[0].badges.connection: yes. Use true, disconnected or false");
+    expect(wrong({ views: { card_load: "compact" } })).toThrow("Unknown views.card_load: compact. Use collapsed or expanded");
+    expect(wrong({ features_options: { style: "flatt" } })).toThrow("Unknown features_options.style: flatt. Use match, flat or console");
+  });
+  it("names the allowed values for the finish, the options outside the groups and the features' settings", () => {
+    expect(wrong({ style: { finish: "walnut" } })).toThrow("Unknown style.finish: walnut. Use none, black_ash, black_oak, gloss_black, gloss_white, fabric or grille");
+    expect(wrong({ style: { finish: "fabric", pattern: "a" } })).toThrow("Unknown style.pattern: a. Use a number");
+    expect(wrong({ vibration: "yes" })).toThrow("Unknown vibration: yes. Use true or false");
+    expect(wrong({ features: [{ type: "custom:svs-subwoofer-presets", show: "words" }] })).toThrow("Unknown features[0].show: words. Use icons, names or both");
+    expect(wrong({ features: [{ type: "custom:svs-subwoofer-presets", style: "presets_cycle" }] })).not.toThrow();
+    expect(wrong({ members: [{ entity: "number.l", features: [{ type: "custom:svs-subwoofer-volume", min: "low" }] }] })).toThrow("Unknown members[0].features[0].min: low. Use a number");
+    expect(wrong({ features: [{ type: "custom:svs-subwoofer-standby", colour: "red" }] })).toThrow("Unknown option: features[0].colour. Use show");
   });
 });
 

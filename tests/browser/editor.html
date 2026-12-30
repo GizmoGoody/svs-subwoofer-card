@@ -286,9 +286,8 @@
 
     // PE-4: a member subwoofer's tab: the tile card's editor, with only single subwoofers, saved without type
     member.change({ ...member.config, name: "Sub L" });
-    // Home Assistant's form also sends vertical: false with any change; the card does not leave it out yet
-    const { vertical: _vertical, ...savedMember } = last(panel).members[0];
-    check("PE-4 member", same(savedMember, { entity: LEFT, state_content: ["state", "preset", "standby_mode"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline", name: "Sub L" }),
+    // Home Assistant's form also sends vertical: false with any change; the card leaves it out
+    check("PE-4 member", same(last(panel).members[0], { entity: LEFT, state_content: ["state", "preset", "standby_mode"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline", name: "Sub L" }),
       JSON.stringify(last(panel).members[0]));
     panel.setConfig(last(panel));
 

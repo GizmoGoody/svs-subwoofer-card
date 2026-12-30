@@ -145,8 +145,8 @@
       }
     };
     check("K-9 options", refused({}) === "Choose an SVS Subwoofer entity", `no entity (${refused({})})`);
-    check("K-9 options", refused({ entity: LEFT, style: { finish: "walnut" } }) === "Unknown finish: walnut", `an unknown finish (${refused({ entity: LEFT, style: { finish: "walnut" } })})`);
-    check("K-9 options", refused({ entity: LEFT, member_features: ["volume"] }) === "Unknown option: member_features",
+    check("K-9 options", refused({ entity: LEFT, style: { finish: "walnut" } }) === "Unknown style.finish: walnut. Use none, black_ash, black_oak, gloss_black, gloss_white, fabric or grille", `an unknown finish (${refused({ entity: LEFT, style: { finish: "walnut" } })})`);
+    check("K-9 options", refused({ entity: LEFT, member_features: ["volume"] }) === "Unknown option: member_features. Use style, features_options, badges, views, vibration, driver_ring or members",
       `an old option (${refused({ entity: LEFT, member_features: ["volume"] })})`);
 
     // K-10: a new card starts on the group's volume, with presets and volume

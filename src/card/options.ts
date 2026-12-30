@@ -1,71 +1,64 @@
 // The card's own options: their checks, their defaults as the editor
 // writes them, and the tile card's options as the card passes
 // them on. Pure, so the unit tests can check them.
-import { CONNECTION_BADGE, DEFAULT_PATTERN, FEATURES_STYLES, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
-import { same, type Config, type HomeAssistant } from "@gizmogoody/card-package";
-import { minimalFeature } from "../features/defaults";
+import {
+  checkGroup, checkOptions, connectionBadgeOption, groupOf, isGroup as isOptionGroup, minimalGroup, minimalOptions, minimalTile, optionsOf, same,
+  type Config, type HomeAssistant, type OptionGroup, type OptionGroups,
+} from "@gizmogoody/card-package";
+import { DEFAULT_PATTERN, FEATURES_STYLES, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
+import { checkFeature, minimalFeature } from "../features/defaults";
 import { isGroup, subwoofers, svsVolumes } from "../subwoofer/device";
 
 // The options of the member subwoofers, kept out of the main subwoofer's tile
 export const MEMBERS_KEYS = ["members"];
-// Options this card adds to the tile card's: those with an equivalent on the
-// Prusa Connect card are in the same groups there
-const GROUPS: Record<string, string[]> = {
-  style: ["finish", "pattern"],
-  features_options: ["style"],
-  badges: ["connection", "standby"],
-  views: ["card_load"],
-};
-export const OWN_KEYS = [...Object.keys(GROUPS), "vibration", "driver_ring"];
 
-const isGroupOf = (v: unknown): v is Config => !!v && typeof v === "object" && !Array.isArray(v);
-const groupOf = (config: Config | undefined, key: string): Config => (isGroupOf(config?.[key]) ? config![key] : {});
-
-/** The card's finish, its grain or reflections pattern, its features style and its badges: as set, or their defaults. */
-export const finishOf = (config?: Config): string => groupOf(config, "style").finish ?? "none";
-export const patternOf = (config?: Config): number => {
-  const pattern = groupOf(config, "style").pattern;
-  return Number.isFinite(pattern) ? pattern : DEFAULT_PATTERN;
+const hasFinish = (c: Config): boolean => (groupOf(c, "style").finish ?? "none") !== "none";
+// The card's options in groups, described once: those with an equivalent on
+// the Prusa Connect card are in the same groups there. The pattern and the
+// features style do nothing without a finish, and when the card loads does
+// nothing without an interaction that shows or hides the member subwoofers
+export const GROUPS: OptionGroups = {
+  style: { finish: { choices: FINISHES, default: "none" }, pattern: { type: "number", default: DEFAULT_PATTERN, needs: hasFinish } },
+  features_options: { style: { choices: FEATURES_STYLES, default: "match", needs: hasFinish } },
+  badges: { connection: connectionBadgeOption, standby: { type: "boolean", default: false } },
+  views: { card_load: { choices: [["collapsed", "Collapsed"], ["expanded", "Expanded"]], default: "expanded", needs: (c) => togglesMembers(c) } },
 };
-export const featuresStyleOf = (config?: Config): string => groupOf(config, "features_options").style ?? "match";
-export const badgesOf = (config?: Config): { connection: boolean | "disconnected"; standby: boolean } => {
-  const badges = groupOf(config, "badges");
-  return { connection: badges.connection ?? true, standby: !!badges.standby };
-};
-
+// A member subwoofer's own groups: it has no view of its own
+const MEMBER_GROUPS: OptionGroups = { style: GROUPS.style, features_options: GROUPS.features_options, badges: GROUPS.badges };
+// The card's options outside the groups
+const OWN: OptionGroup = { vibration: { type: "boolean", default: true }, driver_ring: { type: "boolean", default: true } };
+export const OWN_KEYS = [...Object.keys(GROUPS), ...Object.keys(OWN)];
 // Option names in this card's own namespace: one that is not a current
 // option is a mistake (a typo, or an option that was renamed), so the card
 // says so
 const OWN_PREFIXES = ["member", "style", "finish", "pattern", "features_options", "features_style", "badge", "bluetooth", "standby", "vibration", "driver", "view", "_"];
 
-function checkOptions(config: Config, known: string[]): void {
-  const unknown = Object.keys(config).filter((k) => OWN_PREFIXES.some((p) => k.startsWith(p)) && !known.includes(k));
-  for (const [group, names] of Object.entries(GROUPS)) {
-    if (config[group] === undefined) continue;
-    if (!isGroupOf(config[group])) throw new Error(`${group} must be a group of options: ${names.join(", ")}`);
-    unknown.push(...Object.keys(config[group]).filter((k) => !names.includes(k)).map((k) => `${group}.${k}`));
-  }
-  if (unknown.length) throw new Error(`Unknown option${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}`);
-}
+const ownOf = (config: Config): Config => Object.fromEntries(Object.keys(OWN).filter((k) => k in config).map((k) => [k, config[k]]));
 
-/** Check the card's options; a wrong one throws, with what is wrong. */
+/** The card's finish, its grain or reflections pattern, its features style and its badges: as set, or their defaults. */
+export const finishOf = (config?: Config): string => optionsOf(config, "style", GROUPS).finish;
+export const patternOf = (config?: Config): number => optionsOf(config, "style", GROUPS).pattern;
+export const featuresStyleOf = (config?: Config): string => optionsOf(config, "features_options", GROUPS).style;
+export const badgesOf = (config?: Config): { connection: boolean | "disconnected"; standby: boolean } => {
+  const { connection, standby } = optionsOf(config, "badges", GROUPS);
+  return { connection, standby };
+};
+
+/** Check the card's options, on its member subwoofers and in its features too; a wrong one throws, naming what it can be. */
 export function checkCard(config: Config): void {
   if (!config?.entity) throw new Error("Choose an SVS Subwoofer entity");
-  checkOptions(config, [...OWN_KEYS, ...MEMBERS_KEYS]);
-  const finish = finishOf(config);
-  if (!FINISHES.some(([id]) => id === finish)) throw new Error(`Unknown finish: ${finish}`);
-  const load = cardLoadOf(config);
-  if (!CARD_LOADS.some(([id]) => id === load)) throw new Error(`Unknown views.card_load: ${load} (collapsed or expanded)`);
   if (config.members !== undefined && (!Array.isArray(config.members)
-    || config.members.some((m: unknown) => !m || typeof m !== "object" || !(m as Config).entity))) {
+    || config.members.some((m: unknown) => !isOptionGroup(m) || !(m as Config).entity))) {
     throw new Error("members must be a list of card settings, each with an entity");
   }
-  for (const card of [config, ...membersOf(config)]) {
-    if (card !== config) checkOptions(card, OWN_KEYS);
-    const style = featuresStyleOf(card);
-    if (!FEATURES_STYLES.some(([id]) => id === style)) throw new Error(`Unknown features_options.style: ${style} (match, flat or console)`);
-    const connection = badgesOf(card).connection;
-    if (!CONNECTION_BADGE.some(([id]) => id === connection)) throw new Error(`Unknown badges.connection: ${connection} (true, false or disconnected)`);
+  const cards: [Config, string, OptionGroups][] = [
+    [config, "", GROUPS],
+    ...(config.members ?? []).map((m: Config, i: number): [Config, string, OptionGroups] => [m, `members[${i}]`, MEMBER_GROUPS]),
+  ];
+  for (const [card, where, groups] of cards) {
+    checkOptions(card, groups, { where, prefixes: OWN_PREFIXES, known: [...Object.keys(OWN), ...(card === config ? MEMBERS_KEYS : [])] });
+    checkGroup(ownOf(card), OWN, where);
+    if (Array.isArray(card.features)) card.features.forEach((f: Config, i: number) => checkFeature(f, `${where ? `${where}.` : ""}features[${i}]`));
   }
 }
 
@@ -125,52 +118,34 @@ export function innerTileConfig(config: Config): Config {
 }
 
 // The member subwoofers when the card loads, the first time in a browser (after that, as they were left)
-export const CARD_LOADS: [string, string][] = [["collapsed", "Collapsed"], ["expanded", "Expanded"]];
-export const cardLoadOf = (config?: Config): string => groupOf(config, "views").card_load ?? "expanded";
-
-const DEFAULTS: Record<string, Config> = {
-  style: { finish: "none", pattern: DEFAULT_PATTERN },
-  features_options: { style: "match" },
-  badges: { connection: true, standby: false },
-  views: { card_load: "expanded" },
-};
-
-/** A group without the options at their defaults, or undefined when none is left. */
-function withoutDefaults(group: Config, defaults: Config): Config | undefined {
-  const out = Object.fromEntries(Object.entries(group).filter(([key, value]) => !same(value, defaults[key])));
-  return Object.keys(out).length ? out : undefined;
-}
+export const CARD_LOADS = GROUPS.views.card_load.choices as [string, string][];
+export const cardLoadOf = (config?: Config): string => optionsOf(config, "views", GROUPS).card_load;
 
 /**
  * The configuration as the editor saves it: the card's options at their
  * defaults left out (the card applies them), and those that do nothing
  * left out too: the pattern and features style without a finish, and when
- * the card loads without a gesture that shows or hides the member subwoofers.
- * The features' settings at their defaults are left out too, on every
- * subwoofer, as their own settings leave them out.
+ * the card loads without an interaction that shows or hides the member
+ * subwoofers. The tile card's own defaults that Home Assistant's form adds
+ * are left out, and the features' settings at their defaults, on every
+ * subwoofer, as their own settings leave them out. A member subwoofer's
+ * own badges are kept: they say what differs from the card's.
  */
 export function minimal(config: Config): Config {
-  const c: Config = { ...config };
-  const finish = finishOf(c);
-  const groups: Config = {
-    style: groupOf(c, "style"),
-    features_options: finish === "none" ? {} : groupOf(c, "features_options"),
-    badges: groupOf(c, "badges"),
-    views: togglesMembers(c) ? groupOf(c, "views") : {},
-  };
-  if (finish === "none") groups.style = { ...groups.style, pattern: DEFAULT_PATTERN };
-  for (const [key, group] of Object.entries(groups)) {
-    const kept = withoutDefaults(group, DEFAULTS[key]);
-    if (kept) c[key] = kept;
-    else delete c[key];
-  }
-  for (const key of ["vibration", "driver_ring"]) if (c[key] === true) delete c[key];
+  const c: Config = minimalTile({ ...minimalOptions(config, GROUPS), ...ownOf(config) });
+  for (const key of Object.keys(OWN)) delete c[key];
+  Object.assign(c, minimalGroup(ownOf(config), OWN));
   const members = membersOf(c).length > 0;
   for (const g of GESTURES) if (c[g] && same(c[g], { action: defaultAction(g, members) })) delete c[g];
-  // The features' settings too, on the main subwoofer and its member subwoofers
-  if (Array.isArray(c.features)) c.features = c.features.map((f: Config) => minimalFeature(f));
+  const features = (list: unknown) => (Array.isArray(list) ? list.map((f: Config) => minimalFeature(f)) : list);
+  if (Array.isArray(c.features)) c.features = features(c.features);
   if (Array.isArray(c.members)) {
-    c.members = c.members.map((m: Config) => (Array.isArray(m?.features) ? { ...m, features: m.features.map((f: Config) => minimalFeature(f)) } : m));
+    c.members = c.members.map((m: Config) => {
+      if (!isOptionGroup(m)) return m;
+      const member = minimalTile(m);
+      if (Array.isArray(member.features)) member.features = features(member.features);
+      return member;
+    });
   }
   return c;
 }
