@@ -22,35 +22,13 @@
   const nameOf = (tile) => textOf(deep(tile, "ha-tile-info")[0]?.firstElementChild);
   const rowsShown = (panel) => tilesOf(panel).slice(1).filter((t) => t.getBoundingClientRect().height > 0).length;
   const headerCard = (panel) => deep(panel, PART)[0];
-  const tapHeader = (panel) => deep(tilesOf(panel)[0], "ha-card")[0].click();
 
   runChecks(async () => {
     // M-1: the group's card above its member subwoofers, named without what they share
     const panel = addPanel("deployed", {});
     await until(() => tilesOf(panel).length === 3 && driverOf(headerCard(panel)));
     check("M-1 panel", JSON.stringify(tilesOf(panel).map(nameOf)) === '["Both","Left","Right"]', `the group, then Left and Right (${tilesOf(panel).map(nameOf).join(", ")})`);
-    check("M-1 panel", rowsShown(panel) === 2, `shown at load by default (${rowsShown(panel)})`);
-    tapHeader(panel);
-    await wait(30);
-    check("M-1 toggle", rowsShown(panel) === 0, `a tap on the card hides the member subwoofers (${rowsShown(panel)})`);
-    tapHeader(panel);
-    await wait(30);
-    check("M-1 toggle", rowsShown(panel) === 2, "and shows them again");
-    tapHeader(panel);
-    const again = addPanel("remembered", {});
-    await until(() => tilesOf(again).length === 3);
-    check("M-1 remembered", rowsShown(again) === 0, "this browser remembers whether they are shown");
-    const closed = addPanel("closed at load", { entity: "number.subwoofer_both_volume", views: { card_load: "collapsed" } });
-    await until(() => tilesOf(closed).length === 3);
-    check("M-1 remembered", rowsShown(closed) === 0, "When the card loads Collapsed, or remembered closed: hidden");
-
-    // M-2: with no gesture to show or hide them, they always show and the card keeps its own tap
-    const always = addPanel("always open", { tap_action: { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.x" } } });
-    await until(() => tilesOf(always).length === 3);
-    const actionsBefore = actions.length;
-    tapHeader(always);
-    await wait(30);
-    check("M-2 no toggle", rowsShown(always) === 2 && actions[actionsBefore]?.perform_action === "script.turn_on", "always shown; the card's own tap action runs");
+    check("M-1 panel", rowsShown(panel) === 2, `shown in the expanded view (${rowsShown(panel)}; see views.html)`);
 
     // M-6: the cards in the panel do not highlight on hover (they are parts of one surface); a card alone does
     const hover = (tile) => getComputedStyle(deep(tile, "ha-tile-container")[0]).getPropertyValue("--ha-ripple-hover-opacity").trim();

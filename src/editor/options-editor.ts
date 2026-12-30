@@ -3,12 +3,11 @@
 // the card's own options (the SVS subwoofer section).
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { CONNECTION_BADGE, FINISHES, RANDOMIZE_LABEL } from "../const";
-import { choiceHelp, featuresStyleField, fire, select, StatesProvider, type Config, type HomeAssistant } from "@gizmogoody/card-package";
+import { CONNECTION_BADGE, FINISHES, RANDOMIZE_LABEL, TILE_EDITOR_TYPE } from "../const";
+import { choiceHelp, createTileEditor, featuresStyleField, fire, select, type TileEditor, StatesProvider, type Config, type HomeAssistant } from "@gizmogoody/card-package";
 import { connectionSensors, withSubwooferAttributes } from "../subwoofer/device";
-import { badgesOf, featuresStyleOf, finishOf, OWN_KEYS, patternOf, tileConfig } from "../card/options";
+import { badgesOf, cardInteractions, featuresStyleOf, finishOf, OWN_KEYS, patternOf, tileConfig } from "../card/options";
 import { subwooferPicker } from "./subwoofer-picker";
-import { createTileEditor, type TileEditor } from "./tile-editor";
 
 const label = (s: Config) => s.label ?? s.name;
 const helper = (s: Config) => s.helper;
@@ -122,22 +121,22 @@ export class SvsSubwooferOptionsEditor extends LitElement {
     this.requestUpdate();
   }
 
-  /** The tile editor's hass, the states its State content picker reads, with the subwoofer attributes, and what the gesture menus offer. */
+  /** The tile editor's hass, the states its State content picker reads, with the subwoofer attributes, and what the interaction menus offer. */
   private _setTileEditorHass(): void {
     if (!this._hass || !this._tileEditor) return;
     const hass = withSubwooferAttributes(this._hass, this._config?.entity);
     this._statesProvider.states = hass.states;
     this._tileEditor.hass = hass;
     const entity = this._config?.entity;
-    this._tileEditor.svsConnects = connectionSensors(hass, entity).length ? "subwoofer"
+    const connects = connectionSensors(hass, entity).length ? "subwoofer"
       : connectionSensors(hass, entity, this._memberEntities).length ? "members" : undefined;
-    this._tileEditor.svsMembers = this._memberEntities.length > 0;
+    this._tileEditor.cardInteractions = cardInteractions(connects, this._memberEntities.length > 0);
   }
 
   private async _setTileEditorConfig(): Promise<void> {
     if (this.svsPart === "style" || !this._config) return;
     this._loading ??= (async () => {
-      const editor = await createTileEditor(this._config!.entity);
+      const editor = await createTileEditor({ type: TILE_EDITOR_TYPE, entity: this._config!.entity, interactions: cardInteractions(undefined, false) });
       editor.addEventListener("config-changed", (ev) => {
         // The tile card's options changed: keep the card's own and pass the whole card on
         ev.stopPropagation();
