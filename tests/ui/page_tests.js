@@ -9,8 +9,11 @@
   // The gallery's cards that look different from the last release on
   // purpose: each card's name, and the part of the work that changed it
   window.svsExpectedDifferences = {};
-  // The standby badge is the card package's mode badge: its letter now sits in a dark grey circle
-  const STANDBY_CIRCLE = "the standby badge's letter sits in the card package's mode badge circle";
+  // The standby badge is the card package's mode badge: its letter now sits
+  // in a dark grey circle. The preset and standby keys follow the Prusa
+  // Connect card's rule: the selected key filled in its color (adjusted by
+  // fillKeys), the others faintly tinted, every key's text in the card's text color
+  const STANDBY_CIRCLE = "the standby badge's letter sits in the card package's mode badge circle, and the selected keys are filled as on the Prusa Connect card";
   for (const look of ["none · match", "black_ash · match", "black_ash · console", "black_oak · flat",
     "gloss_black · match", "gloss_white · console", "fabric · match", "grille · console"]) {
     window.svsExpectedDifferences[`${look}   -15 dB · On`] = STANDBY_CIRCLE;
@@ -1164,13 +1167,16 @@
 
   // The cards in every finish, for screenshots; returns the area to capture
   // and each card's place in it. Every card gets the same fixed states, with
-  // every subwoofer connected, so two runs (the last release and this one)
-  // show the same thing.
+  // every subwoofer connected and on the MEDIUM preset (so a selected preset
+  // key shows), so two runs (the last release and this one) show the same thing.
   // With extras, it also shows cards the last release cannot be compared on.
   window.svsUiGallery = async (extras = false) => {
     const [first, second] = subVolumes();
     const states = { ...hass().states };
     for (const e of entities().filter((x) => x.translation_key === "connected")) states[e.entity_id] = { ...states[e.entity_id], state: "on" };
+    for (const e of entities().filter((x) => x.translation_key === "preset")) {
+      if (states[e.entity_id]?.attributes.options?.includes("MEDIUM")) states[e.entity_id] = { ...states[e.entity_id], state: "MEDIUM" };
+    }
     const shown = { ...hass(), states };
     const box = stage();
     box.replaceChildren();
