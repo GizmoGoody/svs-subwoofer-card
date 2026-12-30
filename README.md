@@ -2,7 +2,7 @@
 
 A dashboard card and three tile features for SVS subwoofers in Home Assistant, using the [SVS Subwoofer integration](https://github.com/dangerouslaser/svs-subwoofer-ha). The card began as part of [GizmoGoody's fork](https://github.com/GizmoGoody/svs-subwoofer-ha) of that integration and moved here so the integration can stay focused on the subwoofers themselves.
 
-<img src="https://raw.githubusercontent.com/GizmoGoody/svs-subwoofer-card/main/docs/card.png" width="500" alt="The SVS subwoofer card in fabric, with a group above its two subwoofers">
+<img src="https://raw.githubusercontent.com/GizmoGoody/svs-subwoofer-card/main/docs/card.png" width="428" alt="The SVS subwoofer card on Fabric with Console, at dashboard size: a group above its two subwoofers, with the MEDIUM preset selected">
 
 The card needs the SVS Subwoofer integration, version 1.10.0 or later (the version that added subwoofer groups).
 
@@ -65,7 +65,7 @@ style:
   finish: black_ash       # none (the default), black_ash, black_oak, gloss_black, gloss_white, fabric, grille
   pattern: 7316           # the grain or reflection pattern (Randomize sets it)
 features_options:
-  style: console          # match (the default), flat or console
+  style: flat             # console (the default), match or flat
 badges:
   connection: disconnected  # true (the default), disconnected (only when not connected) or false
   standby: true           # false by default
@@ -124,9 +124,9 @@ members:
       - type: custom:svs-subwoofer-volume
     features_position: inline
 views:
-  card_load: collapsed    # expanded (the default) or collapsed: the member subwoofers the first time the card loads
+  card_load: expanded     # collapsed (the default) or expanded: the view the first time the card loads
 hold_action:
-  action: toggle-connection  # the card's own actions: toggle-connection, view-expanded
+  action: toggle-connection  # the card's own actions: toggle-connection, view-compact, view-expanded, view-cycle
 ```
 
 ## Troubleshooting
