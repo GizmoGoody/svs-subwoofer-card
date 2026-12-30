@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { convert } from "../../src/card/convert";
 import { cardInteractions, checkCard, innerTileConfig, mainConfig, memberConfig, minimal, newMember, viewChanges } from "../../src/card/options";
-import { DARK_TEXT, LIGHT_TEXT, textOnRgb } from "../../src/subwoofer/colors";
 import { connectionOf, connectionTargets } from "../../src/subwoofer/connection";
 import { shortNames, standbyLabel } from "../../src/subwoofer/device";
 import { presetDefaults, presetStyleOf } from "../../src/subwoofer/presets";
@@ -242,17 +241,5 @@ describe("U-7 interactions", () => {
   it("refuses a misspelled action of the card, and a view on a member subwoofer", () => {
     expect(() => checkCard({ entity: "number.a", tap_action: { action: "view-compac" } })).toThrow("Unknown tap_action.action: view-compac. Use toggle-connection, view-compact, view-expanded or view-cycle, or a Home Assistant action");
     expect(() => checkCard({ entity: "number.a", members: [{ entity: "number.l", tap_action: { action: "view-expanded" } }] })).toThrow("Unknown members[0].tap_action.action: view-expanded. Use toggle-connection, or a Home Assistant action");
-  });
-});
-
-describe("U-6 text on a color", () => {
-  it("is dark or white, whichever contrasts more (WCAG)", () => {
-    expect(textOnRgb([255, 235, 59])).toBe(DARK_TEXT);   // yellow
-    expect(textOnRgb([244, 67, 54])).toBe(DARK_TEXT);    // red: dark text contrasts more (5.1 to 3.7)
-    expect(textOnRgb([103, 58, 183])).toBe(LIGHT_TEXT);  // deep purple
-    expect(textOnRgb([63, 81, 181])).toBe(LIGHT_TEXT);   // indigo
-    expect(textOnRgb([3, 169, 244])).toBe(DARK_TEXT);    // light blue
-    expect(textOnRgb([255, 255, 255])).toBe(DARK_TEXT);
-    expect(textOnRgb([0, 0, 0])).toBe(LIGHT_TEXT);
   });
 });

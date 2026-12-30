@@ -1,7 +1,6 @@
 // custom:svs-subwoofer-standby: the standby mode as buttons (Auto, Trigger
 // and On), the same buttons as the presets, in the feature color, each with
-// its letter's icon, its name or both; the selected mode's text is dark or
-// white to read on that color.
+// its letter's icon, its name or both.
 import { html, nothing, type TemplateResult } from "lit";
 import { NOT_PRESETS, STANDBY_TYPE } from "../const";
 import { faceOf, type Config } from "@gizmogoody/card-package";
@@ -33,8 +32,6 @@ export class SvsStandby extends SvsFeature {
   protected override render(): TemplateResult {
     const stateObj = this._stateObj;
     const options = ((stateObj?.attributes.options ?? []) as string[]).filter((o) => !NOT_PRESETS.includes(o));
-    const on = this._textOn("var(--feature-color)");
-    if (on) this.style.setProperty("--svs-on-color", on);
     const show = settingsOf(this._config).show;
     return html`<div class="row ${unavailable(stateObj) ? "disabled" : ""}" role="group" aria-label="Standby mode">${options.map((option) => {
       const label = standbyLabel(option), icon = standbyIcon(option), face = faceOf(show, icon);

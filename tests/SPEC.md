@@ -9,7 +9,7 @@ Every behavior has an ID. Each names the check that covers it:
 
 Checks use only the card's public surface: element tags, config, hass, `data-key`, rendered text, roles and labels, computed styles, and the service calls the card makes. They never read private fields or class names.
 
-The gate: every page passes on `dist/svs-subwoofer-card.js`, with the GizmoGoody card package's stand-ins and runner. `standard.html` runs the package's standard checks (STD-1 to STD-12); those the card does not meet yet are left out there, each with the part of the work that brings it in. The card's look is compared with its last release (v2.2.2) in the real Home Assistant tests: a picture that differs on purpose is listed in `window.svsExpectedDifferences` in `tests/ui/page_tests.js`, with the reason.
+The gate: every page passes on `dist/svs-subwoofer-card.js`, with the GizmoGoody card package's stand-ins and runner. `standard.html` runs the package's standard checks (STD-1 to STD-12), all of them. The card's look is compared with its last release (v2.2.2) in the real Home Assistant tests: a picture that differs on purpose is listed in `window.svsExpectedDifferences` in `tests/ui/page_tests.js`, with the reason.
 
 Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory (theme-agnostic, alphabetical subwoofer lists, no legacy aliases), and the owner's feedback in past sessions.
 
@@ -38,7 +38,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | --- | --- |
 | F-1 | Every finish draws (Premium Black Ash, Black Oak, Gloss Black, Gloss White, Fabric, Grille) |
 | F-3 | On a finish, the text takes the finish's tone |
-| F-4 | Features style. Match: the theme's controls. Flat: a patch of the finish's base color behind each control (each preset key on its own). Console: keys that press in, one color selected or not; Home Assistant's toggles become a slide |
+| F-4 | Features style. Match: the theme's controls. Flat: a patch of the finish's base color behind each control (each preset key on its own). Console: keys that press in, the selected one filled in its color and pressed in, its shading over the fill; Home Assistant's toggles become a slide |
 | F-6 | The card's corners are the theme's |
 | F-7 | The volume's loupe bezel is of the finish |
 
@@ -76,14 +76,14 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | N-1 | The features' names, and the entities they are offered for (SVS Subwoofer volumes only) |
 | P-1 | Presets: one button per preset, in the subwoofer's slot order; Default and Manual left out |
 | P-2 | A preset button always loads its preset, even the one shown |
-| P-3 | The active preset filled in its color; LOW, MEDIUM and HIGH start green, yellow and red, with volume icons |
+| P-3 | The active preset filled in its color (adjusted only as far as its text needs), the others faintly tinted in theirs; LOW, MEDIUM and HIGH start green, yellow and red, with volume icons |
 | P-4 | The cycle button shows the active preset, with its icon and name unless Show is chosen; a tap loads the next; from Manual, the first; presets_cycle, saved before 2.2.0, still read |
-| P-5 | The active key's text reads on its color: dark or white, whichever contrasts more (WCAG) |
+| P-5 | As on the Prusa Connect card: every key's icon and text have the card's text color, selected or not; the selected key's fill reaches 4.5:1 with it (the card package's fillKeys) |
 | P-6 | A tap on a feature does not reach the cards around it |
 | P-8 | A feature's wrong setting is refused with a message that names the allowed values |
 | P-7 | Show: Icons (the default), Names, or Icons and names; a preset with no icon of its own has its slot's number (1, 2, 3), Default the restore icon; each key named for assistive technology |
 | S-1 | Standby mode as buttons: Auto, Trigger and On, styled like the preset buttons |
-| S-2 | The selected mode's text reads on the feature color from the first render |
+| S-2 | The selected mode's text, in the card's text color, reads on its fill (4.5:1) from the first render |
 | S-3 | Show: Names (the default), Icons (A, O and T for Auto, On and Trigger), or Icons and names; each key named for assistive technology |
 | V-1 | Volume slider range: the whole -60 to 0 dB, or Slider from and Slider to |
 | V-2 | Thresholds: three ranges shown faintly; the filled part in the color of the range it ends in |
@@ -141,7 +141,7 @@ Temporary: remove with `src/card/convert.ts`.
 
 ## Standard checks, browser: standard.html
 
-The GizmoGoody card package's checks every card takes (STD-1 to STD-12). Left out until its part of the work is done: STD-12 (one icon and text color: selected keys).
+The GizmoGoody card package's checks every card takes (STD-1 to STD-12). None is left out.
 
 ## Pure parts, unit
 
@@ -156,7 +156,6 @@ The GizmoGoody card package's checks every card takes (STD-1 to STD-12). Left ou
 | U-8 | Wrong options and values are refused, naming the allowed values, in every group, outside the groups, on a member subwoofer and in the features' settings |
 | U-9 | Old options move into their groups; an option already in its group wins; the presets' old style values on the features (temporary) |
 | U-10 | Presets have their volume icon, else their slot's number, Default the restore icon; standby modes their letter |
-| U-6 | Text on a color: dark or white, whichever contrasts more (WCAG) |
 
 ## Real Home Assistant frontend, real HA
 
@@ -181,7 +180,7 @@ Run on the real frontend with the SVS integration at v1.10.2. Every card there l
 - connect tap and real click: connected disconnects, disconnected reconnects, groups and rows (K-7, M-4)
 - connect tap: a card's own Icon tap behavior is kept
 - mixed: the group shows its rows' range, presets and M, and moves them together (M-5)
-- console: keys keep one color whether selected or not; preset keys at full strength (F-4)
+- console: as on the Prusa card, the selected key filled in its color and pressed in, every key's text in the card's text color (F-4, P-5)
 - presets editor: reordered presets keep their order; Default is left out, with no color or icon of its own (FE-1)
 - Subwoofer field: Home Assistant's device picker, saved as the device's volume; single subwoofers on a member's tab (E-2, PE-4)
 - standby: the selected mode's text is readable from the first render (S-2)

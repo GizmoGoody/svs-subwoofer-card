@@ -14,22 +14,33 @@ export const featureStyles = css`
   [disabled], .disabled { opacity: .5; pointer-events: none; }
 `;
 
-// Console: a key that presses in
+// Console: a key that presses in. The shading lies over the key's color
+// (::after over ::before), so a selected key, filled in its color, still
+// looks pressed in.
 const keyStyles = css`
   :host([svs-console]) button {
-    background-image: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 45%, rgba(0,0,0,.18));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 2px rgba(0,0,0,.3), 0 2px 3px rgba(0,0,0,.5);
+    box-shadow: 0 2px 3px rgba(0,0,0,.5);
     transition: transform 120ms ease-in-out, box-shadow 120ms ease-in-out;
   }
-  :host([svs-console]) button:active,
-  :host([svs-console]) button[aria-pressed="true"] {
-    transform: translateY(1px) scale(.96);
-    background-image: linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,0) 55%, rgba(255,255,255,.08));
-    box-shadow: inset 0 2px 4px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.2);
+  :host([svs-console]) button::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 45%, rgba(0,0,0,.18));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 2px rgba(0,0,0,.3);
   }
+  :host([svs-console]) button:active,
+  :host([svs-console]) button[aria-pressed="true"] { transform: translateY(1px) scale(.96); box-shadow: none; }
+  :host([svs-console]) button:active::after,
+  :host([svs-console]) button[aria-pressed="true"]::after {
+    background: linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,.06) 40%, rgba(255,255,255,.1));
+    box-shadow: inset 0 3px 6px rgba(0,0,0,.55), inset 0 1px 2px rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.25);
+  }
+  :host([svs-console]) button > * { z-index: 1; }
 `;
 
-// A row of buttons: each tinted in its color, the active one filled
+// A row of buttons (the presets and the standby modes), as on the Prusa
+// Connect card: each faintly tinted in its color, the selected one filled in
+// it, adjusted only as far as its text needs (fillKeys). Every key's icon and
+// text keep the card's text color, selected or not.
 export const buttonRowStyles = [featureStyles, css`
   .row { display: flex; gap: var(--feature-button-spacing, 12px); height: var(--feature-height, 42px); }
   button {
@@ -42,40 +53,12 @@ export const buttonRowStyles = [featureStyles, css`
   }
   button::before { content: ""; position: absolute; inset: 0; background: var(--c, var(--feature-color)); opacity: .2; transition: opacity 180ms ease-in-out; }
   button:hover::before { opacity: .35; }
-  button[aria-pressed="true"]::before { opacity: 1; }
-  button[aria-pressed="true"] { color: var(--svs-on-color, #fff); }
+  button[aria-pressed="true"]::before { background: var(--key-fill, var(--c, var(--feature-color))); opacity: 1; }
   button:focus-visible { outline: 2px solid var(--c, var(--feature-color)); outline-offset: 2px; }
   button > * { position: relative; }
-  /* Console: a selected key keeps the color of the others and only looks
-     pressed in (a filled color would cover its 3D shading) */
-  :host([svs-console]) button[aria-pressed="true"]::before { opacity: .2; }
-  :host([svs-console]) button[aria-pressed="true"]:hover::before { opacity: .35; }
-  :host([svs-console]) button[aria-pressed="true"] { color: var(--svs-text, var(--primary-text-color)); }
   ha-icon { --mdc-icon-size: 22px; }
   span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 `, keyStyles];
-
-// The presets: on Console, each key in its color at full strength, as the
-// volume slider shows its colors, with text that reads on that color. The
-// key's shading lies over the color, so a key still looks raised, and
-// pressed in when selected.
-export const presetStyles = [...buttonRowStyles, css`
-  :host([svs-console]) button::before,
-  :host([svs-console]) button:hover::before,
-  :host([svs-console]) button[aria-pressed="true"]::before,
-  :host([svs-console]) button[aria-pressed="true"]:hover::before { opacity: 1; }
-  :host([svs-console]) button,
-  :host([svs-console]) button[aria-pressed="true"] { color: var(--svs-on-color, #fff); background-image: none; }
-  :host([svs-console]) button::after {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 45%, rgba(0,0,0,.18));
-  }
-  :host([svs-console]) button:active::after,
-  :host([svs-console]) button[aria-pressed="true"]::after {
-    background: linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,0) 55%, rgba(255,255,255,.08));
-  }
-  :host([svs-console]) button > * { z-index: 1; }
-`];
 
 export const volumeStyles = [featureStyles, css`
   :host { position: relative; }
