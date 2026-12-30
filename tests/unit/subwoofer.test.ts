@@ -114,7 +114,7 @@ describe("U-4 saved config", () => {
   });
   it("gives member subwoofers the card's look and badges, and their own name", () => {
     const member = memberConfig({ style: { finish: "black_oak" }, badges: { connection: false, standby: true } }, newMember("number.l"), "Left");
-    expect(member).toMatchObject({ entity: "number.l", name: "Left", style: { finish: "black_oak" }, badges: { connection: false, standby: true }, features_options: { style: "match" } });
+    expect(member).toMatchObject({ entity: "number.l", name: "Left", style: { finish: "black_oak" }, badges: { connection: false, standby: true }, features_options: { style: "console" } });
   });
 });
 

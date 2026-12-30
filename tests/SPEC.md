@@ -87,8 +87,8 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | E-1 | The tile card's own editor first, then the SVS subwoofer section |
 | E-2 | The tile card's editor without the icon and entity options; above it, Subwoofer: Home Assistant's device picker with the SVS devices, saved as the device's volume |
 | E-3 | The editor leaves out the card's options at their defaults, and the features' settings at theirs on every subwoofer |
-| E-5 | A finish adds Features style and Randomize, with their defaults |
-| E-6 | The labels and helpers, word for word; a menu's help says what the choice made does |
+| E-5 | A finish adds Features style (Console by default) and Randomize, with their defaults |
+| E-6 | The labels and helpers, word for word; a menu's help says what the field is for, then what the choice made does (the card package's menus: Features style and Show) |
 | E-7 | The State content picker sees the preset and standby mode |
 | E-9 | Each gesture is a menu, Tap behavior and Icon tap behavior shown and the others under Add interaction: Toggle connection (Icon tap's default), Expanded view (Tap's default, on the main subwoofer with member subwoofers), or Home Assistant action, with help for the choice, and Home Assistant's own picker below the last only. A default is not saved; with no action picked, Home Assistant's default is. A card's own action is kept. On single subwoofers, member subwoofers and a group with members; a group with nothing to connect and no member subwoofers keeps Home Assistant's fields |
 | E-10 | The SVS subwoofer section carries the integration's icon, in color; the section inside it has none |
