@@ -183,6 +183,14 @@ try {
       writeFileSync(join(outDir, `gallery-${label}-${scheme}.png`), Buffer.from(await capture(shown), "base64"));
       cards[scheme] = [];
       for (const card of shown.cards) cards[scheme].push({ name: card.name, data: await capture(card) });
+      if (report) {
+        // Each card's picture at dashboard size (the README's screenshot comes from here)
+        mkdirSync(join(outDir, "cards"), { recursive: true });
+        for (const [i, card] of cards[scheme].entries()) {
+          const slug = `${scheme}-${String(i + 1).padStart(2, "0")}-${card.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase()}`;
+          writeFileSync(join(outDir, "cards", `${slug}.png`), Buffer.from(card.data, "base64"));
+        }
+      }
       if (report && process.env.SVS_PACKAGE_UI) {
         // Every text against the picture drawn behind it (the card package's
         // check): it sees every layer, the keys' shading included. Last,

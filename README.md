@@ -65,7 +65,7 @@ style:
   finish: black_ash       # none (the default), black_ash, black_oak, gloss_black, gloss_white, fabric, grille
   pattern: 7316           # the grain or reflection pattern (Randomize sets it)
 features_options:
-  style: console          # match (the default), flat or console
+  style: flat             # console (the default), match or flat
 badges:
   connection: disconnected  # true (the default), disconnected (only when not connected) or false
   standby: true           # false by default
@@ -124,9 +124,9 @@ members:
       - type: custom:svs-subwoofer-volume
     features_position: inline
 views:
-  card_load: collapsed    # expanded (the default) or collapsed: the member subwoofers the first time the card loads
+  card_load: expanded     # collapsed (the default) or expanded: the view the first time the card loads
 hold_action:
-  action: toggle-connection  # the card's own actions: toggle-connection, view-expanded
+  action: toggle-connection  # the card's own actions: toggle-connection, view-compact, view-expanded, view-cycle
 ```
 
 ## Troubleshooting
