@@ -37,7 +37,7 @@
     expect(deep(collapsed, "hui-tile-card").filter((t) => t.getClientRects().length).length === 1, "the member subwoofers show while collapsed");
   });
 
-  test("badges: the connection at the driver's bottom right, the standby mode at its bottom left", async () => {
+  test("badges: the connection badge and the standby mode's letter are placed on the driver", async () => {
     const card = await show({ entity: LEFT, badges: { standby: true } });
     const badge = (kind) => deep(card, `.icon-badge[data-badge=${kind}][data-placed]`)[0];
     await until(() => badge("connection") && badge("mode"), "the badges");
