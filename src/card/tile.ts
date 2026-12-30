@@ -7,14 +7,14 @@
 // - a standby mode badge;
 // - the preset, standby mode and volume as attributes for State content;
 // - an optional cabinet finish behind the card, with a features style.
-import { html, LitElement, nothing, svg, type TemplateResult } from "lit";
+import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { PRESETS_TYPE, VOLUME_TYPE } from "../const";
-import { adopt, cardActionFrom, InnerTile, sheetOf, StatesProvider, type Config, type View, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
+import { adopt, cardActionFrom, iconBadge, iconBadgeStyles, InnerTile, placeIconBadges, sheetOf, showsConnection, type BadgeSurface, StatesProvider, type Config, type View, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
 import { resolveColor } from "../subwoofer/colors";
 import { connectionOf, connectionTargets } from "../subwoofer/connection";
 import { connectionSensors, isChoice, membersMixed, sibling, standbyLabel, subwooferAttributes } from "../subwoofer/device";
-import { BT_OFF, BT_ON, DRIVER_RING, driverPicture, RING_PLAIN, RING_PRESET, shake, sizeDriver } from "../subwoofer/driver";
+import { DRIVER_RING, driverPicture, RING_PLAIN, RING_PRESET, shake, sizeDriver } from "../subwoofer/driver";
 import { BEZEL, FLAT, finishTone, paint } from "../subwoofer/finishes";
 import { presetLook } from "../subwoofer/presets";
 import { levelOf, sliderRange, thresholdColor, thresholdsOf } from "../subwoofer/volume";
@@ -45,7 +45,7 @@ function statesWith(states: Record<string, HassEntity>, entityId: string, stateO
 }
 
 export class SvsSubwooferTile extends LitElement {
-  static override styles = tileStyles;
+  static override styles = [tileStyles, iconBadgeStyles];
 
   /** Set by the card when it has member subwoofers: the card draws the finish, and this is see-through, without hover. */
   embedded = false;
@@ -364,24 +364,33 @@ export class SvsSubwooferTile extends LitElement {
   // Drawing
   // ---------------------------------------------------------------------------
 
-  private _bluetooth(): TemplateResult {
-    const mode = badgesOf(this._config).connection;
+  /** What is behind the driver, for the badges' halo: the theme's card, or a dark or light finish. */
+  private get _surface(): BadgeSurface {
+    return finishTone(finishOf(this._config)) || "theme";
+  }
+
+  // The connection: blue when connected, amber when some member subwoofers are, gray when none
+  private _connectionBadge(): TemplateResult | typeof nothing {
     const sensors = this._hass ? this._sensors : [];
     const status = connectionOf(sensors.map((id) => this._hass!.states[id]?.state === "on"));
-    const shown = sensors.length > 0 && (mode === true || (mode === "disconnected" && !status.all));
-    return html`<span class=${classMap({ badge: true, on: shown, connected: status.all, some: status.some })} role="img" data-key="bluetooth"
-      title=${status.label} aria-label=${status.label}><svg viewBox="0 0 24 24" aria-hidden="true">${
-        svg`<path fill="currentColor" d=${status.all || status.some ? BT_ON : BT_OFF}></path>`}</svg></span>`;
+    if (!sensors.length || !showsConnection(badgesOf(this._config).connection, status.all)) return nothing;
+    return iconBadge("connection", {
+      icon: status.all || status.some ? "mdi:bluetooth" : "mdi:bluetooth-off",
+      color: status.all ? "var(--blue-color, #2196f3)" : status.some ? "var(--warning-color, #ffa600)" : "var(--secondary-text-color)",
+      label: status.label,
+    }, this._surface);
   }
 
   // The standby mode's first letter: A (Auto On), O (On), T (Trigger); M (Mixed) on a group whose member subwoofers' modes differ
-  private _standby(): TemplateResult {
+  private _standbyBadge(): TemplateResult | typeof nothing {
+    if (!badgesOf(this._config).standby) return nothing;
     const id = this._role("standby");
     const stateObj = id ? this._hass?.states[id] : undefined;
     const mixed = this._mixed("standby");
-    const letter = !badgesOf(this._config).standby ? "" : mixed ? "M" : isChoice(stateObj) ? stateObj.state.trim()[0].toUpperCase() : "";
-    const title = !letter ? "" : mixed ? `Standby mode: Mixed (${mixed.map(standbyLabel).join(", ")})` : `Standby mode: ${standbyLabel(stateObj?.state)}`;
-    return html`<span class="standby-badge ${letter ? "on" : ""}" data-key="standby" title=${title} aria-hidden="true">${letter}</span>`;
+    const letter = mixed ? "M" : isChoice(stateObj) ? stateObj.state.trim()[0].toUpperCase() : "";
+    if (!letter) return nothing;
+    const label = mixed ? `Standby mode: Mixed (${mixed.map(standbyLabel).join(", ")})` : `Standby mode: ${standbyLabel(stateObj?.state)}`;
+    return iconBadge("mode", { text: letter, color: "var(--dark-grey-color, #606060)", label }, this._surface);
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -391,9 +400,9 @@ export class SvsSubwooferTile extends LitElement {
     return html`<div class=${classMap({ frame: true, finished: !!tone, through: this.embedded, "light-finish": tone === "light" })}
       @svs-volume-input=${this._sliderMoved} @ll-custom=${this._connection}>
       <div class="clip"><canvas></canvas><div id="areas"></div></div>
-      ${this._standby()}
+      ${this._standbyBadge()}
       ${this._tile ?? nothing}
-      ${this._bluetooth()}
+      ${this._connectionBadge()}
     </div>`;
   }
 
@@ -491,28 +500,14 @@ export class SvsSubwooferTile extends LitElement {
     setTimeout(check, 100);
   }
 
-  /**
-   * The badges sit on the driver's own edge (the driver grows and shrinks
-   * with the volume): Bluetooth down and to the right, the standby mode down
-   * and to the left, each about half over the driver.
-   */
+  /** The badges sit on the driver's own edge (it grows and shrinks with the volume), in the finish's color ring. */
   private _placeBadges(): void {
     const frame = this._frame;
-    const badges = [...(frame?.querySelectorAll<HTMLElement>(".badge.on, .standby-badge.on") ?? [])];
-    if (!frame || !badges.length) return;
+    if (!frame) return;
+    const finish = FLAT[finishOf(this._config)];
+    if (finish) frame.style.setProperty("--icon-badge-ring", finish);
+    else frame.style.removeProperty("--icon-badge-ring");
     const driver = this._driver;
-    const target = driver ?? this._tile?.shadowRoot?.querySelector("ha-tile-icon");
-    if (!target) return;
-    const outer = frame.getBoundingClientRect(), box = target.getBoundingClientRect();
-    if (!box.width) return;
-    const scale = outer.width / frame.offsetWidth || 1;
-    const r = (box.width / 2 / scale) * (driver ? DRIVER_RING : 1);
-    const cx = (box.left - outer.left) / scale + box.width / 2 / scale;
-    const cy = (box.top - outer.top) / scale + box.height / 2 / scale;
-    const ring = r * 0.7071;
-    for (const badge of badges) {
-      badge.style.left = `${badge.classList.contains("standby-badge") ? cx - ring : cx + ring}px`;
-      badge.style.top = `${cy + ring}px`;
-    }
+    placeIconBadges(frame, driver ?? this._tile?.shadowRoot?.querySelector("ha-tile-icon"), driver ? DRIVER_RING : 1);
   }
 }

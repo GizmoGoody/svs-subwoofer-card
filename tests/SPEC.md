@@ -21,8 +21,8 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | K-2 | The driver's size follows the volume, over the volume slider's range |
 | K-3 | The driver ring: the preset's color, else the volume threshold's color; none when off |
 | K-4 | State content shows the preset and the standby mode (Auto, not Auto ON) |
-| K-5 | The Connection badge: shown, only when not connected, or hidden; at the driver's bottom right |
-| K-6 | The standby mode badge: A, O or T at the driver's bottom left; off by default |
+| K-5 | The Connection badge: shown, only when not connected, or hidden (never shown); at the driver's bottom right; an icon without a circle (the card package's icon badge) |
+| K-6 | The standby mode badge: A, O or T at the driver's bottom left; off by default; the letter in a dark gray circle (Home Assistant's dark gray, 18 px) with a 2 px ring in the card's or the finish's color, the letter white or black as reads better |
 | K-7 | A tap on the driver disconnects a connected subwoofer and reconnects one that is not |
 | K-8 | The driver shakes when the preset or volume changes; not with Shake off or reduced motion |
 | K-9 | Wrong options are refused with a message that names the allowed values |

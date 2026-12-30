@@ -55,35 +55,6 @@ export const tileStyles = css`
       inset 0 2px 3px rgba(0, 0, 0, .55), inset 0 1px 1px rgba(0, 0, 0, .4),
       inset 0 -1px 0 rgba(255, 255, 255, .14), 0 1px 0 rgba(255, 255, 255, .18);
   }
-  /* No backing: a soft shadow keeps the symbol readable on any finish */
-  .badge {
-    position: absolute; z-index: 3; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: 0;
-    display: none; place-items: center; background: none;
-    border-radius: var(--ha-border-radius-pill, 9999px);
-    color: var(--secondary-text-color); pointer-events: none; cursor: default;
-    filter: drop-shadow(0 0 1px rgba(0, 0, 0, .9)) drop-shadow(0 0 2px rgba(0, 0, 0, .6));
-  }
-  .badge.on { display: grid; }
-  .badge.connected { color: var(--blue-color, #2196f3); }
-  .badge.some { color: var(--warning-color, #ffa600); }
-  .badge svg { width: 16px; height: 16px; }
-  .standby-badge {
-    position: absolute; z-index: 3; width: 14px; height: 14px; margin: -7px 0 0 -7px; display: none;
-    place-items: center; pointer-events: none;
-    font: 700 11px/1 var(--ha-font-family-body, inherit); color: var(--primary-text-color);
-    filter: drop-shadow(0 0 1px rgba(0, 0, 0, .9)) drop-shadow(0 0 2px rgba(0, 0, 0, .6));
-  }
-  .standby-badge.on { display: grid; }
-  /* Without a finish, the badges get a halo in the card's own color */
-  .frame:not(.finished) .badge, .frame:not(.finished) .standby-badge {
-    filter: drop-shadow(0 0 1px var(--ha-card-background, var(--card-background-color, #fff)))
-      drop-shadow(0 0 2px var(--ha-card-background, var(--card-background-color, #fff)));
-  }
-  /* On a light finish, the badges get a light halo */
-  .light-finish .badge, .light-finish .standby-badge {
-    filter: drop-shadow(0 0 1px rgba(255, 255, 255, .95)) drop-shadow(0 0 2px rgba(255, 255, 255, .7));
-  }
-  .light-finish .standby-badge { color: rgba(0, 0, 0, .85); }
 `;
 
 export const cardStyles = css`
