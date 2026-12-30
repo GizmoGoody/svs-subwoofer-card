@@ -2,7 +2,7 @@
 
 Home Assistant runs here with its real frontend and the integration's fake
 subwoofers; a headless Chrome (driven by driver.mjs) opens it, and
-page_tests.js exercises the SVS Subwoofer card, the panel card and their
+svs_tests.js exercises the SVS Subwoofer card, the panel card and their
 editors with Home Assistant's own components. Screenshots of every finish,
 in the light and the dark scheme, are saved for review.
 
@@ -113,7 +113,7 @@ async def test_card_ui(
         url,
         token,
         str(out),
-        str(HERE / "page_tests.js"),
+        str(HERE / "svs_tests.js"),
         CARD_URL,
         *([BASELINE_URL] if baseline else []),
         stdout=asyncio.subprocess.PIPE,

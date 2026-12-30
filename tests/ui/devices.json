@@ -1,0 +1,167 @@
+{
+  "integration": "svs_subwoofer",
+  "devices": [
+    {
+      "name": "Subwoofer Left",
+      "model": "SB-1000 Pro",
+      "identifier": "54:B7:E5:82:D1:E2",
+      "entities": {
+        "number.subwoofer_left_volume": {
+          "state": "-12",
+          "key": "volume",
+          "attributes": {
+            "min": -60,
+            "max": 0,
+            "step": 1,
+            "mode": "slider",
+            "unit_of_measurement": "dB"
+          }
+        },
+        "select.subwoofer_left_preset": {
+          "state": "MEDIUM",
+          "key": "preset",
+          "attributes": {
+            "options": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "Default",
+              "Manual"
+            ]
+          }
+        },
+        "select.subwoofer_left_standby_mode": {
+          "state": "Auto ON",
+          "key": "standby_mode",
+          "attributes": {
+            "options": [
+              "Auto ON",
+              "Trigger",
+              "ON"
+            ]
+          }
+        },
+        "binary_sensor.subwoofer_left_connected": {
+          "state": "on",
+          "key": "connected",
+          "category": "diagnostic",
+          "attributes": {
+            "device_class": "connectivity"
+          }
+        },
+        "button.subwoofer_left_reconnect": {
+          "state": "unknown",
+          "key": "reconnect",
+          "category": "config"
+        },
+        "button.subwoofer_left_disconnect": {
+          "state": "unknown",
+          "key": "disconnect",
+          "category": "config"
+        }
+      }
+    },
+    {
+      "name": "Subwoofer Right",
+      "model": "SB-1000 Pro",
+      "identifier": "54:B7:E5:82:D1:E3",
+      "entities": {
+        "number.subwoofer_right_volume": {
+          "state": "-12",
+          "key": "volume",
+          "attributes": {
+            "min": -60,
+            "max": 0,
+            "step": 1,
+            "mode": "slider",
+            "unit_of_measurement": "dB"
+          }
+        },
+        "select.subwoofer_right_preset": {
+          "state": "MEDIUM",
+          "key": "preset",
+          "attributes": {
+            "options": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "Default",
+              "Manual"
+            ]
+          }
+        },
+        "select.subwoofer_right_standby_mode": {
+          "state": "Auto ON",
+          "key": "standby_mode",
+          "attributes": {
+            "options": [
+              "Auto ON",
+              "Trigger",
+              "ON"
+            ]
+          }
+        },
+        "binary_sensor.subwoofer_right_connected": {
+          "state": "on",
+          "key": "connected",
+          "category": "diagnostic",
+          "attributes": {
+            "device_class": "connectivity"
+          }
+        },
+        "button.subwoofer_right_reconnect": {
+          "state": "unknown",
+          "key": "reconnect",
+          "category": "config"
+        },
+        "button.subwoofer_right_disconnect": {
+          "state": "unknown",
+          "key": "disconnect",
+          "category": "config"
+        }
+      }
+    },
+    {
+      "name": "Subwoofer Both",
+      "model": "Subwoofer group",
+      "identifier": "group_01JBOTH",
+      "entities": {
+        "number.subwoofer_both_volume": {
+          "state": "-12",
+          "key": "volume",
+          "attributes": {
+            "min": -60,
+            "max": 0,
+            "step": 1,
+            "mode": "slider",
+            "unit_of_measurement": "dB"
+          }
+        },
+        "select.subwoofer_both_preset": {
+          "state": "MEDIUM",
+          "key": "preset",
+          "attributes": {
+            "options": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "Default",
+              "Manual"
+            ]
+          }
+        },
+        "select.subwoofer_both_standby_mode": {
+          "state": "Auto ON",
+          "key": "standby_mode",
+          "attributes": {
+            "options": [
+              "Auto ON",
+              "Trigger",
+              "ON"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
