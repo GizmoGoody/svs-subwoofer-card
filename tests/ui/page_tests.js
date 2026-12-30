@@ -14,10 +14,23 @@
   const GROUP_CARD = "svs-subwoofer-card";
   const PART = "svs-subwoofer-tile";
   const PART_EDITOR = "svs-subwoofer-options-editor";
-  // The member subwoofers shown at load, and always shown (no interaction hides them)
+  // The card expanded at load, and always expanded (no interaction changes the view)
   const EXPANDED = { views: { card_load: "expanded" } };
   const CYCLE = "cycle";
-  const ALWAYS_SHOWN = { tap_action: { action: "more-info" } };
+  const ALWAYS_SHOWN = { tap_action: { action: "more-info" }, double_tap_action: { action: "none" }, ...EXPANDED };
+
+  // Every card here shows every feature and its member subwoofers when it
+  // loads, unless the test names its views: so the gallery's cards look as
+  // on the last release (which reads views.card_load the same way), and the
+  // tests can reach the features
+  const Card = customElements.get(GROUP_CARD);
+  if (Card && !Card.prototype.__svsExpanded) {
+    const setConfig = Card.prototype.setConfig;
+    Card.prototype.setConfig = function (config) {
+      return setConfig.call(this, config && !config.views ? { ...config, ...EXPANDED } : config);
+    };
+    Card.prototype.__svsExpanded = true;
+  }
 
   const hass = () => document.querySelector("home-assistant").hass;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -154,13 +167,13 @@
   };
   // A card's name as it shows: the first line of its tile card
   const shownName = (card) => deepAll(card.shadowRoot ?? card, "ha-tile-info")[0]?.textContent.trim().split("\n")[0].trim();
-  // A real mouse click on an element, as on a dashboard
-  const realClick = (el) => new Promise((resolve) => {
+  // A real mouse click (count 2: a double click) on an element, as on a dashboard
+  const realClick = (el, count = 1) => new Promise((resolve) => {
     const r = el.getBoundingClientRect();
     const id = Math.random().toString(36).slice(2);
     (window.__svsClicks ??= {})[id] = resolve;
     window.__svsClickDone ??= (done) => { window.__svsClicks[done]?.(); delete window.__svsClicks[done]; };
-    window.svsRealClick(JSON.stringify({ id, x: r.left + r.width / 2, y: r.top + r.height / 2 }));
+    window.svsRealClick(JSON.stringify({ id, x: r.left + r.width / 2, y: r.top + r.height / 2, count }));
   });
 
   // The states with the group's two subwoofers disagreeing: different
@@ -273,7 +286,7 @@
       await until(() => bluetoothBadge(card), "the Bluetooth badge");
     });
 
-    await test("deployed panel: the group above its two subwoofers, rows hidden until a tap", async () => {
+    await test("deployed panel: Collapsed at load; a tap opens Compact, a double tap Expanded with the rows", async () => {
       const group = groupVolume();
       if (!group) throw new Error("no subwoofer group volume found");
       if (!second) throw new Error("two subwoofers are needed");
@@ -289,20 +302,26 @@
       await until(() => membersOf(panel).length === 2, "the two rows");
       await sleep(300);
       if (membersShown(panel)) throw new Error("the rows show at load (When the card loads is Collapsed)");
+      const tileRoot = tileOf(header).shadowRoot;
+      const featureCount = () => tileRoot.querySelectorAll("hui-card-feature").length;
+      if (featureCount()) throw new Error(`Collapsed shows ${featureCount()} features`);
+      // A real click on the header card's name: Compact, which shows no feature yet (none is turned on for it)
+      await realClick(tileRoot.querySelector("ha-tile-info"));
+      await sleep(600);
+      if (membersShown(panel) || featureCount()) throw new Error("Compact shows the rows or features");
+      // A real double click: Expanded, with every feature and the rows
+      await realClick(tileRoot.querySelector("ha-tile-info"), 2);
+      await until(() => membersShown(panel), "the rows to open after a double tap");
       // The header's badge shows the two subwoofers together
       const badge = await until(() => bluetoothBadge(header), "the header's Bluetooth badge");
       if (!/connected/i.test(badge.getAttribute("aria-label"))) throw new Error(`the badge says "${badge.getAttribute("aria-label")}"`);
       // Inline: the first feature sits in the right half of the first row, the next below
-      const tileRoot = tileOf(header).shadowRoot;
       const inline = await until(() => tileRoot.querySelector('hui-card-features[slot="features-inline"]'), "the inline first feature");
       const below = await until(() => tileRoot.querySelector('hui-card-features[slot="features"]'), "the features below");
       const box = header.getBoundingClientRect(), a = inline.getBoundingClientRect(), b = below.getBoundingClientRect();
       if (a.left < box.left + box.width / 2 - 24) throw new Error(`the first feature starts at ${Math.round(a.left - box.left)} of ${Math.round(box.width)} px`);
       if (b.top < a.bottom) throw new Error("the second feature is not below the first row");
       const rows = membersOf(panel);
-      // A real click on the header card's name shows the rows
-      await realClick(tileRoot.querySelector("ha-tile-info"));
-      await until(() => membersShown(panel), "the rows to open after a tap");
       for (const row of rows) {
         await until(() => tileOf(row)?.shadowRoot?.querySelector("ha-tile-icon"), "a row's tile card");
       }
@@ -402,9 +421,8 @@
       expectEqual(saved.at(-1).features, [{ type: "custom:svs-subwoofer-volume" }], "saved features");
     });
 
-    // The card before the rewrite has Home Assistant's own field instead
-    await test("gesture menus: Toggle connection by default, Home Assistant's own picker for an action, the others under Add interaction", async () => {
-      const MENU = "svs_icon_tap_action";
+    await test("interaction menus: Toggle connection and the views by default, Home Assistant's own picker for an action, the others under Add interaction", async () => {
+      const MENU = "card_icon_tap_action";
       const field = (schema, name) => {
         for (const item of schema ?? []) {
           const hit = Array.isArray(item.schema) ? field(item.schema, name) : item.name === name && item;
@@ -417,7 +435,8 @@
       const tile = await mainTileEditorIn(el);
       const form = mainForm(tile);
       const menu = await until(() => field(form.schema, MENU), "the menu");
-      expectEqual([form.data[MENU], form.computeLabel(menu)], ["connection", "Icon tap behavior"], "the menu's choice and label");
+      expectEqual([form.data[MENU], form.computeLabel(menu)], ["toggle-connection", "Icon tap behavior"], "the menu's choice and label");
+      expectEqual([form.data.card_tap_action, form.data.card_double_tap_action], ["view-compact", "view-expanded"], "Tap and Double tap behavior");
       if (field(form.schema, "icon_tap_action")) throw new Error("Home Assistant's picker shows for Toggle connection");
       if (saved.some((c) => "icon_tap_action" in c)) throw new Error("opening the editor saved an action");
       // Interactions, opened
@@ -430,11 +449,11 @@
       setFormValue(form, { icon_tap_action: { action: "more-info" } });
       await until(() => form.data.icon_tap_action?.action === "more-info", "the action picked");
       expectEqual(saved.at(-1).icon_tap_action, { action: "more-info" }, "saved action");
-      setFormValue(form, { [MENU]: "connection" });
+      setFormValue(form, { [MENU]: "toggle-connection" });
       await until(() => !field(form.schema, "icon_tap_action"), "the picker to go");
       if (saved.some((c) => MENU in c) || "icon_tap_action" in saved.at(-1)) throw new Error(`saved: ${JSON.stringify(saved.at(-1))}`);
 
-      // A gesture under Add interaction set to the card's action shows there, with its menu
+      // An interaction under Add interaction set to the card's action shows there, with its menu
       stage().replaceChildren();
       const held = hosted("svs-subwoofer-card-editor").el;
       held.setConfig({ type: "custom:svs-subwoofer-card", entity: first, hold_action: { action: "toggle-connection" } });
@@ -443,7 +462,7 @@
       const optional = await until(() => deepAll(heldForm.shadowRoot, "ha-form-optional_actions")[0], "Add interaction");
       await until(() => optional._displayActions?.includes("hold_action"), "Hold behavior shown under Add interaction")
         .catch(() => { throw new Error(`Add interaction shows: ${JSON.stringify(optional._displayActions)}`); });
-      expectEqual(heldForm.data.svs_hold_action, "connection", "Hold behavior's choice");
+      expectEqual(heldForm.data.card_hold_action, "toggle-connection", "Hold behavior's choice");
       await until(() => deepAll(optional.shadowRoot, "ha-selector-select").length > 0, "Hold behavior's menu on the page");
 
       if (!groupVolume()) return;
@@ -451,15 +470,16 @@
       const group = hosted("svs-subwoofer-card-editor").el;
       group.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume() });
       const alone = mainForm(await mainTileEditorIn(group));
-      if (field(alone.schema, MENU) || !field(alone.schema, "icon_tap_action")) throw new Error("a group without member subwoofers offers Toggle connection");
+      const tapMenu = await until(() => field(alone.schema, "card_tap_action"), "Tap behavior's menu");
+      if (tapMenu.selector.select.options.some((o) => o.value === "toggle-connection")) throw new Error("a group without member subwoofers offers Toggle connection");
       if (!second) return;
       stage().replaceChildren();
       const withMembers = hosted("svs-subwoofer-card-editor").el;
       withMembers.setConfig({ type: "custom:svs-subwoofer-card", entity: groupVolume(), members: [{ entity: first }, { entity: second }] });
       const mainOfGroup = mainForm(await mainTileEditorIn(withMembers));
-      await until(() => field(mainOfGroup.schema, "svs_tap_action"), "Tap behavior's menu");
-      expectEqual(mainOfGroup.data.svs_tap_action, "expanded", "Tap behavior is Expanded view by default");
-      if (field(mainOfGroup.schema, "tap_action")) throw new Error("Home Assistant's tap picker shows for Expanded view");
+      await until(() => field(mainOfGroup.schema, "card_tap_action"), "Tap behavior's menu");
+      expectEqual(mainOfGroup.data.card_tap_action, "view-compact", "Tap behavior is Compact view by default");
+      if (field(mainOfGroup.schema, "tap_action")) throw new Error("Home Assistant's tap picker shows for Compact view");
     });
 
     await test("panel editor: the card above numbered tabs, duplicate, and edits that stay", async () => {
@@ -481,9 +501,10 @@
       const outer = top.filter((n) => n.localName === "ha-expansion-panel");
       const sections = [...outer, ...outer[0].querySelectorAll("ha-expansion-panel")];
       expectEqual(outer.length, 1, "the outer sections");
-      expectEqual(sections.map((p) => p.querySelector('[slot="header"]')?.textContent.replace("SVS Subwoofer", "SVS subwoofer")), ["SVS subwoofer", "Member subwoofers"], "the sections");
-      if (!sections.every((p) => p.expanded)) throw new Error("a section starts collapsed");
-      const [svsSection, rowsSection] = sections;
+      expectEqual(sections.map((p) => p.querySelector('[slot="header"]')?.textContent.replace("SVS Subwoofer", "SVS subwoofer")), ["SVS subwoofer", "Views", "Member subwoofers"], "the sections");
+      // Views starts collapsed, as Prusa's does
+      const [svsSection, viewsSection, rowsSection] = sections;
+      if (!svsSection.expanded || viewsSection.expanded || !rowsSection.expanded) throw new Error("a section starts as it should not");
       const cardAbove = await until(() => mainCardEditor(el), "the main subwoofer's editor");
       if (!(cardAbove.compareDocumentPosition(svsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("the tile card options are not before the SVS Subwoofer section");
       if ([...cardAbove.shadowRoot.querySelectorAll("ha-expansion-panel")].some((p) => p.checkVisibility())) throw new Error("the main subwoofer's options show the style options too");

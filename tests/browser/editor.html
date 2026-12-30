@@ -162,12 +162,12 @@
       check("E-10 icons", icons.length === 1 && icons.every((i) => i.slot === "leading-icon" && i.domain === "svs_subwoofer" && i.hasAttribute("brand-fallback")), `on the SVS subwoofer section only (${icons.length})`);
     }
 
-    // E-9: each gesture's menu: the card's own action, or Home Assistant's
-    const MENU = (gesture) => `svs_${gesture}`;
-    const ICON = MENU("icon_tap_action"), TAP = MENU("tap_action"), HOLD = MENU("hold_action");
+    // E-9: each interaction's menu: the card's own actions, or Home Assistant's
+    const MENU = (interaction) => `card_${interaction}`;
+    const ICON = MENU("icon_tap_action"), TAP = MENU("tap_action"), HOLD = MENU("hold_action"), DOUBLE = MENU("double_tap_action");
     const single = "Disconnects a connected subwoofer, and reconnects one that is not connected.";
     const together = "Disconnects the member subwoofers when all are connected, and otherwise reconnects those that are not.";
-    // The card before the rewrite has no menu to act on
+    const VIEWS = ["Compact view", "Expanded view", "Cycle through the views"];
     const tapEditor = async (config) => {
       const el = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", ...config });
       await until(() => tileEditorsOf(el).length === 1 && tileEditorsOf(el)[0].config);
@@ -176,14 +176,14 @@
     {
       const [tapCard, tap] = await tapEditor({ entity: LEFT });
       const menu = tap.field(ICON);
-      check("E-9 default", tap.config[ICON] === "connection" && !fieldNames(tap).includes("icon_tap_action") && !("icon_tap_action" in last(tapCard)), `Toggle connection, not saved (${JSON.stringify(last(tapCard))})`);
-      check("E-9 texts", !!menu && same(optionLabels(menu), ["Toggle connection", "Home Assistant action"]) && tap.labelFor(ICON) === "Icon tap behavior" && tap.helperFor(ICON) === single,
+      check("E-9 default", tap.config[ICON] === "toggle-connection" && !fieldNames(tap).includes("icon_tap_action") && !("icon_tap_action" in last(tapCard)), `Toggle connection, not saved (${JSON.stringify(last(tapCard))})`);
+      check("E-9 texts", !!menu && same(optionLabels(menu), ["Toggle connection", ...VIEWS, "Home Assistant action"]) && tap.labelFor(ICON) === "Icon tap behavior" && tap.helperFor(ICON) === single,
         `${tap.labelFor(ICON)}: ${tap.helperFor(ICON)}`);
-      check("E-9 gestures", tap.config[TAP] === "action" && fieldNames(tap).includes("tap_action") && tap.labelFor(TAP) === "Tap behavior" && tap.labelFor("tap_action") === "Home Assistant tap action",
-        "Tap behavior: Home Assistant action, with its picker below");
+      check("E-9 interactions", tap.config[TAP] === "view-compact" && tap.config[DOUBLE] === "view-expanded" && !fieldNames(tap).includes("tap_action") && tap.labelFor(TAP) === "Tap behavior"
+        && !("tap_action" in last(tapCard)) && !("double_tap_action" in last(tapCard)), "Tap behavior: Compact view, Double tap behavior: Expanded view, not saved");
       const optional = tap._schema().find((s) => s.name === "interactions").schema.find((s) => s.type === "optional_actions").schema;
-      check("E-9 gestures", same(optional.map((s) => [s.name, s.label]), [["hold_action", "Hold behavior"], ["icon_hold_action", "Icon hold behavior"], ["double_tap_action", "Double tap behavior"], ["icon_double_tap_action", "Icon double tap behavior"]]),
-        "the others under Add interaction, each with its menu");
+      check("E-9 interactions", same(optional.map((s) => [s.name, s.label]), [["hold_action", "Hold behavior"], ["icon_hold_action", "Icon hold behavior"], ["icon_double_tap_action", "Icon double tap behavior"]]),
+        "those without a default under Add interaction, each with its menu");
       const pick = async (el, t, changes) => {
         t.change({ ...t.config, ...changes });
         el.setConfig(last(el));
@@ -196,20 +196,22 @@
       await pick(tapCard, tap, { icon_tap_action: { action: "more-info" } });
       await pick(tapCard, tap, { name: "Sub" });
       check("E-9 action", same(last(tapCard).icon_tap_action, { action: "more-info" }) && tap.config[ICON] === "action", `the action picked is kept (${JSON.stringify(last(tapCard))})`);
-      await pick(tapCard, tap, { [ICON]: "connection" });
+      await pick(tapCard, tap, { [ICON]: "toggle-connection" });
       check("E-9 back", !("icon_tap_action" in last(tapCard)) && !fieldNames(tap).includes("icon_tap_action"), JSON.stringify(last(tapCard)));
-      await pick(tapCard, tap, { [HOLD]: "connection" });
-      check("E-9 gestures", same(last(tapCard).hold_action, { action: "toggle-connection" }) && tap.config[HOLD] === "connection" && "hold_action" in tap.config,
+      await pick(tapCard, tap, { [HOLD]: "toggle-connection" });
+      check("E-9 interactions", same(last(tapCard).hold_action, { action: "toggle-connection" }) && tap.config[HOLD] === "toggle-connection" && "hold_action" in tap.config,
         `Hold behavior saves the card's action by name, and stays shown under Add interaction (${JSON.stringify(last(tapCard))})`);
+      await pick(tapCard, tap, { [TAP]: "action" });
+      check("E-9 action", same(last(tapCard).tap_action, { action: "more-info" }), `Tap behavior's Home Assistant default saved (${JSON.stringify(last(tapCard).tap_action)})`);
       const own = { action: "perform-action", perform_action: "switch.toggle", target: { entity_id: "switch.x" } };
       const [ownCard, ownTile] = await tapEditor({ entity: LEFT, icon_tap_action: own });
       check("E-9 own", same(last(ownCard).icon_tap_action, own) && ownTile.config[ICON] === "action" && same(ownTile.config.icon_tap_action, own), "a card's own action shows, unchanged");
       const [, namedTile] = await tapEditor({ entity: LEFT, icon_tap_action: { action: "toggle-connection" } });
-      check("E-9 named", namedTile.config[ICON] === "connection" && !("icon_tap_action" in namedTile.config), JSON.stringify(namedTile.config));
-      const [bothCard, both] = await tapEditor({ entity: BOTH });
-      check("E-9 group alone", !fieldNames(both).includes(ICON) && !fieldNames(both).includes(TAP) && both.field("icon_tap_action")?.selector.ui_action.default_action === "none" && !(ICON in both.config), "Home Assistant's own fields");
-      await pick(bothCard, both, { entity: LEFT });
-      check("E-9 group alone", fieldNames(both).includes(ICON), "changed to one subwoofer, the menus show");
+      check("E-9 named", namedTile.config[ICON] === "toggle-connection" && !("icon_tap_action" in namedTile.config), JSON.stringify(namedTile.config));
+      const [, both] = await tapEditor({ entity: BOTH });
+      check("E-9 group alone", same(optionLabels(both.field(TAP)), [...VIEWS, "Home Assistant action"]),
+        `a group without member subwoofers has no connection: Toggle connection is not offered (${optionLabels(both.field(TAP)).join(", ")})`);
+      void together;
     }
 
     // The editor of a card with member subwoofers
@@ -221,7 +223,7 @@
     const tabs = deep(panel, '[role="tab"]');
 
     // PE-1: the card's options, then SVS subwoofer, then Member subwoofers with numbered tabs
-    check("PE-1 layout", same(headings(panel), ["SVS subwoofer", "Member subwoofers"]), headings(panel).join(", "));
+    check("PE-1 layout", same(headings(panel), ["SVS subwoofer", "Views", "Member subwoofers"]), headings(panel).join(", "));
     // Before the rewrite, two sections side by side
     const inside = deep(panel, "ha-expansion-panel").filter((p) => /^Member subwoofers/.test(textOf(p.querySelector(':scope > [slot="header"]'))));
     check("PE-1 layout", (inside.length === 1 && !!inside[0].parentElement.closest("ha-expansion-panel")), "Member subwoofers is inside SVS subwoofer");
@@ -243,45 +245,40 @@
         `only single subwoofers (a group has no connection sensor): ${JSON.stringify(pickers[1].field("device").selector)}`);
     }
 
-    // E-9 in the panel: the main group covers its member subwoofers, a member itself
+    // E-9 in the panel: the main group covers its member subwoofers, a member itself; a member has no views
     {
-      check("E-9 panel", main.config[ICON] === "connection" && main.helperFor(ICON) === together && member.helperFor(ICON) === single, `${main.helperFor(ICON)}; ${member.helperFor(ICON)}`);
-      check("E-9 panel", main.config[TAP] === "expanded" && main.helperFor(TAP) === "Shows the member subwoofers, or collapses the card from the expanded view." && !fieldNames(main).includes("tap_action")
-        && same(optionLabels(main.field(TAP)), ["Toggle connection", "Expanded view", "Home Assistant action"])
-        && same(optionLabels(member.field(TAP)), ["Toggle connection", "Home Assistant action"]) && !("tap_action" in last(panel)),
-        "the main subwoofer's Tap behavior is Expanded view by default, not saved; a member's does not offer it");
+      check("E-9 panel", main.config[ICON] === "toggle-connection" && main.helperFor(ICON) === together && member.helperFor(ICON) === single, `${main.helperFor(ICON)}; ${member.helperFor(ICON)}`);
+      check("E-9 panel", main.config[TAP] === "view-compact" && main.config[DOUBLE] === "view-expanded"
+        && main.helperFor(DOUBLE) === "Shows every feature and the member subwoofers, or collapses the card from the expanded view."
+        && same(optionLabels(main.field(TAP)), ["Toggle connection", ...VIEWS, "Home Assistant action"])
+        && [ICON, TAP].every((m) => same(optionLabels(member.field(m)), ["Toggle connection", "Home Assistant action"])) && member.config[TAP] === "action" && !("tap_action" in last(panel)),
+        "the main subwoofer's views by default, not saved; a member's menus do not offer them");
       member.change({ ...member.config, [ICON]: "action" });
       check("E-9 panel", same(last(panel).members[0].icon_tap_action, { action: "none" }) && !(ICON in last(panel).members[0]) && fieldNames(member).includes("icon_tap_action"), JSON.stringify(last(panel).members[0]));
-      member.change({ ...member.config, [ICON]: "connection" });
+      member.change({ ...member.config, [ICON]: "toggle-connection" });
       check("E-9 panel", !("icon_tap_action" in last(panel).members[0]) && !(ICON in last(panel)), JSON.stringify(last(panel).members[0]));
-      const bare = addEditor(`${CARD}-editor`, panelConfig({ members: [{ entity: LEFT }] }));
-      await until(() => tileEditorsOf(bare).length === 2);
-      const bareMain = tileEditorsOf(bare).find((t) => t.config.entity === BOTH);
-      const withMember = fieldNames(bareMain).includes(ICON) && fieldNames(bareMain).includes(TAP);
-      iconButton(bare, "Remove this subwoofer").click();
-      await wait(30);
-      check("E-9 panel", withMember && !fieldNames(bareMain).includes(ICON) && !fieldNames(bareMain).includes(TAP), "a group with no members left keeps Home Assistant's fields");
     }
 
-    // PE-6: When the card loads, only while a gesture shows or hides the member subwoofers
+    // PE-6: When the card loads, in Views, only while an interaction changes the view
     const loadForm = () => formWith(panel, "card_load");
-    check("PE-6 load", !!loadForm(), "When the card loads, under Member subwoofers");
+    const viewsSection = () => deep(panel, "ha-expansion-panel").find((p) => textOf(p.querySelector(':scope > [slot="header"]')) === "Views");
+    check("PE-6 load", !!loadForm() && !!viewsSection()?.contains(loadForm()), "When the card loads, in Views");
     {
       const form = loadForm();
-      check("PE-6 load", form.label("card_load") === "When the card loads" && same(optionLabels(form.field("card_load")), ["Collapsed", "Expanded"])
-        && form.helper("card_load") === "The first time the card loads in this browser; after that, the card loads as it was left. Expanded: the member subwoofers show below it.", form.helper("card_load"));
-      form.edit({ card_load: "collapsed" });
-      check("PE-6 load", same(last(panel).views, { card_load: "collapsed" }), JSON.stringify(last(panel).views));
+      check("PE-6 load", form.label("card_load") === "When the card loads" && same(optionLabels(form.field("card_load")), ["Collapsed", "Expanded"]) && form.data.card_load === "collapsed"
+        && form.helper("card_load") === "The view the first time the card loads in this browser; after that, the card loads in the view it was left in. Collapsed: shows only the title row.", form.helper("card_load"));
+      form.edit({ card_load: "expanded" });
+      check("PE-6 load", same(last(panel).views, { card_load: "expanded" }), JSON.stringify(last(panel).views));
       panel.setConfig(last(panel));
-      main.change({ ...main.config, [TAP]: "action" });
+      main.change({ ...main.config, [TAP]: "action", [DOUBLE]: "action" });
       panel.setConfig(last(panel));
       await settle();
       check("PE-6 load", same(last(panel).tap_action, { action: "more-info" }) && !("views" in last(panel)) && !loadForm(),
-        `with Tap behavior set to Home Assistant action, the member subwoofers always show (${JSON.stringify(last(panel))})`);
-      main.change({ ...main.config, [TAP]: "expanded" });
+        `with no interaction that changes the view, When the card loads does nothing (${JSON.stringify(last(panel))})`);
+      main.change({ ...main.config, [TAP]: "view-compact", [DOUBLE]: "view-expanded" });
       panel.setConfig(last(panel));
       await settle();
-      check("PE-6 load", !("tap_action" in last(panel)) && !!loadForm(), "back to Expanded view");
+      check("PE-6 load", !("tap_action" in last(panel)) && !("double_tap_action" in last(panel)) && !!loadForm(), "back to the views");
     }
 
     // PE-4: a member subwoofer's tab: the tile card's editor, with only single subwoofers, saved without type
@@ -377,6 +374,29 @@
       check("FE-5 standby", same(last(standby), { type: "custom:svs-subwoofer-standby", show: "icons" }), JSON.stringify(last(standby)));
       sForm.edit({ show: "names" });
       check("FE-5 standby", same(last(standby), { type: "custom:svs-subwoofer-standby" }), `Names, the default, left out (${JSON.stringify(last(standby))})`);
+    }
+
+    // FE-6: Show in the compact view, in the main subwoofer's features' settings only
+    {
+      const volumeAt = main.config.features.findIndex((f) => f.type === "custom:svs-subwoofer-volume");
+      main.openFeature(volumeAt);
+      const ofMain = await featureEditor("svs-subwoofer-volume", main.config.features[volumeAt]);
+      const form = ofMain.querySelector("ha-form");
+      check("FE-6 compact", form.fields.includes("compact") && form.label("compact") === "Show in the compact view" && form.data.compact === false
+        && form.helper("compact") === "On: this feature also shows in the compact view. Off: only in the expanded view.", `${form.fields.join(", ")}: ${form.helper("compact")}`);
+      form.edit({ compact: true });
+      check("FE-6 compact", same(last(ofMain).views, { compact: true }), JSON.stringify(last(ofMain)));
+      form.edit({ compact: false });
+      check("FE-6 compact", !("views" in last(ofMain)), `off, the default, left out (${JSON.stringify(last(ofMain))})`);
+      // A member's feature with the same settings as the main subwoofer's, opened after it
+      main.openFeature(volumeAt);
+      member.openFeature(0);
+      const ofMember = await featureEditor("svs-subwoofer-volume", member.config.features[0], LEFT);
+      check("FE-6 compact", !ofMember.querySelector("ha-form").fields.includes("compact"), "not on a member subwoofer's feature");
+      const plain = await featureEditor("svs-subwoofer-volume", { type: "custom:svs-subwoofer-volume", views: { compact: true } }, RIGHT);
+      plain.querySelector("ha-form").edit({ min: -50 });
+      check("FE-6 compact", !plain.querySelector("ha-form").fields.includes("compact") && same(last(plain).views, { compact: true }),
+        `not on a feature outside this card's editor, whose views stay as they were (${JSON.stringify(last(plain))})`);
     }
 
     // FE-2: the volume's settings

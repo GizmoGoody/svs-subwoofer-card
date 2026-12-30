@@ -19,13 +19,11 @@
   runChecks(async () => {
     await standardChecks({
       product: "SVS subwoofer", device: "Subwoofer", domain: "svs_subwoofer", hass: makeHass(),
-      config: { entity: LEFT, features: [{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }] },
+      config: { entity: LEFT, features: [{ type: "custom:svs-subwoofer-presets", views: { compact: true } }, { type: "custom:svs-subwoofer-volume" }] },
       options: { style: ["finish"], features_options: ["style"], badges: ["connection"], views: ["card_load"] },
       shown: ["tap_action", "icon_tap_action", "double_tap_action"],
       skip: {
-        "STD-5": "the views and the Compact view come with the package's views",
         "STD-7": "the device field, the tile card's options and the sections are in one editor with the package's editor parts (E-2 and PE-1 check the order now)",
-        "STD-8": "the interaction menus come with the package's interactions",
         "STD-12": "one icon and text color comes with the package's selected keys",
       },
     });

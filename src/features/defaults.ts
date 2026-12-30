@@ -36,7 +36,10 @@ export const presetsShowOf = (config?: Config): string => settingsOf({ ...conver
 /** Check a feature's settings; a wrong one throws, naming what it can be. path is where the feature is (such as features[1]). */
 export function checkFeature(feature: Config, path = ""): void {
   const group = isGroup(feature) ? SETTINGS[feature.type] : undefined;
-  if (group) checkGroup(convertPresetStyle(feature), group, path, ["type"]);
+  if (!group) return;
+  checkGroup(convertPresetStyle(feature), group, path, ["type", "views"]);
+  // The compact view's switch (on the main subwoofer's features)
+  checkGroup(feature.views, { compact: { type: "boolean" } }, `${path ? `${path}.` : ""}views`);
 }
 
 /**

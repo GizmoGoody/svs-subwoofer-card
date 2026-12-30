@@ -44,7 +44,7 @@ Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One car
   - **Flat**: each control sits on a patch of the finish's base color, without grain or reflections.
   - **Console**: each control sits in a channel pressed into the panel. The preset and standby buttons are keys that press in (the active one stays pressed), and Home Assistant's own toggles become a slide.
 - **Connection badge**: the Bluetooth connection, shown on the driver (the default), only when the subwoofer is not connected, or hidden. On a group with member subwoofers, it shows the group's subwoofers together: all, some, or none connected.
-- **Tap to connect**: a tap on the driver disconnects a connected subwoofer and reconnects one that is not connected. On a group with member subwoofers, it disconnects every member subwoofer when all are connected, and otherwise reconnects those that are not. To use the tap for something else, set **Icon tap behavior** (under Interactions) to **Home Assistant action** and pick the action. Every gesture under Interactions (Tap, Icon tap, Hold, Icon hold, Double tap, Icon double tap) offers **Toggle connection**, and with member subwoofers, **Expanded view**.
+- **Tap to connect**: a tap on the driver disconnects a connected subwoofer and reconnects one that is not connected. On a group with member subwoofers, it disconnects every member subwoofer when all are connected, and otherwise reconnects those that are not. To use the tap for something else, set **Icon tap behavior** (under Interactions) to **Home Assistant action** and pick the action. Every interaction under Interactions (Tap, Icon tap, Hold, Icon hold, Double tap, Icon double tap) offers **Toggle connection** and the views (see [Views](#views)).
 - **Driver ring**: a ring around the driver in the active preset's color, or the volume threshold's color.
 - **Standby mode badge**: a letter on the driver for the standby mode: A (Auto), O (On), or T (Trigger). On a group with member subwoofers whose subwoofers' modes differ, M (Mixed).
 - **Shake when the volume or preset changes**: the driver shakes while the volume slider moves and briefly when a preset loads, harder at a higher volume. It stays still for anyone who has reduced motion turned on.
@@ -80,13 +80,25 @@ features:
 features_position: inline
 ```
 
+### Views
+
+The card has three views, and this browser remembers the view each card was left in:
+
+- **Collapsed**: only the title row (name, state and driver).
+- **Compact**: the title row and the main subwoofer's features that have **Show in the compact view** turned on (in each feature's settings).
+- **Expanded**: every feature, and the member subwoofers.
+
+A tap opens the compact view and a double tap the expanded view; the same again collapses the card. Change them under Interactions: **Tap behavior** and **Double tap behavior** offer **Compact view**, **Expanded view** and **Cycle through the views** (collapsed, compact, expanded, and back), or a Home Assistant action. **When the card loads** (in the **Views** section) sets the view the first time: Collapsed (the default) or Expanded. With no interaction set to a view, the card always shows that view. A tap between the features changes no view.
+
+Until a feature is turned on for it, the compact view shows only the title row; while the dashboard is edited, the card says how to turn one on. While the dashboard is edited, and in the editor's preview, the card starts expanded.
+
 ### Member subwoofers
 
 Below a group, the card can show the group's subwoofers, all on one surface: the finish covers the whole card. A new card starts this way when you have a subwoofer group. Each member subwoofer has its own name, state content and features.
 
 The editor shows the main subwoofer's tile card options first, then the **SVS subwoofer** section, with **Member subwoofers** inside it, one numbered tab each. With member subwoofers, choose their group under **Subwoofer**. For a single subwoofer, leave out the member subwoofers.
 
-A tap on the card shows or hides the member subwoofers (**Tap behavior**, under Interactions, is **Expanded view**), and this browser remembers which. **When the card loads** (in the Member subwoofers section) sets whether they show the first time: Expanded (the default) or Collapsed. Set Tap behavior to **Home Assistant action** to use the tap for something else; with no gesture set to show or hide them, the member subwoofers always show.
+The member subwoofers show in the expanded view: double tap the card (see [Views](#views)).
 
 When the card is for a group and its subwoofers disagree, the group itself reports Unknown, so the card shows its member subwoofers instead: the state content shows the range of their volumes (for example -20 to -12 dB) and their presets and standby modes (LOW / HIGH), and the standby badge shows M. The volume slider spans their volumes, and dragging it moves every subwoofer by the same amount, so the differences between them stay as they were.
 

@@ -10,7 +10,7 @@
 import { html, LitElement, nothing, svg, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { PRESETS_TYPE, VOLUME_TYPE } from "../const";
-import { adopt, sheetOf, StatesProvider, type Config, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
+import { adopt, cardActionFrom, sheetOf, StatesProvider, type Config, type View, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
 import { resolveColor } from "../subwoofer/colors";
 import { connectionOf, connectionTargets } from "../subwoofer/connection";
 import { connectionSensors, isChoice, membersMixed, sibling, standbyLabel, subwooferAttributes } from "../subwoofer/device";
@@ -20,7 +20,7 @@ import { presetLook } from "../subwoofer/presets";
 import { levelOf, sliderRange, thresholdColor, thresholdsOf } from "../subwoofer/volume";
 import type { VolumeInput } from "../features/volume";
 import { featureAreas, styleControls, type Area } from "./layout";
-import { badgesOf, featuresStyleOf, finishOf, innerTileConfig, patternOf } from "./options";
+import { badgesOf, CONNECTION_TOGGLE, featuresStyleOf, finishOf, innerTileConfig, INTERACTIONS, patternOf } from "./options";
 import { TILE_SHEET, tileStyles } from "./styles";
 
 type Tile = HTMLElement & {
@@ -53,6 +53,8 @@ export class SvsSubwooferTile extends LitElement {
   memberEntities: string[] = [];
 
   private _config?: Config;
+  // The features the tile card shows: the card's view (a member subwoofer's tile shows them all)
+  private _view: View = "expanded";
   private _hass?: HomeAssistant;
   private _tile?: Tile;
   private _preview?: boolean;
@@ -80,9 +82,20 @@ export class SvsSubwooferTile extends LitElement {
   private _driverRetry = false;
   private _followed?: HTMLElement;
 
+  /** Set by the card: the view, whose features the tile card shows. */
+  set view(view: View) {
+    if (view === this._view) return;
+    this._view = view;
+    if (this._config) this.setConfig(this._config);
+  }
+
+  get view(): View {
+    return this._view;
+  }
+
   setConfig(config: Config): void {
     this._config = config;
-    const tile = innerTileConfig(this._config);
+    const tile = innerTileConfig(this._config, this._view);
     if (this._tile) {
       this._tile.setConfig(tile);
     } else if (customElements.get("hui-tile-card")) {
@@ -92,7 +105,7 @@ export class SvsSubwooferTile extends LitElement {
       window.loadCardHelpers?.().then(async (helpers) => {
         helpers.createCardElement({ type: "tile", entity: tile.entity });
         await customElements.whenDefined("hui-tile-card");
-        if (!this._tile && this._config) this._createTile(innerTileConfig(this._config));
+        if (!this._tile && this._config) this._createTile(innerTileConfig(this._config, this._view));
       });
     }
     this._areasKey = undefined;
@@ -146,11 +159,15 @@ export class SvsSubwooferTile extends LitElement {
   }
 
   getCardSize(): number {
-    return this._tile?.getCardSize?.() ?? 1 + (this._config?.features?.length ?? 0);
+    return this._tile?.getCardSize?.() ?? 1 + this._shownFeatures;
   }
 
   getGridOptions(): Config {
-    return this._tile?.getGridOptions?.() ?? { columns: 6, rows: 1 + (this._config?.features?.length ?? 0), min_columns: 6, min_rows: 1 };
+    return this._tile?.getGridOptions?.() ?? { columns: 6, rows: 1 + this._shownFeatures, min_columns: 6, min_rows: 1 };
+  }
+
+  private get _shownFeatures(): number {
+    return this._config ? (innerTileConfig(this._config, this._view).features?.length ?? 0) : 0;
   }
 
   override connectedCallback(): void {
@@ -344,7 +361,7 @@ export class SvsSubwooferTile extends LitElement {
    * has none to act on.
    */
   private _connection = (ev: CustomEvent): void => {
-    if (ev.detail?.svs_subwoofer !== "connection") return;
+    if (cardActionFrom(ev, INTERACTIONS) !== CONNECTION_TOGGLE) return;
     ev.stopPropagation();
     const hass = this._hass;
     if (!hass) return;

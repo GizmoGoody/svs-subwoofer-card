@@ -1,0 +1,104 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SVS Subwoofer card: the views</title>
+<style>
+  body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
+  pre { white-space: pre-wrap; }
+</style>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/stand-ins.js"></script>
+<script src="svs.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="svs-subwoofer-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/standard.js"></script>
+<div id="cards"></div>
+<pre id="report" data-result="running">running</pre>
+<script>
+  // Each check is named by its line in tests/SPEC.md
+  localStorage.clear();
+  const rowsShown = (card) => tilesOf(card).slice(1).filter((t) => t.getBoundingClientRect().height > 0).length;
+  const main = (card) => tilesOf(card)[0];
+  const featureTypes = (card) => (main(card)?.config.features ?? []).map((f) => f.type.replace("custom:svs-subwoofer-", ""));
+  const act = async (card, interaction) => {
+    main(card).perform(interaction);
+    await wait(30);
+  };
+  const FEATURES = [{ type: "custom:svs-subwoofer-presets", views: { compact: true } }, { type: "custom:svs-subwoofer-volume" }];
+  const NOTE = "The compact view shows no feature yet. To choose one, open this card's editor, open a feature's settings, turn on Show in the compact view, and select Save.";
+  const noteOf = (card) => textOf(deep(card, "ha-alert")[0]);
+
+  runChecks(async () => {
+    // VW-1: Collapsed when the card loads, by default: the title row only
+    const panel = addPanel("collapsed at load", { features: FEATURES }, { view: null });
+    await until(() => tilesOf(panel).length === 3 && main(panel)?.config);
+    check("VW-1 load", !featureTypes(panel).length && rowsShown(panel) === 0, `the title row only (${featureTypes(panel).join(", ")}; ${rowsShown(panel)} members)`);
+
+    // VW-2: tap opens Compact: the main subwoofer's features turned on for it; again, Collapsed
+    await act(panel, "tap_action");
+    check("VW-2 compact", same(featureTypes(panel), ["presets"]) && rowsShown(panel) === 0, `the presets, no members (${featureTypes(panel).join(", ")}; ${rowsShown(panel)})`);
+    await act(panel, "tap_action");
+    check("VW-2 compact", !featureTypes(panel).length, "a second tap collapses the card");
+
+    // VW-3: double tap opens Expanded: every feature and the member subwoofers; again, Collapsed
+    await act(panel, "double_tap_action");
+    check("VW-3 expanded", same(featureTypes(panel), ["presets", "volume"]) && rowsShown(panel) === 2, `${featureTypes(panel).join(", ")}; ${rowsShown(panel)} members`);
+    // VW-5: this browser remembers the view
+    const again = addPanel("remembered", { features: FEATURES }, { view: null });
+    await until(() => tilesOf(again).length === 3 && main(again)?.config);
+    check("VW-5 remembered", rowsShown(again) === 2 && featureTypes(again).length === 2, "a card for the same subwoofer loads as the other was left");
+    await act(panel, "double_tap_action");
+    check("VW-3 expanded", !featureTypes(panel).length && rowsShown(panel) === 0, "a second double tap collapses the card");
+
+    // VW-5: the browser's saved "1" (before views) is not read: the card loads as When the card loads says
+    localStorage.setItem(`${CARD}:${LEFT}`, "1");
+    const old = addCard("saved before views", { entity: LEFT, features: FEATURES, views: { card_load: "expanded" } }, { view: null });
+    await until(() => main(old)?.config);
+    check("VW-5 old memory", featureTypes(old).length === 2, `Expanded, as When the card loads says (${featureTypes(old).join(", ")})`);
+
+    // VW-6: a card without member subwoofers has the views too
+    const alone = addCard("alone", { entity: LEFT, features: FEATURES }, { view: "collapsed" });
+    await until(() => main(alone)?.config);
+    check("VW-6 alone", !featureTypes(alone).length, "Collapsed");
+    await act(alone, "tap_action");
+    check("VW-6 alone", same(featureTypes(alone), ["presets"]), `tap: Compact (${featureTypes(alone).join(", ")})`);
+
+    // VW-4: a tap between the features changes no view
+    await act(alone, "double_tap_action");
+    await until(() => deep(main(alone), "hui-card-features")[0]?.getBoundingClientRect().height > 0);
+    const box = deep(main(alone), "hui-card-features")[0].getBoundingClientRect();
+    alone.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, clientX: box.left + 2, clientY: box.top + box.height / 2 }));
+    await act(alone, "tap_action");
+    check("VW-4 features", featureTypes(alone).length === 2, `still Expanded (${featureTypes(alone).join(", ")})`);
+
+    // VW-7: with no interaction that changes the view, the card shows When the card loads, and the tap does the action set
+    const hass = makeHass();
+    const fixed = addCard("no view interactions", { entity: RIGHT, features: FEATURES, tap_action: { action: "perform-action", perform_action: "script.turn_on" }, double_tap_action: { action: "none" } }, { hass, view: "expanded" });
+    await until(() => main(fixed)?.config);
+    check("VW-7 fixed", !featureTypes(fixed).length, `When the card loads (Collapsed), whatever was left (${featureTypes(fixed).join(", ")})`);
+    const mark = hass.calls.length;
+    await act(fixed, "tap_action");
+    check("VW-7 fixed", callsSince(hass, mark).some((c) => c.service === "turn_on") && !featureTypes(fixed).length, "the tap runs its action; no view changes");
+
+    // VW-8: in the editor's preview and while the dashboard is edited, the card starts Expanded
+    const edited = addCard("edited", { entity: RIGHT, features: FEATURES }, { view: "collapsed" });
+    edited.preview = true;
+    await until(() => main(edited)?.config);
+    await wait(30);
+    check("VW-8 preview", featureTypes(edited).length === 2, `Expanded (${featureTypes(edited).join(", ")})`);
+
+    // VW-9: while the dashboard is edited, a card whose Compact view shows no feature says how to turn one on
+    const none = addCard("nothing in compact", { entity: RIGHT, features: [{ type: "custom:svs-subwoofer-volume" }] }, { view: "collapsed" });
+    await until(() => main(none)?.config);
+    check("VW-9 note", !noteOf(none), "none while the dashboard is not edited");
+    none.preview = true;
+    await settle();
+    check("VW-9 note", noteOf(none) === NOTE, noteOf(none));
+    check("VW-9 note", !noteOf(edited), "none once a feature is turned on for Compact");
+    none.setConfig({ type: `custom:${CARD}`, entity: RIGHT, features: [{ type: "custom:svs-subwoofer-volume" }], tap_action: { action: "none" } });
+    await settle();
+    check("VW-9 note", !noteOf(none), "none when no interaction opens Compact");
+    const both = addCard("old options too", { entity: RIGHT, finish: "black_ash" }, { view: "collapsed" });
+    both.preview = true;
+    await settle();
+    check("VW-9 note", deep(both, "ha-alert").length === 1 && /^Updates since version 2\.1\.0/.test(noteOf(both)) && noteOf(both).endsWith(NOTE), `one note for both (${noteOf(both)})`);
+  });
+</script>

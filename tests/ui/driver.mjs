@@ -91,13 +91,17 @@ try {
   socket.addEventListener("message", (message) => {
     const data = JSON.parse(message.data);
     if (data.method !== "Runtime.bindingCalled" || data.params.name !== "svsRealClick") return;
-    const { id, x, y } = JSON.parse(data.params.payload);
+    const { id, x, y, count = 1 } = JSON.parse(data.params.payload);
     (async () => {
-      const mouse = { x, y, button: "left", clickCount: 1 };
       await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-      await send("Input.dispatchMouseEvent", { type: "mousePressed", ...mouse });
-      await sleep(60);
-      await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...mouse });
+      // A double click: two clicks in quick succession, as Home Assistant's double tap needs
+      for (let clickCount = 1; clickCount <= count; clickCount++) {
+        const mouse = { x, y, button: "left", clickCount };
+        await send("Input.dispatchMouseEvent", { type: "mousePressed", ...mouse });
+        await sleep(40);
+        await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...mouse });
+        if (clickCount < count) await sleep(40);
+      }
       // Away again, so no later test sees a control hovered
       await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1270, y: 2390 });
       await send("Runtime.evaluate", { expression: `window.__svsClickDone?.(${JSON.stringify(id)})` });

@@ -1,17 +1,23 @@
 // custom:svs-subwoofer-card: one subwoofer, or a subwoofer group with its
 // member subwoofers below it on one surface. Alone, the main subwoofer's
 // tile is the whole card. With member subwoofers, the finish covers the
-// whole card, and a tap on the main subwoofer shows or hides the others.
+// whole card. Views: Collapsed shows the title row, Compact the main
+// subwoofer's features turned on for it, Expanded every feature and the
+// member subwoofers; the interactions change the view.
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { CARD_TYPE, EDITOR_TYPE, TILE_TYPE } from "../const";
-import type { Config, HomeAssistant } from "@gizmogoody/card-package";
+import { amongFeatures, cardActionFrom, CardMemory, doesAny, inCompact, nextView, type Config, type HomeAssistant, type View } from "@gizmogoody/card-package";
 import { defaultMemberNames } from "../subwoofer/device";
 import { finishTone, paint } from "../subwoofer/finishes";
-import { convert, convertNotice, convertStyles } from "./convert";
-import { cardLoadOf, cardStub, checkCard, finishOf, mainConfig, memberConfig, membersOf, patternOf, togglesMembers } from "./options";
+import { convert, cardNotice, convertStyles } from "./convert";
+import { cardLoadOf, cardStub, checkCard, finishOf, INTERACTIONS, mainConfig, memberConfig, membersOf, patternOf, viewChanges } from "./options";
 import { cardStyles } from "./styles";
 import type { SvsSubwooferTile } from "./tile";
+
+// Each card's view in the editor's preview and while the dashboard is
+// edited, by its main subwoofer: it starts expanded and changes only when tapped
+const PREVIEW_VIEWS = new Map<string, View>();
 
 export class SvsSubwooferCard extends LitElement {
   static override styles = [cardStyles, convertStyles];
@@ -20,11 +26,16 @@ export class SvsSubwooferCard extends LitElement {
   private _hass?: HomeAssistant;
   private _preview = false;
   private _layout?: string;
-  private _open = true;
+  private _view: View = "collapsed";
+  private _memory?: CardMemory;
+  // Where the last interaction started: one between the features changes no view
+  private _tapAt?: { x: number; y: number };
   private _main?: SvsSubwooferTile;
   private _members: SvsSubwooferTile[] = [];
   // The member subwoofers' settings the tiles were made for
   private _built?: string;
+  // Options saved before version 2.1.0 or 2.2.0, converted (see convert.ts)
+  private _converted = false;
   private _resize = new ResizeObserver(() => this._paint());
 
   static getConfigElement(): HTMLElement {
@@ -39,17 +50,18 @@ export class SvsSubwooferCard extends LitElement {
   setConfig(saved: Config): void {
     const config = convert(saved);
     checkCard(config);
-    this.toggleAttribute("old-options", config !== saved);
+    this._converted = config !== saved;
     this._config = config;
+    this._memory = new CardMemory(CARD_TYPE, config.entity);
     // The main subwoofer shows its member subwoofers' connections and states together
     this._main ??= document.createElement(TILE_TYPE) as SvsSubwooferTile;
     this._main.memberEntities = membersOf(config).map((m) => m.entity);
     this._main.embedded = !this._alone;
     this._setDashboard();
+    this._view = this._viewToLoad();
+    this._main.view = this._view;
     this._main.setConfig(mainConfig(config));
     if (this._hass) this._main.hass = this._hass;
-    // With no gesture to hide them, the member subwoofers always show
-    this._open = !togglesMembers(config) || (this._storedOpen() ?? cardLoadOf(config) === "expanded");
     this._built = undefined;
     this._buildMembers();
     this.requestUpdate();
@@ -68,8 +80,10 @@ export class SvsSubwooferCard extends LitElement {
 
   // Dashboard properties the tile card uses
   set preview(value: boolean) {
+    const was = this._preview;
     this._preview = value;
     this._setDashboard();
+    if (this._config && was !== value) this._setView(this._viewToLoad(), false);
     this.requestUpdate();
   }
 
@@ -100,7 +114,7 @@ export class SvsSubwooferCard extends LitElement {
 
   getCardSize(): number {
     if (this._alone && this._main) return this._main.getCardSize();
-    return 1 + (this._config?.features?.length ?? 0) + (this._open ? membersOf(this._config).length : 0);
+    return (this._main?.getCardSize() ?? 1) + (this._view === "expanded" ? membersOf(this._config).length : 0);
   }
 
   getGridOptions(): Config {
@@ -111,11 +125,15 @@ export class SvsSubwooferCard extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this._resize.observe(this);
+    this.addEventListener("pointerdown", this._pointerDown, true);
+    this.addEventListener("ll-custom", this._interaction as EventListener);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._resize.disconnect();
+    this.removeEventListener("pointerdown", this._pointerDown, true);
+    this.removeEventListener("ll-custom", this._interaction as EventListener);
   }
 
   // Each member subwoofer is a tile with the card's finish, features style and badges
@@ -134,39 +152,62 @@ export class SvsSubwooferCard extends LitElement {
     this.requestUpdate();
   }
 
-  // Whether the member subwoofers are shown is remembered in this browser, per main subwoofer
-  private get _storageKey(): string {
-    return `${CARD_TYPE}:${this._config?.entity}`;
+  /**
+   * The view to load: in the preview, as it was left there (Expanded at
+   * first); otherwise as it was left in this browser, or as When the card
+   * loads says. With nothing that changes the view, When the card loads is
+   * the view. The browser's saved "1" and "0" (before views) are not read.
+   */
+  private _viewToLoad(): View {
+    const c = this._config!;
+    if (this._preview) return PREVIEW_VIEWS.get(c.entity) ?? "expanded";
+    return this._memory!.load(cardLoadOf(c), viewChanges(c));
   }
 
-  private _storedOpen(): boolean | undefined {
-    try {
-      const v = window.localStorage.getItem(this._storageKey);
-      return v === null ? undefined : v === "1";
-    } catch {
-      return undefined;
-    }
-  }
-
-  private _toggle = (ev: CustomEvent): void => {
-    if (ev.detail?.svs_subwoofer !== "members") return;
-    ev.stopPropagation();
-    this._open = !this._open;
-    try {
-      window.localStorage.setItem(this._storageKey, this._open ? "1" : "0");
-    } catch {
-      // Storage can be unavailable (private windows); the card still works
-    }
+  private _setView(view: View, remember = true): void {
+    this._view = view;
+    if (this._preview) PREVIEW_VIEWS.set(this._config!.entity, view);
+    else if (remember) this._memory?.write({ view });
+    if (this._main) this._main.view = view;
     this.requestUpdate();
+  }
+
+  private _pointerDown = (ev: PointerEvent): void => {
+    this._tapAt = { x: ev.clientX, y: ev.clientY };
   };
+
+  // An interaction set to a view action changes the view, except one between the main subwoofer's features
+  private _interaction = (ev: CustomEvent): void => {
+    const action = cardActionFrom(ev, INTERACTIONS);
+    if (!action || !this._config) return;
+    const to = nextView(this._view, action);
+    if (!to) return;
+    ev.stopPropagation();
+    const at = this._tapAt;
+    this._tapAt = undefined;
+    const tile = this._main?.shadowRoot?.querySelector("hui-tile-card") ?? undefined;
+    if (this._view !== "collapsed" && at && amongFeatures(tile, at)) return;
+    this._setView(to);
+  };
+
+  /**
+   * While the dashboard is edited, a card that opens Compact on some
+   * interaction but has no feature turned on for it says how to turn one on.
+   */
+  private get _compactNote(): boolean {
+    const c = this._config!;
+    const opensCompact = ["view-compact", "view-cycle"].some((a) => doesAny(c, [a], INTERACTIONS));
+    return opensCompact && !(Array.isArray(c.features) && c.features.some(inCompact));
+  }
 
   protected override render(): TemplateResult | typeof nothing {
     if (!this._config) return nothing;
-    const notice = convertNotice(this._preview && this.hasAttribute("old-options"));
+    const notice = cardNotice(this._preview && this._converted, this._preview && this._compactNote);
+    this.toggleAttribute("noted", notice !== nothing);
     if (this._alone) return html`${notice}${this._main}`;
     const tone = finishTone(finishOf(this._config));
-    return html`${notice}<div class=${classMap({ card: true, open: this._open, finished: !!tone, dark: tone === "dark", light: tone === "light" })}
-      @ll-custom=${this._toggle}>
+    return html`${notice}<div class=${classMap({ card: true, open: this._view === "expanded", finished: !!tone, dark: tone === "dark", light: tone === "light" })}
+>
       <div class="clip"><canvas></canvas></div>
       <div class="main">${this._main}</div>
       <div class="members">${this._members}</div>

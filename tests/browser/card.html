@@ -28,7 +28,7 @@
     const inner = tileOf(plain).config;
     check("K-1 tile", inner.type === "tile" && inner.show_entity_picture === true && inner.name === "Left"
       && !["style", "finish", "pattern", "vibration"].some((k) => k in inner), `the tile card's options only (${Object.keys(inner).join(", ")})`);
-    check("K-1 tile", JSON.stringify(inner.icon_tap_action) === JSON.stringify({ action: "fire-dom-event", svs_subwoofer: "connection" }),
+    check("K-1 tile", JSON.stringify(inner.icon_tap_action) === JSON.stringify({ action: "fire-dom-event", gizmogoody_action: "toggle-connection" }),
       `a tap on the driver connects or disconnects by default (${JSON.stringify(inner.icon_tap_action)})`);
     check("K-1 tile", /^data:image\/svg\+xml/.test(driverOf(plain).getAttribute("src")), "the driver in place of the icon");
 
@@ -113,7 +113,7 @@
     const namedCard = addCard("named tap", { entity: LEFT, icon_tap_action: { action: "toggle-connection" } });
     await until(() => tileOf(namedCard));
     const named = tileOf(namedCard).config.icon_tap_action;
-    check("K-14 named tap", JSON.stringify(named) === JSON.stringify({ action: "fire-dom-event", svs_subwoofer: "connection" }), JSON.stringify(named));
+    check("K-14 named tap", JSON.stringify(named) === JSON.stringify({ action: "fire-dom-event", gizmogoody_action: "toggle-connection" }), JSON.stringify(named));
     const ownTap = addCard("own tap", { entity: LEFT, icon_tap_action: { action: "perform-action", perform_action: "switch.toggle", target: { entity_id: "switch.x" } } }, { hass: ownHass });
     await until(() => driverOf(ownTap));
     driverOf(ownTap).click();
@@ -246,12 +246,13 @@
       now.preview = true;
       oldValue.preview = true;
       await settle();
-      check("O-2 notice", notice(old) === "Updates since version 2.1.0 save this card's options differently. Reload the page, then open this card's editor and select Save. If Save is not available right after the editor opens, reload the page again. A later version will not read the old options." && notice(oldValue) === notice(old) && !notice(now),
+      const OLD = "Updates since version 2.1.0 save this card's options differently. Reload the page, then open this card's editor and select Save. If Save is not available right after the editor opens, reload the page again. A later version will not read the old options.";
+      check("O-2 notice", notice(old).startsWith(OLD) && notice(oldValue).startsWith(OLD) && !notice(now).includes(OLD),
         `while the dashboard is edited, on the old ones only (${notice(old)})`);
       check("O-2 notice", cardHelperCalls.some((c) => c.type === "markdown"), "Home Assistant's alert is loaded with its markdown card");
       old.setConfig({ type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "black_ash" } });
       await settle();
-      check("O-2 notice", !notice(old), "gone once saved in the groups");
+      check("O-2 notice", !notice(old).includes(OLD), "gone once saved in the groups");
     }
 
     // F-6: the card's corners are the theme's

@@ -74,12 +74,27 @@ window.panelConfig = (config = {}) => ({
   ...config,
 });
 
-/** Add the card to the page (the Both group unless the config names another entity). */
-window.addCard = (title, config, { hass, ...size } = {}) =>
-  placeCard(title, { entity: BOTH, ...config }, hass ?? makeHass(), size);
+/**
+ * The view a card was left in, in this browser (see CardMemory): the
+ * checks see every feature unless they ask for another view; view: null
+ * leaves the browser's memory as it is.
+ */
+window.leaveIn = (entity, view) => {
+  if (view !== null) localStorage.setItem(`${CARD}:${entity}`, JSON.stringify({ view }));
+};
 
-/** Add a card with member subwoofers to the page. */
-window.addPanel = (title, config, { hass, ...size } = {}) => placeCard(title, panelConfig(config), hass ?? makeHass(), size);
+/** Add the card to the page (the Both group unless the config names another entity), expanded unless view says otherwise. */
+window.addCard = (title, config, { hass, view = "expanded", ...size } = {}) => {
+  leaveIn(config.entity ?? BOTH, view);
+  return placeCard(title, { entity: BOTH, ...config }, hass ?? makeHass(), size);
+};
+
+/** Add a card with member subwoofers to the page, expanded unless view says otherwise. */
+window.addPanel = (title, config, { hass, view = "expanded", ...size } = {}) => {
+  const c = panelConfig(config);
+  leaveIn(c.entity, view);
+  return placeCard(title, c, hass ?? makeHass(), size);
+};
 
 /** Add one feature on its own (as in a plain tile card) to the page. */
 window.addFeature = (config, { hass, entityId = BOTH } = {}) => {
