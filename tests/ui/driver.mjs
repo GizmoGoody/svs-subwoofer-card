@@ -16,6 +16,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const [, , url, token, outDir, pageScript, cardUrl, baselineUrl] = process.argv;
+// basic, or detailed: also the readability sweep over six feature colors (SVS_UI_LEVEL)
+const level = process.env.SVS_UI_LEVEL === "detailed" ? "detailed" : "basic";
 const chrome = process.env.CHROME ?? "google-chrome";
 const port = 9333;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -150,7 +152,7 @@ try {
     // for its readability check on the drawn picture
     const packageUi = process.env.SVS_PACKAGE_UI;
     if (packageUi) {
-      await evaluate(`window.cardUiOptions = ${JSON.stringify({ type: "svs-subwoofer-card", level: "basic" })}`);
+      await evaluate(`window.cardUiOptions = ${JSON.stringify({ type: "svs-subwoofer-card", level })}`);
       await evaluate(readFileSync(packageUi, "utf8"));
     }
     await evaluate(readFileSync(pageScript, "utf8"));
@@ -171,8 +173,8 @@ try {
     for (const scheme of ["light", "dark"]) {
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }] });
       await sleep(600);
-      if (report) {
-        // Every control's text against what is under it, in this scheme
+      if (report && level === "detailed") {
+        // Every control's text against what is under it, in this scheme, for six feature colors
         for (const result of await evaluate("window.svsReadability()")) {
           report.push({ ...result, name: `${scheme}: ${result.name}` });
         }

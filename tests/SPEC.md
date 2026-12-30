@@ -159,7 +159,7 @@ The GizmoGoody card package's checks every card takes (STD-1 to STD-12). None is
 
 ## Real Home Assistant frontend, real HA
 
-Run on the real frontend with the SVS integration at v1.10.2. Every card there loads Expanded unless the test names its views, so the gallery compares with v2.2.2 and the tests reach the features. The gallery is compared with the card's last release (v2.2.2); pictures that differ on purpose are listed in `window.svsExpectedDifferences`.
+Run on the real frontend with the SVS integration at v1.10.2: the basic test on every push and every Monday (then with the newest Home Assistant that its test package supports, and the integration's newest release), the detailed test by hand (Run workflow, level detailed) before every stable release. Every check below runs in both, except those marked detailed. Every card there loads Expanded unless the test names its views, so the gallery compares with v2.2.2 and the tests reach the features. The gallery is compared with the card's last release (v2.2.2); pictures that differ on purpose are listed in `window.svsExpectedDifferences`.
 
 - control: Home Assistant's tile card editor, hosted the same way
 - card shows the driver and the Connection badge (K-1, K-5)
@@ -184,7 +184,7 @@ Run on the real frontend with the SVS integration at v1.10.2. Every card there l
 - presets editor: reordered presets keep their order; Default is left out, with no color or icon of its own (FE-1)
 - Subwoofer field: Home Assistant's device picker, saved as the device's volume; single subwoofers on a member's tab (E-2, PE-4)
 - standby: the selected mode's text is readable from the first render (S-2)
-- readability: every control and the value callout reach 4.5:1 on every finish and style, for six feature colors (P-5)
+- readability (detailed): every control and the value callout reach 4.5:1 on every finish and style, for six feature colors (P-5)
 - drawn readability: every gallery card's text reaches 4.5:1 against the picture drawn behind it, every layer included (the card package's check) (P-5)
 
 ## Real Home Assistant (by hand)
