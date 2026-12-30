@@ -268,7 +268,7 @@
       check("E-9 panel", !("icon_tap_action" in last(panel).members[0]) && !(ICON in last(panel)), JSON.stringify(last(panel).members[0]));
     }
 
-    // PE-6: When the card loads, in Views, only while an interaction changes the view
+    // PE-6: When the card loads, in Views, always shown and always kept (also with no interaction that changes the view)
     const loadForm = () => formWith(panel, "card_load");
     check("PE-6 load", !!loadForm() && sectionOf(loadForm(), "card_load") === "Views", "When the card loads, in Views");
     {
@@ -281,12 +281,32 @@
       main.change({ ...main.config, [TAP]: "action", [DOUBLE]: "action" });
       panel.setConfig(last(panel));
       await settle();
-      check("PE-6 load", same(last(panel).tap_action, { action: "more-info" }) && !("views" in last(panel)) && !loadForm(),
-        `with no interaction that changes the view, When the card loads does nothing (${JSON.stringify(last(panel))})`);
+      check("PE-6 load", same(last(panel).tap_action, { action: "more-info" }) && same(last(panel).views, { card_load: "expanded" }) && !!loadForm()
+        && sectionOf(loadForm(), "card_load") === "Views" && loadForm().data.views.card_load === "expanded",
+        `with no interaction that changes the view, When the card loads is shown and kept (${JSON.stringify(last(panel))})`);
+      loadForm().edit({ views: { card_load: "collapsed" } });
+      check("PE-6 load", !("views" in last(panel)) && same(last(panel).tap_action, { action: "more-info" }), `the default, Collapsed, left out (${JSON.stringify(last(panel))})`);
+      loadForm().edit({ views: { card_load: "expanded" } });
+      panel.setConfig(last(panel));
+      await settle();
       main.change({ ...main.config, [TAP]: "view-compact", [DOUBLE]: "view-expanded" });
       panel.setConfig(last(panel));
       await settle();
       check("PE-6 load", !("tap_action" in last(panel)) && !("double_tap_action" in last(panel)) && !!loadForm(), "back to the views");
+    }
+
+    // PE-6: the release notes' YAML (Expanded at load, tap more-info, no double tap) keeps When the card loads through the editor's save
+    {
+      const kept = addEditor("svs-subwoofer-card-editor", {
+        type: "custom:svs-subwoofer-card", entity: LEFT, views: { card_load: "expanded" },
+        tap_action: { action: "more-info" }, double_tap_action: { action: "none" },
+      });
+      await settle();
+      const form = formWith(kept, "card_load");
+      check("PE-6 kept", !!form && sectionOf(form, "card_load") === "Views" && form.data.views.card_load === "expanded", "Views is shown, with Expanded");
+      formWith(kept, "standby").edit({ badges: { ...formWith(kept, "standby").data.badges, standby: true } });
+      check("PE-6 kept", same(last(kept).views, { card_load: "expanded" }) && same(last(kept).tap_action, { action: "more-info" }) && same(last(kept).double_tap_action, { action: "none" }),
+        `saved with When the card loads (${JSON.stringify(last(kept))})`);
     }
 
     // PE-4: a member subwoofer's tab: the tile card's editor, with only single subwoofers, saved without type

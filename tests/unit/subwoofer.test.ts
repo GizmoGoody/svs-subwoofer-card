@@ -87,13 +87,14 @@ describe("U-4 saved config", () => {
       .toEqual({ entity: "number.a", style: { finish: "black_ash", pattern: 7 }, features_options: { style: "flat" } });
     expect(minimal({ entity: "number.a", style: { finish: "none", pattern: 7 }, features_options: { style: "flat" } })).toEqual({ entity: "number.a" });
   });
-  it("keeps When the card loads only when an interaction changes the view, and leaves out the default interactions", () => {
+  it("keeps When the card loads unless it is Collapsed, with or without an interaction that changes the view, and leaves out the default interactions", () => {
     const members = [{ entity: "number.l" }];
     const none = { tap_action: { action: "more-info" }, double_tap_action: { action: "none" } };
     expect(minimal({ entity: "number.a", members, views: { card_load: "expanded" }, tap_action: { action: "view-compact" }, icon_tap_action: { action: "toggle-connection" } }))
       .toEqual({ entity: "number.a", members, views: { card_load: "expanded" } });
     expect(minimal({ entity: "number.a", views: { card_load: "collapsed" } })).toEqual({ entity: "number.a" });
-    expect(minimal({ entity: "number.a", views: { card_load: "expanded" }, ...none })).toEqual({ entity: "number.a", ...none });
+    expect(minimal({ entity: "number.a", views: { card_load: "expanded" }, ...none })).toEqual({ entity: "number.a", views: { card_load: "expanded" }, ...none });
+    expect(minimal({ entity: "number.a", views: { card_load: "collapsed" }, ...none })).toEqual({ entity: "number.a", ...none });
     expect(minimal({ entity: "number.a", views: { card_load: "expanded" }, ...none, hold_action: { action: "view-cycle" } })).toEqual({ entity: "number.a", views: { card_load: "expanded" }, ...none, hold_action: { action: "view-cycle" } });
     expect(minimal({ entity: "number.a", members: [{ entity: "number.l", icon_tap_action: { action: "toggle-connection" }, features: [{ type: "custom:svs-subwoofer-volume", views: { compact: true } }] }] }))
       .toEqual({ entity: "number.a", members: [{ entity: "number.l", features: [{ type: "custom:svs-subwoofer-volume" }] }] });
