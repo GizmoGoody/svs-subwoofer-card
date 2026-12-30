@@ -3,10 +3,9 @@
 // defaults wherever they are saved: by each feature's own settings, and by
 // the card's editor for the features on its subwoofers. Pure, so the unit
 // tests can check them.
-import { checkGroup, isGroup, minimalFeatures, same, withDefaults, type Config, type OptionGroup } from "@gizmogoody/card-package";
+import { checkGroup, isGroup, minimalFeatures, same, showOption, withDefaults, type Config, type OptionGroup } from "@gizmogoody/card-package";
 import { PRESETS_TYPE, STANDBY_TYPE, VOLUME_TYPE } from "../const";
 import { convertPresetStyle, defaultShown, PRESET_STYLES, presetDefaults } from "../subwoofer/presets";
-import { SHOWS } from "./show";
 
 /** What the standby keys show unless chosen: their names. */
 export const STANDBY_SHOW = "names";
@@ -15,11 +14,11 @@ export const STANDBY_SHOW = "names";
 const PRESETS: OptionGroup = {
   style: { choices: PRESET_STYLES, default: "buttons" },
   // The preset keys show their icons; the cycle button, its icon and the active preset's name
-  show: { choices: SHOWS, default: (c: Config) => (c.style === "cycle" ? "both" : "icons") },
+  show: showOption((c: Config) => (c.style === "cycle" ? "both" : "icons")),
   presets: {},
   presets_shown: {},
 };
-const STANDBY: OptionGroup = { show: { choices: SHOWS, default: STANDBY_SHOW } };
+const STANDBY: OptionGroup = { show: showOption(STANDBY_SHOW) };
 // The volume slider's range unless chosen: the whole -60 to 0 dB
 const VOLUME: OptionGroup = { min: { type: "number", default: -60 }, max: { type: "number", default: 0 }, volume_thresholds: {} };
 export const SETTINGS: Record<string, OptionGroup> = {

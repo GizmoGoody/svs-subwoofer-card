@@ -117,7 +117,7 @@
 
     // E-5: a finish adds Features style and Randomize, with their defaults
     finishForm.edit({ finish: "black_ash" });
-    check("E-5 finish", finishIn(last(editor)) === "black_ash" && (last(editor).style.pattern ?? 4242) === 4242 && (last(editor).features_options?.style ?? "match") === "match",
+    check("E-5 finish", finishIn(last(editor)) === "black_ash" && (last(editor).style.pattern ?? 4242) === 4242 && (last(editor).features_options?.style ?? "console") === "console",
       JSON.stringify(last(editor)));
     editor.setConfig(last(editor));
     await settle();
@@ -125,7 +125,7 @@
     check("E-5 finish", same(finished.fields, ["features_style", "bluetooth", "driver_ring", "standby_badge", "vibration"]), finished.fields.join(", "));
     check("E-5 finish", same(optionLabels(finished.field("features_style")), ["Match style", "Flat", "Console"]),
       optionLabels(finished.field("features_style")).join(", "));
-    check("E-6 texts", finished.helper("features_style") === "Match style: the controls sit on the finish, and it shows through them.",
+    check("E-6 texts", finished.helper("features_style") === "How the features' controls sit on the finish. Console: each control sits in a channel pressed into the finish.",
       `Features style helper, for the choice made (${finished.helper("features_style")})`);
     const randomize = deep(editor, "ha-button").find((b) => /^Randomize/.test(textOf(b)));
     check("E-5 randomize", textOf(randomize) === "Randomize grain" && randomize.checkVisibility(), `named for what it changes (${textOf(randomize)})`);
@@ -147,7 +147,7 @@
       const old = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: BOTH, finish: "black_oak", pattern: 5, features_style: "console", bluetooth: "disconnected", standby_badge: true,
         vibration: false, driver_ring: true, members: [{ entity: LEFT, bluetooth: "off" }] });
       await until(() => tileEditorsOf(old).length === 2);
-      check("O-3 editor", same(last(old), { type: "custom:svs-subwoofer-card", entity: BOTH, style: { finish: "black_oak", pattern: 5 }, features_options: { style: "console" }, badges: { connection: "disconnected", standby: true },
+      check("O-3 editor", same(last(old), { type: "custom:svs-subwoofer-card", entity: BOTH, style: { finish: "black_oak", pattern: 5 }, badges: { connection: "disconnected", standby: true },
         vibration: false, members: [{ entity: LEFT, badges: { connection: false } }] }), JSON.stringify(last(old)));
       // E-3: the badge's list holds text; what is saved is true, disconnected or false
       const badge = formWith(old, "bluetooth");
@@ -351,7 +351,7 @@
     check("FE-1 saved", same(last(presets), { type: "custom:svs-subwoofer-presets", presets_shown: ["HIGH", "LOW"] }), `without the defaults (${JSON.stringify(last(presets))})`);
     check("FE-1 presets", pForm.helper("style") === "Buttons: a key for each preset; the active preset's key is lit.", `Style's help, for the choice made (${pForm.helper("style")})`);
     check("FE-1 show", pForm.label("show") === "Show" && same(optionLabels(pForm.field("show") ?? {}), ["Icons", "Names", "Icons and names"]) && pForm.data.show === "icons"
-      && pForm.helper("show") === "Icons: each key shows its icon.", `Show: icons by default, with its help (${pForm.data.show}: ${pForm.helper("show")})`);
+      && pForm.helper("show") === "What each key shows. Icons: each key shows its icon.", `Show: icons by default, with its help (${pForm.data.show}: ${pForm.helper("show")})`);
     await settle();
     pForm.edit({ show: "names" });
     check("FE-1 show", same(last(presets), { type: "custom:svs-subwoofer-presets", show: "names", presets_shown: ["HIGH", "LOW"] }), JSON.stringify(last(presets)));
@@ -372,7 +372,7 @@
     if (standbyTag.getConfigElement) {
       const standby = await featureEditor("svs-subwoofer-standby", { type: "custom:svs-subwoofer-standby" });
       const sForm = standby.querySelector("ha-form");
-      check("FE-5 standby", same(sForm.fields, ["show"]) && sForm.data.show === "names" && sForm.helper("show") === "Names: each key shows its name.", `${sForm.fields}: ${sForm.data.show}`);
+      check("FE-5 standby", same(sForm.fields, ["show"]) && sForm.data.show === "names" && sForm.helper("show") === "What each key shows. Names: each key shows its name.", `${sForm.fields}: ${sForm.data.show}`);
       sForm.edit({ show: "icons" });
       check("FE-5 standby", same(last(standby), { type: "custom:svs-subwoofer-standby", show: "icons" }), JSON.stringify(last(standby)));
       sForm.edit({ show: "names" });

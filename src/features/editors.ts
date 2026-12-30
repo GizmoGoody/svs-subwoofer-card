@@ -1,12 +1,10 @@
 // The features' settings, as Home Assistant's editor dialog opens them.
 import { html, LitElement, nothing, type TemplateResult } from "lit";
-import { copy, fire, same, type Config, type FeatureContext, type HomeAssistant } from "@gizmogoody/card-package";
-import { choiceHelp } from "../ha";
+import { choiceHelp, copy, fire, same, showField, type Config, type FeatureContext, type HomeAssistant } from "@gizmogoody/card-package";
 import { sibling } from "../subwoofer/device";
 import { convertPresetStyle, defaultShown, PRESET_STYLES, presetLook, presetNames, presetStyleOf } from "../subwoofer/presets";
 import { thresholdsOf, volumeConfig, volumeData } from "../subwoofer/volume";
-import { minimalFeature, presetsShowOf, STANDBY_SHOW } from "./defaults";
-import { SHOW_HELP, SHOWS, showOf } from "./show";
+import { minimalFeature, presetsShowOf, settingsOf } from "./defaults";
 
 const label = (s: Config) => s.label ?? s.name;
 const helper = (s: Config) => s.helper;
@@ -14,11 +12,6 @@ const helper = (s: Config) => s.helper;
 /** The editors render in the light DOM, as Home Assistant's own feature editors are styled from outside. */
 const options = (choices: [string, string][]) => choices.map(([value, label]) => ({ value, label }));
 
-/** Show: the keys' icons, names or both, with the help for the one chosen. */
-const showField = (show: string) => ({
-  name: "show", label: "Show", helper: choiceHelp("", show, SHOW_HELP),
-  selector: { select: { mode: "dropdown", options: options(SHOWS) } },
-});
 
 class LightEditor extends LitElement {
   protected _hass?: HomeAssistant;
@@ -134,7 +127,7 @@ export class SvsStandbyEditor extends LightEditor {
 
   protected override render(): TemplateResult | typeof nothing {
     if (!this._hass || !this._config) return nothing;
-    const show = showOf(this._config, STANDBY_SHOW);
+    const show = settingsOf(this._config).show;
     return html`<ha-form .hass=${this._hass} .schema=${[showField(show)]} .data=${{ show }} .computeLabel=${label}
       .computeHelper=${helper} @value-changed=${this._changed}></ha-form>`;
   }

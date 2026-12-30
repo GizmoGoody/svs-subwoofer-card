@@ -3,9 +3,8 @@
 // the card's own options (the SVS subwoofer section).
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { CONNECTION_BADGE, FEATURES_STYLES, FINISHES, RANDOMIZE_LABEL } from "../const";
-import { fire, select, StatesProvider, type Config, type HomeAssistant } from "@gizmogoody/card-package";
-import { choiceHelp } from "../ha";
+import { CONNECTION_BADGE, FINISHES, RANDOMIZE_LABEL } from "../const";
+import { choiceHelp, featuresStyleField, fire, select, StatesProvider, type Config, type HomeAssistant } from "@gizmogoody/card-package";
 import { connectionSensors, withSubwooferAttributes } from "../subwoofer/device";
 import { badgesOf, featuresStyleOf, finishOf, OWN_KEYS, patternOf, tileConfig } from "../card/options";
 import { subwooferPicker } from "./subwoofer-picker";
@@ -33,15 +32,7 @@ const FINISH_SCHEMA = [{ name: "finish", label: "Finish", selector: select(FINIS
 function optionsSchema(c: Config): Config[] {
   const finish = finishOf(c);
   return [
-    ...(finish === "none" ? [] : [{
-      name: "features_style", label: "Features style",
-      helper: choiceHelp("", featuresStyleOf(c), {
-        match: "Match style: the controls sit on the finish, and it shows through them.",
-        flat: "Flat: each control sits on a patch of the finish's base color, without grain or reflections.",
-        console: "Console: each control sits in a channel pressed into the finish, and the preset and standby buttons are keys that press in.",
-      }),
-      selector: select(FEATURES_STYLES),
-    }]),
+    ...(finish === "none" ? [] : [{ ...featuresStyleField(featuresStyleOf(c), "finish"), name: "features_style" }]),
     {
       name: "bluetooth", label: "Connection badge",
       helper: choiceHelp("Shown at the bottom right of the driver.", badgesOf(c).connection, {

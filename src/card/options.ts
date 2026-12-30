@@ -2,10 +2,10 @@
 // writes them, and the tile card's options as the card passes
 // them on. Pure, so the unit tests can check them.
 import {
-  checkGroup, checkOptions, connectionBadgeOption, groupOf, isGroup as isOptionGroup, minimalGroup, minimalOptions, minimalTile, optionsOf, same,
+  checkGroup, checkOptions, connectionBadgeOption, featuresStyleOption, groupOf, isGroup as isOptionGroup, minimalGroup, minimalOptions, minimalTile, optionsOf, same,
   type Config, type HomeAssistant, type OptionGroup, type OptionGroups,
 } from "@gizmogoody/card-package";
-import { DEFAULT_PATTERN, FEATURES_STYLES, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
+import { DEFAULT_PATTERN, FINISHES, PRESETS_TYPE, VOLUME_TYPE } from "../const";
 import { checkFeature, minimalFeature } from "../features/defaults";
 import { isGroup, subwoofers, svsVolumes } from "../subwoofer/device";
 
@@ -19,7 +19,7 @@ const hasFinish = (c: Config): boolean => (groupOf(c, "style").finish ?? "none")
 // nothing without an interaction that shows or hides the member subwoofers
 export const GROUPS: OptionGroups = {
   style: { finish: { choices: FINISHES, default: "none" }, pattern: { type: "number", default: DEFAULT_PATTERN, needs: hasFinish } },
-  features_options: { style: { choices: FEATURES_STYLES, default: "match", needs: hasFinish } },
+  features_options: { style: { ...featuresStyleOption, needs: hasFinish } },
   badges: { connection: connectionBadgeOption, standby: { type: "boolean", default: false } },
   views: { card_load: { choices: [["collapsed", "Collapsed"], ["expanded", "Expanded"]], default: "expanded", needs: (c) => togglesMembers(c) } },
 };

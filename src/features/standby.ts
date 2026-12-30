@@ -4,12 +4,11 @@
 // white to read on that color.
 import { html, nothing, type TemplateResult } from "lit";
 import { NOT_PRESETS, STANDBY_TYPE } from "../const";
-import { type Config } from "@gizmogoody/card-package";
+import { faceOf, type Config } from "@gizmogoody/card-package";
 import { unavailable } from "../ha";
 import { standbyLabel } from "../subwoofer/device";
 import { SvsFeature } from "./base";
-import { STANDBY_SHOW } from "./defaults";
-import { faceOf, showOf } from "./show";
+import { settingsOf } from "./defaults";
 import { buttonRowStyles } from "./styles";
 
 
@@ -36,7 +35,7 @@ export class SvsStandby extends SvsFeature {
     const options = ((stateObj?.attributes.options ?? []) as string[]).filter((o) => !NOT_PRESETS.includes(o));
     const on = this._textOn("var(--feature-color)");
     if (on) this.style.setProperty("--svs-on-color", on);
-    const show = showOf(this._config, STANDBY_SHOW);
+    const show = settingsOf(this._config).show;
     return html`<div class="row ${unavailable(stateObj) ? "disabled" : ""}" role="group" aria-label="Standby mode">${options.map((option) => {
       const label = standbyLabel(option), icon = standbyIcon(option), face = faceOf(show, icon);
       return html`
