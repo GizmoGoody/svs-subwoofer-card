@@ -9,6 +9,13 @@
   // The gallery's cards that look different from the last release on
   // purpose: each card's name, and the part of the work that changed it
   window.svsExpectedDifferences = {};
+  // The standby badge is the card package's mode badge: its letter now sits in a dark grey circle
+  const STANDBY_CIRCLE = "the standby badge's letter sits in the card package's mode badge circle";
+  for (const look of ["none · match", "black_ash · match", "black_ash · console", "black_oak · flat",
+    "gloss_black · match", "gloss_white · console", "fabric · match", "grille · console"]) {
+    window.svsExpectedDifferences[`${look}   -15 dB · On`] = STANDBY_CIRCLE;
+  }
+  window.svsExpectedDifferences["Both   -15 dB"] = STANDBY_CIRCLE;
 
   // The card, and its part and editor part that show one subwoofer
   const GROUP_CARD = "svs-subwoofer-card";
