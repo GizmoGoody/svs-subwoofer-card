@@ -38,7 +38,7 @@ All three take their height, corners, and colors from your theme.
 Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One card works for a single subwoofer or for a group with its subwoofers below it (see [Member subwoofers](#member-subwoofers)). The card is Home Assistant's tile card: every tile card option works the same way and appears in the same editor. Choose the subwoofer or group under **Subwoofer**, above the tile card's options; the card saves its volume entity, so the driver's size follows it. **State content** can also show the subwoofer's **Preset** and **Standby mode** next to the volume. Below the tile card's options, the **SVS subwoofer** section adds:
 
 - **Style**:
-  - **Finish**: None (your theme's own card), Premium Black Ash, Black Oak Real Wood Veneer, Piano Gloss Black, Piano Gloss White, Fabric (a dark speaker cloth), or Grille (a perforated metal speaker grille).
+  - **Finish**: None (theme), Premium Black Ash, Black Oak Real Wood Veneer, Piano Gloss Black, Piano Gloss White, Fabric (a dark speaker cloth), or Grille (a perforated metal speaker grille).
   - **Randomize** draws a new grain (the wood finishes) or new reflections (the gloss finishes, Fabric, and Grille).
   - **Features style** (with a finish), the same option with the same values as on The Lampster card:
     - **Match style**: the controls sit on the finish, and it shows through them.
@@ -49,7 +49,7 @@ Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One car
 - **Badges**:
   - **Connection badge**: the Bluetooth connection, shown on the driver (the default), only when the subwoofer is not connected, or hidden. On a group with member subwoofers, it shows the group's subwoofers together: all, some, or none connected.
   - **Standby mode badge**: a letter on the driver for the standby mode: A (Auto), O (On), or T (Trigger). On a group with member subwoofers whose subwoofers' modes differ, M (Mixed).
-- **Views**: **When the card loads** (see [Views](#views)), shown while an interaction changes the view.
+- **Views**: **When the card loads** (see [Views](#views)).
 - **Member subwoofers** (see [Member subwoofers](#member-subwoofers)).
 
 **Tap to connect**: a tap on the driver disconnects a connected subwoofer and reconnects one that is not connected. On a group with member subwoofers, it disconnects every member subwoofer when all are connected, and otherwise reconnects those that are not. To use the tap for something else, set **Icon tap behavior** (under Interactions) to **Home Assistant action** and pick the action. Every interaction under Interactions (Tap, Icon tap, Hold, Icon hold, Double tap, Icon double tap) offers **Toggle connection** and the views (see [Views](#views)).

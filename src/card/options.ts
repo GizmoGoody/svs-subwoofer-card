@@ -22,7 +22,7 @@ export const GROUPS: OptionGroups = {
   style: { finish: { choices: FINISHES, default: "none" }, pattern: { type: "number", default: DEFAULT_PATTERN, needs: hasFinish } },
   features_options: { style: { ...featuresStyleOption, needs: hasFinish } },
   badges: { connection: connectionBadgeOption, standby: { type: "boolean", default: false } },
-  views: { card_load: { ...cardLoadOption, needs: (c) => viewChanges(c) } },
+  views: { card_load: cardLoadOption },
 };
 // A member subwoofer's own groups: it has no view of its own
 const MEMBER_GROUPS: OptionGroups = { style: GROUPS.style, features_options: GROUPS.features_options, badges: GROUPS.badges };

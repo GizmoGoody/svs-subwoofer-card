@@ -110,7 +110,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | PE-3 | Duplicate, move and remove a member subwoofer |
 | PE-4 | A member subwoofer's tab: Subwoofer with only single subwoofers, then the tile card's editor, saved without type |
 | PE-5 | The main Subwoofer field's helper (With Member subwoofers, choose their group subwoofer.), and only there |
-| PE-6 | When the card loads (Collapsed by default, or Expanded), in the Views section, only while an interaction changes the view |
+| PE-6 | When the card loads (Collapsed by default, or Expanded), in the Views section, always shown and kept, also with no interaction that changes the view (the card then always shows that view); Collapsed is left out |
 | FE-1 | The presets feature's settings: shown presets reorderable, each with color and icon; Style (Buttons or Cycle button) and Show, each with its help for the choice made; defaults left out; presets_buttons and presets_cycle, saved before 2.2.0, saved as they are now |
 | FE-2 | The volume feature's settings: Slider from, Slider to, thresholds |
 | FE-3 | Copy to members on the main volume; Copy from main on a member's; never grayed out |

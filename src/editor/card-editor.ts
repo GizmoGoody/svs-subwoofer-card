@@ -15,7 +15,7 @@ import { markCardVolume, markMainFeature } from "../features/editors";
 import { convert } from "../card/convert";
 import {
   badgesOf, cardInteractions, cardLoadOf, featuresStyleOf, finishOf, MEMBER_INTERACTIONS, MEMBERS_KEYS, membersOf, minimal, newMember,
-  OWN_KEYS, patternOf, tileConfig, viewChanges,
+  OWN_KEYS, patternOf, tileConfig,
 } from "../card/options";
 
 // Material Design Icons used by the editor
@@ -312,7 +312,8 @@ export class SvsSubwooferCardEditor extends LitElement {
     this._fire({ ...this._config, style: { finish: finishOf(this._config), pattern: 1 + Math.floor(Math.random() * 99999) } });
   };
 
-  // Badges, and Views (only while an interaction changes the view), as the Prusa Connect card has them
+  // Badges, and Views, as the Prusa Connect card has them. Views is always shown:
+  // without an interaction that changes the view, the card always shows the view it loads in
   private _optionsSchema(c: Config): Config[] {
     const members = membersOf(c).length > 0;
     return [
@@ -329,12 +330,12 @@ export class SvsSubwooferCardEditor extends LitElement {
           },
         ],
       },
-      ...(viewChanges(c) ? [{
+      {
         type: "expandable", name: "views", title: "Views",
         schema: [cardLoadField(cardLoadOf(c), undefined, {
           expanded: members ? "Expanded: shows every feature and the member subwoofers." : "Expanded: shows every feature.",
         })],
-      }] : []),
+      },
     ];
   }
 
