@@ -12,7 +12,7 @@
 // custom:svs-subwoofer-card is the card: one subwoofer, or a group with its
 // member subwoofers below it on one surface (see card/card.ts). Each
 // subwoofer in it is Home Assistant's tile card, wrapped (see card/tile.ts).
-import { printBadge } from "@gizmogoody/card-badge";
+import { printBadge } from "@gizmogoody/card-package";
 import { CARD_TYPE, EDITOR_TYPE, OPTIONS_EDITOR_TYPE, TILE_TYPE, VERSION } from "./const";
 import { define, type HomeAssistant } from "./ha";
 import { SvsSubwooferCard } from "./card/card";
