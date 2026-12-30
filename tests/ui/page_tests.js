@@ -1244,6 +1244,8 @@
       return { x: r.left + window.scrollX, y: r.top + window.scrollY, width: Math.ceil(r.width), height: Math.ceil(r.height) };
     };
     const cards = [...box.children].map((el, i) => ({ name: shownName(el) || `${i + 1} ${el.localName}`, ...place(el) }));
+    // The gallery's cards, for the card package's readability check on the drawn picture
+    window.__galleryCards = [...box.children].map((el, i) => ({ name: cards[i].name, el }));
     return { ...place(box), cards };
   };
 })();

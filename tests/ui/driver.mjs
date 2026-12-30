@@ -146,6 +146,13 @@ try {
       writeFileSync(join(outDir, `not-loaded-${label}.png`), Buffer.from(shot.data, "base64"));
       throw new Error(`Home Assistant or the ${label} card did not load: ${JSON.stringify(loaded)}`);
     }
+    // The card package's page helpers (SVS_PACKAGE_UI: its testing/ui/page.js),
+    // for its readability check on the drawn picture
+    const packageUi = process.env.SVS_PACKAGE_UI;
+    if (packageUi) {
+      await evaluate(`window.cardUiOptions = ${JSON.stringify({ type: "svs-subwoofer-card", level: "basic" })}`);
+      await evaluate(readFileSync(packageUi, "utf8"));
+    }
     await evaluate(readFileSync(pageScript, "utf8"));
     // Which card file this page runs: the card script it loaded, if it is
     // the one asked for (the two files share a name and a documentation link)
@@ -174,6 +181,15 @@ try {
       writeFileSync(join(outDir, `gallery-${label}-${scheme}.png`), Buffer.from(await capture(shown), "base64"));
       cards[scheme] = [];
       for (const card of shown.cards) cards[scheme].push({ name: card.name, data: await capture(card) });
+      if (report && process.env.SVS_PACKAGE_UI) {
+        // Every text against the picture drawn behind it (the card package's
+        // check): it sees every layer, the keys' shading included. Last,
+        // because it hides the cards' text
+        await evaluate("window.cardUi.hideTexts()");
+        await sleep(100);
+        const readable = await evaluate(`window.cardUi.readability(${JSON.stringify(await capture(shown))}, ${JSON.stringify({ x: shown.x, y: shown.y })})`);
+        for (const result of readable) report.push({ ...result, name: `${scheme}: drawn ${result.name}` });
+      }
     }
     return cards;
   }

@@ -78,6 +78,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
           echo "SVS_CARD=$GITHUB_WORKSPACE/card/dist/svs-subwoofer-card.js" >> "$GITHUB_ENV"
+          echo "SVS_PACKAGE_UI=$GITHUB_WORKSPACE/card/node_modules/@gizmogoody/card-package/testing/ui/page.js" >> "$GITHUB_ENV"
       - name: Install test dependencies
         working-directory: integration
         run: |

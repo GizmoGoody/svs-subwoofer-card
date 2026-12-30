@@ -231,8 +231,8 @@
     check("F-4 console", getComputedStyle(pressed).transform !== "none" && getComputedStyle(raised).transform === "none", "the selected key is pressed in");
     check("F-4 console", getComputedStyle(pressed, "::before").opacity === "1" && Number(getComputedStyle(raised, "::before").opacity) < 0.5,
       `the selected key filled, the others tinted (${getComputedStyle(pressed, "::before").opacity}, ${getComputedStyle(raised, "::before").opacity})`);
-    check("F-4 console", getComputedStyle(pressed, "::after").boxShadow.includes("inset") && getComputedStyle(pressed, "::after").backgroundImage !== "none",
-      "the pressed-in shading lies over the selected key's fill");
+    check("F-4 console", getComputedStyle(pressed, "::after").boxShadow.includes("inset") && getComputedStyle(pressed, "::after").backgroundImage === "none",
+      "the selected key looks pressed in by a shadow at its edges only, with no gradient over its fill");
     check("F-4 console", getComputedStyle(pressed).color === getComputedStyle(raised).color, "the selected key's text keeps the others' color");
     const toggle = deep(consoleCard, "ha-control-switch")[0];
     check("F-4 console", getComputedStyle(toggle.shadowRoot.querySelector(".switch")).paddingLeft === "0px", "Home Assistant's toggle becomes a slide");

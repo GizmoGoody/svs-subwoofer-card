@@ -14,9 +14,10 @@ export const featureStyles = css`
   [disabled], .disabled { opacity: .5; pointer-events: none; }
 `;
 
-// Console: a key that presses in. The shading lies over the key's color
-// (::after over ::before), so a selected key, filled in its color, still
-// looks pressed in.
+// Console: a key that presses in. The shading lies over the key's tint
+// (::after over ::before). A selected key, as on the Prusa Connect card, has
+// no gradient over its fill (fillKeys works the fill out for its text): only
+// a shadow at its edges, which stops short of the text, shows it pressed in.
 const keyStyles = css`
   :host([svs-console]) button {
     box-shadow: 0 2px 3px rgba(0,0,0,.5);
@@ -29,9 +30,12 @@ const keyStyles = css`
   }
   :host([svs-console]) button:active,
   :host([svs-console]) button[aria-pressed="true"] { transform: translateY(1px) scale(.96); box-shadow: none; }
-  :host([svs-console]) button:active::after,
-  :host([svs-console]) button[aria-pressed="true"]::after {
+  :host([svs-console]) button:active::after {
     background: linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,.06) 40%, rgba(255,255,255,.1));
+    box-shadow: inset 0 3px 6px rgba(0,0,0,.55), inset 0 1px 2px rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.25);
+  }
+  :host([svs-console]) button[aria-pressed="true"]::after {
+    background: none;
     box-shadow: inset 0 3px 6px rgba(0,0,0,.55), inset 0 1px 2px rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.25);
   }
   :host([svs-console]) button > * { z-index: 1; }
