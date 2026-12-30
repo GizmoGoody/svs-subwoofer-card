@@ -107,6 +107,12 @@
     await wait(50);
     check("P-4 cycle", buttonsOf(oldCycle).length === 1, `presets_cycle is the cycle button (${buttonsOf(oldCycle).length})`);
 
+    // P-8: a wrong setting is an error that names the allowed values
+    const refusedFeature = (config) => { try { document.createElement(config.type.replace("custom:", "")).setConfig(config); return ""; } catch (err) { return err.message; } };
+    check("P-8 errors", refusedFeature({ type: "custom:svs-subwoofer-presets", style: "grid" }) === "Unknown style: grid. Use buttons or cycle", refusedFeature({ type: "custom:svs-subwoofer-presets", style: "grid" }));
+    check("P-8 errors", refusedFeature({ type: "custom:svs-subwoofer-standby", show: "text" }) === "Unknown show: text. Use icons, names or both", refusedFeature({ type: "custom:svs-subwoofer-standby", show: "text" }));
+    check("P-8 errors", refusedFeature({ type: "custom:svs-subwoofer-volume", max: "loud" }) === "Unknown max: loud. Use a number", refusedFeature({ type: "custom:svs-subwoofer-volume", max: "loud" }));
+
     // P-7: Show: icons by default, names, or both; presets without their own icon have their slot's number, Default the restore icon
     const faces = (feature) => buttonsOf(feature).map((b) => [b.querySelector("ha-icon")?.getAttribute("icon") ?? "", textOf(b)].join("|"));
     const iconsOnly = addFeature({ type: "custom:svs-subwoofer-presets" });

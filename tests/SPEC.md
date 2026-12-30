@@ -25,7 +25,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | K-6 | The standby mode badge: A, O or T at the driver's bottom left; off by default |
 | K-7 | A tap on the driver disconnects a connected subwoofer and reconnects one that is not |
 | K-8 | The driver shakes when the preset or volume changes; not with Shake off or reduced motion |
-| K-9 | Wrong options are refused with a message |
+| K-9 | Wrong options are refused with a message that names the allowed values |
 | K-10 | A new card starts on the group's volume, with presets and volume |
 | K-11 | The tile card's size and grid options, and the rows set for the card in a section |
 | K-12 | Nothing around the tile card clips it, so its callouts can pass the card's edge |
@@ -67,6 +67,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | P-4 | The cycle button shows the active preset, with its icon and name unless Show is chosen; a tap loads the next; from Manual, the first; presets_cycle, saved before 2.2.0, still read |
 | P-5 | The active key's text reads on its color: dark or white, whichever contrasts more (WCAG) |
 | P-6 | A tap on a feature does not reach the cards around it |
+| P-8 | A feature's wrong setting is refused with a message that names the allowed values |
 | P-7 | Show: Icons (the default), Names, or Icons and names; a preset with no icon of its own has its slot's number (1, 2, 3), Default the restore icon; each key named for assistive technology |
 | S-1 | Standby mode as buttons: Auto, Trigger and On, styled like the preset buttons |
 | S-2 | The selected mode's text reads on the feature color from the first render |
@@ -126,7 +127,7 @@ Temporary: remove with `src/card/convert.ts`.
 
 ## Standard checks, browser: standard.html
 
-The GizmoGoody card package's checks every card takes (STD-1 to STD-12). Left out until their part of the work is done: STD-4 (errors naming the allowed values: options), STD-5 (views), STD-7 (one editor: editor parts), STD-8 (interactions), STD-9 (the tile card's defaults left out: options) and STD-12 (one icon and text color: selected keys).
+The GizmoGoody card package's checks every card takes (STD-1 to STD-12). Left out until their part of the work is done: STD-5 (views), STD-7 (one editor: editor parts), STD-8 (interactions) and STD-12 (one icon and text color: selected keys).
 
 ## Pure parts, unit
 
@@ -135,10 +136,10 @@ The GizmoGoody card package's checks every card takes (STD-1 to STD-12). Left ou
 | U-1 | Slider range: -60 to 0 dB unless Slider from and Slider to; positions and values convert both ways and clamp |
 | U-2 | Thresholds: the color of the range a volume falls in |
 | U-3 | Short names: the words the member subwoofers share are left out |
-| U-4 | Saved config: only what the user set, without the defaults (the features' included) and the options that do nothing; emptied fields stay out |
+| U-4 | Saved config: only what the user set, without the defaults (the features' included, and the tile card's own that Home Assistant's form sends) and the options that do nothing; a member subwoofer's own badges stay; emptied fields stay out |
 | U-5 | Connection targets: reconnect those not connected, else disconnect all |
 | U-7 | Gesture menus: each menu's choice, what each saves, and the actions the tile card gets |
-| U-8 | Wrong options and values are refused, on the card and on a member subwoofer |
+| U-8 | Wrong options and values are refused, naming the allowed values, in every group, outside the groups, on a member subwoofer and in the features' settings |
 | U-9 | Old options move into their groups; an option already in its group wins; the presets' old style values on the features (temporary) |
 | U-10 | Presets have their volume icon, else their slot's number, Default the restore icon; standby modes their letter |
 | U-6 | Text on a color: dark or white, whichever contrasts more (WCAG) |
