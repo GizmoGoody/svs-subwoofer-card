@@ -114,8 +114,12 @@ jobs:
         run: |
           pip install -r requirements_test.txt
           # The newest Home Assistant. Its test package can be releases behind
-          # (it pins one Home Assistant), so Home Assistant is installed over it
-          if [ "$NEWEST" = "true" ]; then pip install -U pytest-homeassistant-custom-component homeassistant; fi
+          # (it pins one Home Assistant), so Home Assistant is installed over it,
+          # on its own: installed together, pip keeps the pinned one
+          if [ "$NEWEST" = "true" ]; then
+            pip install -U pytest-homeassistant-custom-component
+            pip install -U homeassistant
+          fi
           python .github/scripts/component_requirements.py > component-requirements.txt
           # The frontend's own requirements (the integration's tests do not serve it)
           python -c "import json, pathlib, homeassistant.components as c; print('\n'.join(json.loads((pathlib.Path(c.__file__).parent / 'frontend' / 'manifest.json').read_text())['requirements']))" >> component-requirements.txt
