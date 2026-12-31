@@ -61,16 +61,16 @@
     await until(() => tileEditorsOf(editor).length === 1);
     const tile = tileEditorsOf(editor)[0];
 
-    // E-1: the tile card's own editor first, then the SVS subwoofer section
+    // E-1: the tile card's own editor first, then the SVS Subwoofer section
     const firstHeading = deep(editor, '[slot="header"]').find((h) => h.checkVisibility());
-    check("E-1 layout", tile.getBoundingClientRect().top <= firstHeading.getBoundingClientRect().top && headings(editor)[0] === "SVS subwoofer",
+    check("E-1 layout", tile.getBoundingClientRect().top <= firstHeading.getBoundingClientRect().top && headings(editor)[0] === "SVS Subwoofer",
       headings(editor).join(", "));
     const finishForm = formWith(editor, "finish");
     check("E-1 finishes", same(optionLabels(finishForm.field("finish")), ["None (theme)", "Premium Black Ash", "Black Oak Real Wood Veneer", "Piano Gloss Black", "Piano Gloss White", "Fabric", "Grille"]),
       optionLabels(finishForm.field("finish")).join(", "));
     const look = formWith(editor, "driver_ring"), options = formWith(editor, "connection");
     check("E-1 fields", same(look.fields, ["driver_ring", "vibration"]) && same(options.fields, ["connection", "standby", "card_load"]), `without a finish: ${look.fields.join(", ")}; ${options.fields.join(", ")}`);
-    check("E-1 sections", same(headings(editor), ["SVS subwoofer", "Style", "Badges", "Views", "Member subwoofers"]) && sectionOf(options, "connection") === "Badges" && sectionOf(options, "standby") === "Badges"
+    check("E-1 sections", same(headings(editor), ["SVS Subwoofer", "Style", "Badges", "Views", "Member subwoofers"]) && sectionOf(options, "connection") === "Badges" && sectionOf(options, "standby") === "Badges"
       && !!deep(editor, "ha-expansion-panel").find((p) => textOf(p.querySelector(':scope > [slot="header"]')) === "Style")?.contains(look), headings(editor).join(", "));
 
     // E-6: the labels and helpers
@@ -168,7 +168,7 @@
       check("O-4 once", old.sent.length === sent, "handed back, nothing more changes");
       // E-10: the card's own section carries the integration's icon, and the section inside it none
       const icons = deep(old, "ha-domain-icon");
-      check("E-10 icons", icons.length === 1 && icons.every((i) => i.slot === "leading-icon" && i.domain === "svs_subwoofer" && i.hasAttribute("brand-fallback")), `on the SVS subwoofer section only (${icons.length})`);
+      check("E-10 icons", icons.length === 1 && icons.every((i) => i.slot === "leading-icon" && i.domain === "svs_subwoofer" && i.hasAttribute("brand-fallback")), `on the SVS Subwoofer section only (${icons.length})`);
     }
 
     // E-9: each interaction's menu: the card's own actions, or Home Assistant's
@@ -231,11 +231,11 @@
     const member = tileEditorsOf(panel).find((t) => t.config.entity !== BOTH);
     const tabs = deep(panel, '[role="tab"]');
 
-    // PE-1: the card's options, then SVS subwoofer, then Member subwoofers with numbered tabs
-    check("PE-1 layout", same(headings(panel), ["SVS subwoofer", "Style", "Badges", "Views", "Member subwoofers"]), headings(panel).join(", "));
+    // PE-1: the card's options, then SVS Subwoofer, then Member subwoofers with numbered tabs
+    check("PE-1 layout", same(headings(panel), ["SVS Subwoofer", "Style", "Badges", "Views", "Member subwoofers"]), headings(panel).join(", "));
     // Before the rewrite, two sections side by side
     const inside = deep(panel, "ha-expansion-panel").filter((p) => /^Member subwoofers/.test(textOf(p.querySelector(':scope > [slot="header"]'))));
-    check("PE-1 layout", (inside.length === 1 && !!inside[0].parentElement.closest("ha-expansion-panel")), "Member subwoofers is inside SVS subwoofer");
+    check("PE-1 layout", (inside.length === 1 && !!inside[0].parentElement.closest("ha-expansion-panel")), "Member subwoofers is inside SVS Subwoofer");
     const top = (el) => el.getBoundingClientRect().top;
     check("PE-1 layout", top(main) <= top(deep(panel, '[slot="header"]').find((h) => h.checkVisibility())) && top(member) > top(tabs[0]),
       `the main card's tile editor first; a member's below the tabs (${top(main)}, ${top(deep(panel, '[slot="header"]').find((h) => h.checkVisibility()))}, ${top(member)}, ${top(tabs[0])})`);

@@ -1,8 +1,8 @@
-# SVS subwoofer card
+# SVS Subwoofer card
 
 A dashboard card and three tile features for SVS subwoofers in Home Assistant, using the [SVS Subwoofer integration](https://github.com/dangerouslaser/svs-subwoofer-ha). The card began as part of [GizmoGoody's fork](https://github.com/GizmoGoody/svs-subwoofer-ha) of that integration and moved here so the integration can stay focused on the subwoofers themselves.
 
-<img src="https://raw.githubusercontent.com/GizmoGoody/svs-subwoofer-card/main/docs/card.png" width="428" alt="The SVS subwoofer card on Fabric with Console, at dashboard size: a group above its two subwoofers, with the MEDIUM preset selected">
+<img src="https://raw.githubusercontent.com/GizmoGoody/svs-subwoofer-card/main/docs/card.png" width="428" alt="The SVS Subwoofer card on Fabric with Console, at dashboard size: a group above its two subwoofers, with the MEDIUM preset selected">
 
 The card needs the SVS Subwoofer integration, version 1.10.0 or later (the version that added subwoofer groups).
 
@@ -11,13 +11,13 @@ The card needs the SVS Subwoofer integration, version 1.10.0 or later (the versi
 Home Assistant 2026.11 and later include the Marketplace, which replaces HACS. The card needs a Home Assistant version with the Marketplace, or HACS on an older one.
 
 1. Go to **Settings** → **Marketplace**. On the first visit, select **I understand the risks and agree**.
-2. Search for **SVS subwoofer card**.
+2. Search for **SVS Subwoofer card**.
 3. Open it and select **Install**, then **Install** again in the dialog.
 4. Reload the browser page (in the Companion app, pull down to refresh).
 
 The Marketplace adds the card to **Settings** → **Dashboards** → **Resources** for you. Installing from the catalog does not need a GitHub connection.
 
-With HACS on an older Home Assistant, open **HACS**, search for **SVS subwoofer card**, open it, and select **Download**.
+With HACS on an older Home Assistant, open **HACS**, search for **SVS Subwoofer card**, open it, and select **Download**.
 
 If you used the card that was built into the fork of the integration, remove its old resource at `/svs_subwoofer/svs-subwoofer-card.js` from **Settings** → **Dashboards** → **Resources** once you have installed this one.
 
@@ -27,15 +27,15 @@ These add controls to any tile card whose entity belongs to an SVS subwoofer or 
 
 | Feature | What it does |
 |---------|--------------|
-| **SVS subwoofer presets** | One button per preset, lit in that preset's color while it is active. Selecting a button always loads that preset, even the one that is already shown. **Style**: **Buttons** (`buttons`, the default, one per preset) or **Cycle button** (`cycle`, one button showing the active preset; each tap loads the next). **Show** (`show`): **Icons** (`icons`, the default), **Names** (`names`), or **Icons and names** (`both`); the cycle button shows its icon and name unless you choose. Presets appear in the subwoofer's slot order until you reorder them; you can also choose which appear, and each preset's color and icon. Presets named LOW, MEDIUM, and HIGH start as green, yellow, and red, with volume icons; other presets start with their slot's number (1, 2, or 3), and Default with the restore icon. |
-| **SVS subwoofer volume** | A volume slider. **Slider from** and **Slider to** set its range (the full −60 to 0 dB by default), so the volumes you actually use get the whole width of the slider; the driver's size follows the same range. Turn on **Volume thresholds** to split it into three ranges, each with its own color: the track shows the ranges faintly, and the filled part takes the color of the range it ends in. |
-| **SVS subwoofer standby mode** | The standby mode as a row of buttons, styled like the preset buttons. **Show** (`show`): **Names** (`names`, the default), **Icons** (`icons`: A, O, and T for Auto, On, and Trigger), or **Icons and names** (`both`). |
+| **SVS Subwoofer presets** | One button per preset, lit in that preset's color while it is active. Selecting a button always loads that preset, even the one that is already shown. **Style**: **Buttons** (`buttons`, the default, one per preset) or **Cycle button** (`cycle`, one button showing the active preset; each tap loads the next). **Show** (`show`): **Icons** (`icons`, the default), **Names** (`names`), or **Icons and names** (`both`); the cycle button shows its icon and name unless you choose. Presets appear in the subwoofer's slot order until you reorder them; you can also choose which appear, and each preset's color and icon. Presets named LOW, MEDIUM, and HIGH start as green, yellow, and red, with volume icons; other presets start with their slot's number (1, 2, or 3), and Default with the restore icon. |
+| **SVS Subwoofer volume** | A volume slider. **Slider from** and **Slider to** set its range (the full −60 to 0 dB by default), so the volumes you actually use get the whole width of the slider; the driver's size follows the same range. Turn on **Volume thresholds** to split it into three ranges, each with its own color: the track shows the ranges faintly, and the filled part takes the color of the range it ends in. |
+| **SVS Subwoofer standby mode** | The standby mode as a row of buttons, styled like the preset buttons. **Show** (`show`): **Names** (`names`, the default), **Icons** (`icons`: A, O, and T for Auto, On, and Trigger), or **Icons and names** (`both`). |
 
 All three take their height, corners, and colors from your theme.
 
-## SVS subwoofer card
+## SVS Subwoofer card
 
-Edit a dashboard, select **Add card**, and search for **SVS subwoofer**. One card works for a single subwoofer or for a group with its subwoofers below it (see [Member subwoofers](#member-subwoofers)). The card is Home Assistant's tile card: every tile card option works the same way and appears in the same editor. Choose the subwoofer or group under **Subwoofer**, above the tile card's options; the card saves its volume entity, so the driver's size follows it. **State content** can also show the subwoofer's **Preset** and **Standby mode** next to the volume. Below the tile card's options, the **SVS subwoofer** section adds:
+Edit a dashboard, select **Add card**, and search for **SVS Subwoofer**. One card works for a single subwoofer or for a group with its subwoofers below it (see [Member subwoofers](#member-subwoofers)). The card is Home Assistant's tile card: every tile card option works the same way and appears in the same editor. Choose the subwoofer or group under **Subwoofer**, above the tile card's options; the card saves its volume entity, so the driver's size follows it. **State content** can also show the subwoofer's **Preset** and **Standby mode** next to the volume. Below the tile card's options, the **SVS Subwoofer** section adds:
 
 - **Style**:
   - **Finish**: None (theme), Premium Black Ash, Black Oak Real Wood Veneer, Piano Gloss Black, Piano Gloss White, Fabric (a dark speaker cloth), or Grille (a perforated metal speaker grille).
@@ -103,7 +103,7 @@ Until a feature is turned on for it, the compact view shows only the title row; 
 
 Below a group, the card can show the group's subwoofers, all on one surface: the finish covers the whole card. A new card starts this way when you have a subwoofer group. Each member subwoofer has its own name, state content and features.
 
-The editor shows the **Subwoofer** field and the main subwoofer's tile card options first, then the **SVS subwoofer** section, with **Style**, **Badges**, **Views** and **Member subwoofers** (one numbered tab each) inside it. With member subwoofers, choose their group under **Subwoofer**. For a single subwoofer, leave out the member subwoofers.
+The editor shows the **Subwoofer** field and the main subwoofer's tile card options first, then the **SVS Subwoofer** section, with **Style**, **Badges**, **Views** and **Member subwoofers** (one numbered tab each) inside it. With member subwoofers, choose their group under **Subwoofer**. For a single subwoofer, leave out the member subwoofers.
 
 The member subwoofers show in the expanded view: double tap the card (see [Views](#views)).
 

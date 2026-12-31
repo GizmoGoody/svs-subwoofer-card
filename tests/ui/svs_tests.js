@@ -1,6 +1,6 @@
 /**
  * Runs in Home Assistant's own page, with its real frontend components: the
- * SVS subwoofer card, its editor and features,
+ * SVS Subwoofer card, its editor and features,
  * against the fake subwoofers. Each test acts the way the editor's form does
  * (the same events), and plays Home Assistant's part of handing every saved
  * configuration back to the editor, as the dashboard editor does.
@@ -503,7 +503,7 @@
       await until(() => tabs().length === 1, "the tabs");
       expectEqual(tabs().map((t) => t.textContent), ["1"], "tab labels");
       // As on every card on the card package: the Subwoofer field, the main
-      // subwoofer's tile card options, untouched, then the SVS subwoofer
+      // subwoofer's tile card options, untouched, then the SVS Subwoofer
       // section with Style, Badges, Views and Member subwoofers inside it
       const top = [...el.shadowRoot.children];
       const outer = top.filter((n) => n.localName === "ha-expansion-panel");
@@ -511,7 +511,7 @@
       const [svsSection] = outer;
       const titleOf = (p) => p.querySelector('[slot="header"]')?.textContent.trim();
       const inner = [...svsSection.querySelectorAll("ha-expansion-panel")];
-      expectEqual([titleOf(svsSection), ...inner.map(titleOf)], ["SVS subwoofer", "Style", "Member subwoofers"], "the sections");
+      expectEqual([titleOf(svsSection), ...inner.map(titleOf)], ["SVS Subwoofer", "Style", "Member subwoofers"], "the sections");
       const [styleSection, rowsSection] = inner;
       // Style starts collapsed, and Member subwoofers open
       if (!svsSection.expanded || styleSection.expanded || !rowsSection.expanded) throw new Error("a section starts as it should not");
@@ -521,7 +521,7 @@
       if (!(styleSection.compareDocumentPosition(options) & Node.DOCUMENT_POSITION_FOLLOWING)
         || !(options.compareDocumentPosition(rowsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("Badges and Views are not between Style and Member subwoofers");
       const mainTile = await mainTileEditorIn(el);
-      if (!(mainTile.compareDocumentPosition(svsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("the tile card options are not before the SVS subwoofer section");
+      if (!(mainTile.compareDocumentPosition(svsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("the tile card options are not before the SVS Subwoofer section");
       // The Subwoofer field, above the tile card options, says to choose the group subwoofer
       const subwooferForm = await until(() => top.find((n) => n.matches("ha-form.device-field")), "the Subwoofer field");
       if (!(subwooferForm.compareDocumentPosition(mainTile) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("the Subwoofer field is not above the tile card options");
@@ -530,7 +530,7 @@
       expectEqual(mainHelper, "With Member subwoofers, choose their group subwoofer.", "the main subwoofer's helper");
       if (helperOf("features_position") === mainHelper) throw new Error("the other fields show the main subwoofer's helper");
       await until(() => [...styleSection.querySelectorAll("ha-form")].some((f) => f.schema?.some((s) => s.name === "finish")), "the Finish field");
-      if ([...svsSection.querySelectorAll("*")].some((n) => n !== mainTile && n.localName.endsWith("tile-card-editor") && !rowsSection.contains(n))) throw new Error("the SVS subwoofer section shows the tile card's options");
+      if ([...svsSection.querySelectorAll("*")].some((n) => n !== mainTile && n.localName.endsWith("tile-card-editor") && !rowsSection.contains(n))) throw new Error("the SVS Subwoofer section shows the tile card's options");
       if (!rowsSection.querySelector('[role="tablist"]')) throw new Error("the tabs are not in the rows' section");
 
       // State content and features stay as edited (the first tab is open)

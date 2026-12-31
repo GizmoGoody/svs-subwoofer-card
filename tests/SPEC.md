@@ -1,4 +1,4 @@
-# SVS subwoofer card: what it does
+# SVS Subwoofer card: what it does
 
 Every behavior has an ID. Each names the check that covers it:
 
@@ -98,15 +98,15 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 
 | ID | Behavior |
 | --- | --- |
-| E-1 | The Subwoofer field and the tile card's own editor first, then the SVS subwoofer section, with Style, Badges, Views and Member subwoofers inside it (the card package's editor parts: one editor, no editor element of the card's own inside it) |
+| E-1 | The Subwoofer field and the tile card's own editor first, then the SVS Subwoofer section, with Style, Badges, Views and Member subwoofers inside it (the card package's editor parts: one editor, no editor element of the card's own inside it) |
 | E-2 | The tile card's editor without the icon and entity options; above it, Subwoofer: Home Assistant's device picker with the SVS devices, saved as the device's volume |
 | E-3 | The editor leaves out the card's options at their defaults, and the features' settings at theirs on every subwoofer |
 | E-5 | A finish adds Features style (Console by default) and Randomize, with their defaults |
 | E-6 | The labels and helpers, word for word; a menu's help says what the field is for, then what the choice made does (the card package's menus: Features style, Show and Connection badge) |
 | E-7 | The State content picker sees the preset and standby mode |
 | E-9 | Each interaction is a menu (the card package's): those with a default shown (Tap behavior: Compact view, Double tap behavior: Expanded view, Icon tap behavior: Toggle connection), the others under Add interaction. The card's actions, then Home Assistant action, with help for the choice, and Home Assistant's own picker below the last only. A default is not saved; with no action picked, Home Assistant's default is. A card's own action is kept. Toggle connection is offered only with a connection to toggle; a member subwoofer's menus offer Toggle connection only (it has no view of its own); Expanded view's help names the member subwoofers when the card has them |
-| E-10 | The SVS subwoofer section carries the integration's icon, in color; the sections inside it have none |
-| PE-1 | With member subwoofers: the card's options, then SVS subwoofer, with Style, Badges, Views, and Member subwoofers and its numbered tabs, inside it; Style starts collapsed and Member subwoofers open |
+| E-10 | The SVS Subwoofer section carries the integration's icon, in color; the sections inside it have none |
+| PE-1 | With member subwoofers: the card's options, then SVS Subwoofer, with Style, Badges, Views, and Member subwoofers and its numbered tabs, inside it; Style starts collapsed and Member subwoofers open |
 | PE-2 | Adding a subwoofer: those not in the card yet, alphabetical by name |
 | PE-3 | Duplicate, move and remove a member subwoofer |
 | PE-4 | A member subwoofer's tab: Subwoofer with only single subwoofers, then the tile card's editor, saved without type |
@@ -134,8 +134,8 @@ Temporary: remove with `src/card/convert.ts`.
 
 | ID | Behavior |
 | --- | --- |
-| B-1 | The console badge is the GizmoGoody card package's: 🔊 SVS subwoofer card, its version and the repository |
-| C-1 | The card picker lists one card, SVS subwoofer (`svs-subwoofer-card`), with a preview and the README link |
+| B-1 | The console badge is the GizmoGoody card package's: 🔊 SVS Subwoofer card, its version and the repository |
+| C-1 | The card picker lists one card, SVS Subwoofer (`svs-subwoofer-card`), with a preview and the README link |
 | W-1 | No contractions anywhere the card writes text |
 | W-2 | The standby mode is written On and Auto, never ON or Auto ON |
 | W-3 | The subwoofers below a group are called Member subwoofers |

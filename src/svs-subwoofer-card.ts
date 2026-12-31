@@ -43,7 +43,7 @@ if (!customElements.get(CARD_TYPE)) {
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: CARD_TYPE,
-    name: "SVS subwoofer",
+    name: "SVS Subwoofer",
     description: "A tile card for an SVS subwoofer, or a group with its member subwoofers below it, with an optional SVS cabinet finish.",
     preview: true,
     documentationURL: "https://github.com/GizmoGoody/svs-subwoofer-card",
@@ -51,7 +51,7 @@ if (!customElements.get(CARD_TYPE)) {
 
   printBadge({
     icon: "🔊",
-    name: "SVS subwoofer card",
+    name: "SVS Subwoofer card",
     version: VERSION,
     description: "Controls an SVS subwoofer's volume, presets, and standby mode.",
     repo: "svs-subwoofer-card",
