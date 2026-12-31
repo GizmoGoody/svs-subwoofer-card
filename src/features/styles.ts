@@ -42,9 +42,10 @@ const keyStyles = css`
 `;
 
 // A row of buttons (the presets and the standby modes), as on the Prusa
-// Connect card: each faintly tinted in its color, the selected one filled in
-// it, adjusted only as far as its text needs (fillKeys). Every key's icon and
-// text keep the card's text color, selected or not.
+// Connect card: each faintly tinted in its color, with the card's text
+// color; the selected one filled in it, with white icons and text on the
+// color made darker only as far as white needs, or dark ones on a yellow,
+// orange or pale color as it is (the card package's fillKeys).
 export const buttonRowStyles = [featureStyles, css`
   .row { display: flex; gap: var(--feature-button-spacing, 12px); height: var(--feature-height, 42px); }
   button {
@@ -57,6 +58,7 @@ export const buttonRowStyles = [featureStyles, css`
   }
   button::before { content: ""; position: absolute; inset: 0; background: var(--c, var(--feature-color)); opacity: .2; transition: opacity 180ms ease-in-out; }
   button:hover::before { opacity: .35; }
+  button[aria-pressed="true"] { color: var(--key-text, #fff); }
   button[aria-pressed="true"]::before { background: var(--key-fill, var(--c, var(--feature-color))); opacity: 1; }
   button:focus-visible { outline: 2px solid var(--c, var(--feature-color)); outline-offset: 2px; }
   button > * { position: relative; }

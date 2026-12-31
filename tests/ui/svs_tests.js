@@ -11,8 +11,9 @@
   window.svsExpectedDifferences = {};
   // The standby badge is the card package's mode badge: its letter now sits
   // in a dark grey circle. The preset and standby keys follow the Prusa
-  // Connect card's rule: the selected key filled in its color (adjusted by
-  // fillKeys), the others faintly tinted, every key's text in the card's text color
+  // Connect card's rule: the selected key filled in its color, with white
+  // or dark text as reads (fillKeys), the others faintly tinted in the
+  // card's text color
   const STANDBY_CIRCLE = "the standby badge's letter sits in the card package's mode badge circle, and the selected keys are filled as on the Prusa Connect card";
   for (const look of ["none · match", "black_ash · match", "black_ash · console", "black_oak · flat",
     "gloss_black · match", "gloss_white · console", "fabric · match", "grille · console"]) {
@@ -923,7 +924,7 @@
       expectEqual(pressed(calls), [], "the buttons pressed");
     });
 
-    await test("console: as on the Prusa card, the selected key filled in its color and pressed in, every key's text in the card's text color", async () => {
+    await test("console: as on the Prusa card, the selected key filled in its color and pressed in, its text white or dark as it reads, the others' in the card's text color", async () => {
       const card = document.createElement("svs-subwoofer-card");
       card.setConfig({
         type: "custom:svs-subwoofer-card", entity: first, style: { finish: "fabric" }, features_options: { style: "console" },
@@ -940,7 +941,12 @@
         if (!on || !off) continue;
         const tint = (b) => Number(getComputedStyle(b, "::before").opacity);
         if (tint(on) !== 1 || tint(off) >= 0.5) throw new Error(`${feature.localName}: the selected key's tint is ${tint(on)}, the others' ${tint(off)}`);
-        if (getComputedStyle(on).color !== getComputedStyle(off).color) throw new Error(`${feature.localName}: the selected key's text color differs`);
+        const others = keys.filter((b) => b !== on).map((b) => getComputedStyle(b).color);
+        if (new Set(others).size > 1) throw new Error(`${feature.localName}: the keys that are not selected differ: ${[...new Set(others)].join(", ")}`);
+        const keyText = on.style.getPropertyValue("--key-text");
+        if (!keyText) throw new Error(`${feature.localName}: fillKeys did not color the selected key's text`);
+        const icon = on.querySelector("ha-icon");
+        if (icon && getComputedStyle(icon).color !== getComputedStyle(on).color) throw new Error(`${feature.localName}: the selected key's icon is not in its text color`);
         const fill = rgba(getComputedStyle(on, "::before").backgroundColor);
         const ratio = contrast(over(rgba(getComputedStyle(on).color), fill), fill);
         if (ratio < 4.5) throw new Error(`${feature.localName}: the selected key's text is ${ratio.toFixed(2)}:1 on its fill`);

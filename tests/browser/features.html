@@ -61,17 +61,24 @@
     check("P-3 own", before(buttonsOf(own)[0]).backgroundColor === rgb("#926bc7") && buttonsOf(own)[0].querySelector("ha-icon")?.getAttribute("icon") === "mdi:sleep",
       "a preset's own color and icon");
 
-    // P-5: every key's text has the card's text color, selected or not; the selected key's fill is adjusted only as far as that text needs (4.5:1)
+    // P-5: the keys that are not selected have the card's text color; the selected one white icons and text on its color made darker only as far as
+    // white needs (4.5:1), or dark ones on a yellow, orange or pale color as it is (the card package's fillKeys)
     const red = addFeature({ type: "custom:svs-subwoofer-presets", presets: { MEDIUM: { color: "red" } } });
     const blue = addFeature({ type: "custom:svs-subwoofer-presets", presets: { MEDIUM: { color: "indigo" } } });
     await wait(80);
-    const readable = (feature) => {
-      const key = pressedOf(feature), other = buttonsOf(feature).find((b) => b !== key);
-      const ratio = contrast(getComputedStyle(key).color, getComputedStyle(key, "::before").backgroundColor);
-      return [ratio, ratio >= 4.5 && getComputedStyle(key).color === getComputedStyle(other).color];
+    const WHITE = rgb("#ffffff");
+    const readable = (feature, text, exact) => {
+      const key = pressedOf(feature), others = buttonsOf(feature).filter((b) => b !== key);
+      const fill = getComputedStyle(key, "::before").backgroundColor;
+      const ratio = contrast(getComputedStyle(key).color, fill);
+      const icon = key.querySelector("ha-icon");
+      const ok = ratio >= 4.5 && (text === "white" ? getComputedStyle(key).color === WHITE : getComputedStyle(key).color !== WHITE)
+        && (!exact || fill === rgb(exact)) && (!icon || getComputedStyle(icon).color === getComputedStyle(key).color)
+        && others.every((b) => getComputedStyle(b).color === getComputedStyle(others[0]).color && getComputedStyle(b).color !== getComputedStyle(key).color);
+      return [`${ratio.toFixed(1)} ${getComputedStyle(key).color} on ${fill}`, ok];
     };
-    const results = [presets, red, blue].map(readable);
-    check("P-5 readable", results.every(([, ok]) => ok), `the card's text color, 4.5:1 on yellow, red and indigo (${results.map(([r]) => r.toFixed(1)).join(", ")})`);
+    const results = [readable(presets, "dark", "#ffeb3b"), readable(red, "white"), readable(blue, "white")];
+    check("P-5 readable", results.every(([, ok]) => ok), `dark on the exact yellow, white on red and indigo, 4.5:1; the others in the card's text color (${results.map(([r]) => r).join("; ")})`);
 
     // P-2: a preset button always loads its preset, even the one shown
     const pressHass = makeHass();
@@ -142,12 +149,14 @@
     check("S-1 standby", getComputedStyle(buttonsOf(standby)[0]).borderRadius === getComputedStyle(buttonsOf(presets)[0]).borderRadius
       && getComputedStyle(buttonsOf(standby)[0]).height === getComputedStyle(buttonsOf(presets)[0]).height, "the same buttons as the presets");
 
-    // S-2: the selected mode's text, in the card's text color, reads on its fill from the first render
+    // S-2: the selected mode's text reads on its fill from the first render (as P-5), the others in the card's text color
     const first = addFeature({ type: "custom:svs-subwoofer-standby" });
     await wait(50);
     const firstRatio = contrast(getComputedStyle(pressedOf(first)).color, getComputedStyle(pressedOf(first), "::before").backgroundColor);
-    check("S-2 readable", firstRatio >= 4.5 && getComputedStyle(pressedOf(first)).color === getComputedStyle(buttonsOf(first).find((b) => b !== pressedOf(first))).color,
-      `the card's text color, ${firstRatio.toFixed(1)}:1 on the fill`);
+    const otherModes = buttonsOf(first).filter((b) => b !== pressedOf(first));
+    check("S-2 readable", firstRatio >= 4.5 && getComputedStyle(pressedOf(first)).color === rgb(pressedOf(first).style.getPropertyValue("--key-text") || "#fff")
+      && otherModes.every((b) => getComputedStyle(b).color === getComputedStyle(otherModes[0]).color),
+      `${getComputedStyle(pressedOf(first)).color}, ${firstRatio.toFixed(1)}:1 on the fill`);
 
     // S-3: Show: names by default, icons (A, O and T for Auto, On and Trigger), or both
     const standbyFaces = (feature) => buttonsOf(feature).map((b) => [b.querySelector("ha-icon")?.getAttribute("icon") ?? "", textOf(b)].join("|"));

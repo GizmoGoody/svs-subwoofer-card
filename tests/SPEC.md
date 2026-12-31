@@ -40,7 +40,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | --- | --- |
 | F-1 | Every finish draws (Premium Black Ash, Black Oak, Gloss Black, Gloss White, Fabric, Grille) |
 | F-3 | On a finish, the text takes the finish's tone |
-| F-4 | Features style. Match: the theme's controls. Flat: a patch of the finish's base color behind each control (each preset key on its own). Console: keys that press in, the selected one filled in its color with no gradient over the fill, a shadow at its edges showing it pressed in; Home Assistant's toggles become a slide |
+| F-4 | Features style. Match: the theme's controls. Flat: a patch of the finish's base color behind each control (each preset key on its own). Console: keys that press in, the selected one filled in its color with no gradient over the fill, its text as P-5, a shadow at its edges showing it pressed in; Home Assistant's toggles become a slide |
 | F-6 | The card's corners are the theme's |
 | F-7 | The volume's loupe bezel is of the finish |
 
@@ -78,14 +78,14 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | N-1 | The features' names, and the entities they are offered for (SVS Subwoofer volumes only) |
 | P-1 | Presets: one button per preset, in the subwoofer's slot order; Default and Manual left out |
 | P-2 | A preset button always loads its preset, even the one shown |
-| P-3 | The active preset filled in its color (adjusted only as far as its text needs), the others faintly tinted in theirs; LOW, MEDIUM and HIGH start green, yellow and red, with volume icons |
+| P-3 | The active preset filled in its color (made darker only as far as white text needs, or exact under dark text), the others faintly tinted in theirs; LOW, MEDIUM and HIGH start green, yellow and red, with volume icons |
 | P-4 | The cycle button shows the active preset, with its icon and name unless Show is chosen; a tap loads the next; from Manual, the first; presets_cycle, saved before 2.2.0, still read |
-| P-5 | As on the Prusa Connect card: every key's icon and text have the card's text color, selected or not; the selected key's fill reaches 4.5:1 with it (the card package's fillKeys) |
+| P-5 | As on every GizmoGoody card: the keys that are not selected have the card's text color; the selected key has white icons and text on its color made darker only as far as white needs for 4.5:1, or, on a yellow, orange or pale color, dark ones on the exact color, on dark finishes too (the card package's fillKeys, `--key-fill` and `--key-text`) |
 | P-6 | A tap on a feature does not reach the cards around it |
 | P-8 | A feature's wrong setting is refused with a message that names the allowed values |
 | P-7 | Show: Icons (the default), Names, or Icons and names; a preset with no icon of its own has its slot's number (1, 2, 3), Default the restore icon; each key named for assistive technology |
 | S-1 | Standby mode as buttons: Auto, Trigger and On, styled like the preset buttons |
-| S-2 | The selected mode's text, in the card's text color, reads on its fill (4.5:1) from the first render |
+| S-2 | The selected mode's icon and text follow P-5 and read on its fill (4.5:1) from the first render; the others have the card's text color |
 | S-3 | Show: Names (the default), Icons (A, O and T for Auto, On and Trigger), or Icons and names; each key named for assistive technology |
 | V-1 | Volume slider range: the whole -60 to 0 dB, or Slider from and Slider to |
 | V-2 | Thresholds: three ranges shown faintly; the filled part in the color of the range it ends in |
@@ -185,7 +185,7 @@ Run on the real frontend with the SVS integration at v1.10.2: the basic test on 
 - connect tap and real click: connected disconnects, disconnected reconnects, groups and rows (K-7, M-4)
 - connect tap: a card's own Icon tap behavior is kept
 - mixed: the group shows its rows' range, presets and M, and moves them together (M-5)
-- console: as on the Prusa card, the selected key filled in its color and pressed in, every key's text in the card's text color (F-4, P-5)
+- console: as on the Prusa card, the selected key filled in its color and pressed in, its icon and text white or dark as they read, the others' in the card's text color (F-4, P-5)
 - presets editor: reordered presets keep their order; Default is left out, with no color or icon of its own (FE-1)
 - Subwoofer field: Home Assistant's device picker, saved as the device's volume; single subwoofers on a member's tab (E-2, PE-4)
 - standby: the selected mode's text is readable from the first render (S-2)
