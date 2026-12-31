@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>SVS subwoofer card: the standard checks</title>
+<title>SVS Subwoofer card: the standard checks</title>
 <style>
   body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
   pre { white-space: pre-wrap; }
@@ -18,7 +18,7 @@
   // that brings it in
   runChecks(async () => {
     await standardChecks({
-      product: "SVS subwoofer", device: "Subwoofer", domain: "svs_subwoofer", hass: makeHass(),
+      product: "SVS Subwoofer", device: "Subwoofer", domain: "svs_subwoofer", hass: makeHass(),
       config: { entity: LEFT, features: [{ type: "custom:svs-subwoofer-presets", views: { compact: true } }, { type: "custom:svs-subwoofer-volume" }] },
       options: { style: ["finish"], features_options: ["style"], badges: ["connection"], views: ["card_load"] },
       shown: ["tap_action", "icon_tap_action", "double_tap_action"],

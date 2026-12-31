@@ -1,5 +1,5 @@
 /**
- * The SVS subwoofer card's own part of the test pages: its devices, as the
+ * The SVS Subwoofer card's own part of the test pages: its devices, as the
  * SVS Subwoofer integration makes them (Subwoofer Left and Subwoofer Right,
  * each with its volume, preset, standby mode, connection sensor and
  * buttons, and the group Subwoofer Both, with a volume, preset and standby

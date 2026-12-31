@@ -9,8 +9,8 @@ export { SvsPresets, SvsPresetsEditor, SvsStandby, SvsStandbyEditor, SvsVolume, 
 
 // The features, in the order Home Assistant's feature picker lists them: [tag, element, name, has settings]
 export const FEATURES: [string, typeof SvsFeature, string, boolean][] = [
-  [PRESETS_TYPE, SvsPresets, "SVS subwoofer presets", true],
-  [VOLUME_TYPE, SvsVolume, "SVS subwoofer volume", true],
-  [STANDBY_TYPE, SvsStandby, "SVS subwoofer standby mode", true],
+  [PRESETS_TYPE, SvsPresets, "SVS Subwoofer presets", true],
+  [VOLUME_TYPE, SvsVolume, "SVS Subwoofer volume", true],
+  [STANDBY_TYPE, SvsStandby, "SVS Subwoofer standby mode", true],
 ];
 export const FEATURE_TAGS = FEATURES.map(([tag]) => tag);

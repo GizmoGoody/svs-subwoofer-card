@@ -1,5 +1,5 @@
 // The card's editor, as every GizmoGoody card's: the Subwoofer field, the
-// main subwoofer's tile card options, then the SVS subwoofer section with
+// main subwoofer's tile card options, then the SVS Subwoofer section with
 // Style, Badges, Views and Member subwoofers. The member subwoofers are laid
 // out like Home Assistant's stack card editor: a numbered tab for each one
 // (edited like any tile card), and a plus button that adds one.
@@ -269,7 +269,7 @@ export class SvsSubwooferCardEditor extends LitElement {
         picked: (entity) => this._fire({ ...this._config, entity }),
       })}
       ${this._mainEditor ?? nothing}
-      ${productSection(hass, DOMAIN, "SVS subwoofer", html`
+      ${productSection(hass, DOMAIN, "SVS Subwoofer", html`
         ${innerSection("Style", this._style(c))}
         <ha-form id="options" .hass=${hass} .schema=${memo(this._optionsSchema(c))} .data=${this._optionsData(c)}
           .computeLabel=${label} .computeHelper=${helper} @value-changed=${this._optionsChanged}></ha-form>

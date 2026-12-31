@@ -1,4 +1,4 @@
-// The SVS subwoofer card's page tests for the card package's runner
+// The SVS Subwoofer card's page tests for the card package's runner
 // (card-ui.yml): the newest Home Assistant, with the package's stand-in for
 // the SVS integration adding the devices in devices.json (Subwoofer Left,
 // Subwoofer Right and the group Subwoofer Both, in fixed states). The
