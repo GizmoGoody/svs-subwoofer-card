@@ -160,12 +160,27 @@
 
     // K-10: a new card starts on the group's volume, with presets and volume
     const stub = customElements.get(CARD).getStubConfig(makeHass());
-    check("K-10 stub", stub.entity === BOTH && (stub.style?.finish ?? "none") === "none" && stub.vibration !== false && stub.features_position === "bottom"
+    check("K-10 stub", stub.entity === BOTH && (stub.style?.finish ?? "none") === "none" && stub.vibration !== false && !("features_position" in stub)
       && JSON.stringify(stub.features) === JSON.stringify([{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }]), JSON.stringify(stub));
 
     // K-11: the tile card's size and grid options
     check("K-11 size", JSON.stringify(plain.getGridOptions()) === JSON.stringify(tileOf(plain).getGridOptions()) && (!tileOf(plain).getCardSize || plain.getCardSize() === tileOf(plain).getCardSize()),
       JSON.stringify(plain.getGridOptions()));
+
+    // K-15: features inline (the default) take the section's full width in every view; bottom and vertical keep the tile card's
+    for (const [name, config, wide] of [
+      ["inline", { features: [{ type: "custom:svs-subwoofer-volume" }] }, true],
+      ["bottom", { features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "bottom" }, false],
+      ["vertical", { features: [{ type: "custom:svs-subwoofer-volume" }], vertical: true }, false],
+    ]) {
+      for (const view of ["collapsed", "compact", "expanded"]) {
+        const card = addCard(`width ${name} ${view}`, { entity: RIGHT, ...config }, { view });
+        await until(() => tileOf(card));
+        const grid = card.getGridOptions(), own = tileOf(card).getGridOptions?.() ?? {};
+        check("K-15 width", wide ? grid.columns === 12 : JSON.stringify(grid) === JSON.stringify(own), `${name}, ${view}: ${JSON.stringify(grid)} (the tile card's ${JSON.stringify(own)})`);
+        card.remove();
+      }
+    }
 
     // The rows set for the card in a section reach the tile card
     plain.layout = "grid";

@@ -27,11 +27,12 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | K-7 | A tap on the driver disconnects a connected subwoofer and reconnects one that is not |
 | K-8 | The driver shakes when the preset or volume changes; not with Shake off or reduced motion |
 | K-9 | Wrong options are refused with a message that names the allowed values |
-| K-10 | A new card starts on the group's volume, with presets and volume |
+| K-10 | A new card starts on the group's volume, with presets and volume, inline (the default, so not saved) |
 | K-11 | The tile card's size and grid options, and the rows set for the card in a section |
 | K-12 | Nothing around the tile card clips it, so its callouts can pass the card's edge |
 | K-13 | The ring has its color from the first render, even when the card gets hass before it is on the page |
 | K-14 | `icon_tap_action: { action: toggle-connection }` is the card's own tap on the driver (K-7), as when it is not set; any interaction can be set to `toggle-connection`, `view-compact`, `view-expanded` or `view-cycle` |
+| K-15 | The default layout: the features inline (`features_position: inline`), on the card and its member subwoofers, at the section's full width (`getGridOptions` recommends 12 columns) in every view; a card set to bottom, or vertical, keeps the tile card's own columns; a card with member subwoofers takes 12 |
 
 ## Finishes and features style, browser: card.html
 
@@ -151,12 +152,13 @@ The GizmoGoody card package's checks every card takes (STD-1 to STD-12). None is
 | U-1 | Slider range: -60 to 0 dB unless Slider from and Slider to; positions and values convert both ways and clamp |
 | U-2 | Thresholds: the color of the range a volume falls in |
 | U-3 | Short names: the words the member subwoofers share are left out |
-| U-4 | Saved config: only what the user set, without the defaults (the features' included, and the tile card's own that Home Assistant's form sends) and the options that do nothing; a member subwoofer's own badges stay; emptied fields stay out |
+| U-4 | Saved config: only what the user set, without the defaults (the features' included, and the tile card's own that Home Assistant's form sends) and the options that do nothing; a member subwoofer's own badges stay; emptied fields stay out; the features inline (the card's default) left out, bottom kept |
 | U-5 | Connection targets: reconnect those not connected, else disconnect all |
 | U-7 | Interactions: only they change the view; Toggle connection only with a connection; the defaults; a misspelled action of the card, and a view on a member subwoofer, are refused |
 | U-8 | Wrong options and values are refused, naming the allowed values, in every group, outside the groups, on a member subwoofer and in the features' settings |
 | U-9 | Old options move into their groups; an option already in its group wins; the presets' old style values on the features (temporary) |
 | U-10 | Presets have their volume icon, else their slot's number, Default the restore icon; standby modes their letter |
+| U-11 | The default layout: the features inline unless set, on the card and its member subwoofers; the section's full width only with inline features, not bottom or vertical (K-15) |
 
 ## Real Home Assistant frontend, real HA
 
@@ -164,6 +166,8 @@ Run on the real frontend with the SVS integration at v1.10.2: the basic test on 
 
 - control: Home Assistant's tile card editor, hosted the same way
 - card shows the driver and the Connection badge (K-1, K-5)
+- size: features inline (the default) take the section's full width in every view; bottom and vertical keep the tile card's (K-15)
+- card editor: the features inline by default, and bottom kept when chosen (K-15, U-4)
 - deployed panel: Collapsed at load; a real click opens Compact, a real double click Expanded with the rows (VW-1, VW-2, VW-3, M-1, M-3, M-4)
 - state content: every card shows its preset, and the panel's cards do not highlight on hover (K-4, M-6)
 - old options: the editor saves them in their groups, and its section shows the integration's icon (E-10, O-2, O-3)

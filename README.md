@@ -35,7 +35,7 @@ All three take their height, corners, and colors from your theme.
 
 ## SVS Subwoofer card
 
-Edit a dashboard, select **Add card**, and search for **SVS Subwoofer**. One card works for a single subwoofer or for a group with its subwoofers below it (see [Member subwoofers](#member-subwoofers)). The card is Home Assistant's tile card: every tile card option works the same way and appears in the same editor. Choose the subwoofer or group under **Subwoofer**, above the tile card's options; the card saves its volume entity, so the driver's size follows it. **State content** can also show the subwoofer's **Preset** and **Standby mode** next to the volume. Below the tile card's options, the **SVS Subwoofer** section adds:
+Edit a dashboard, select **Add card**, and search for **SVS Subwoofer**. One card works for a single subwoofer or for a group with its subwoofers below it (see [Member subwoofers](#member-subwoofers)). The card is Home Assistant's tile card: every tile card option works the same way and appears in the same editor. Choose the subwoofer or group under **Subwoofer**, above the tile card's options; the card saves its volume entity, so the driver's size follows it. **State content** can also show the subwoofer's **Preset** and **Standby mode** next to the volume. The features sit beside the name (**Features position**: **Inline**, the default), and the card then takes the section's full width; choose **Bottom** to put them below the name, at the tile card's own width. Below the tile card's options, the **SVS Subwoofer** section adds:
 
 - **Style**:
   - **Finish**: None (theme), Premium Black Ash, Black Oak Real Wood Veneer, Piano Gloss Black, Piano Gloss White, Fabric (a dark speaker cloth), or Grille (a perforated metal speaker grille).
@@ -84,7 +84,6 @@ features:
         color: yellow
       - color: red
   - type: custom:svs-subwoofer-standby
-features_position: inline
 ```
 
 ### Views
@@ -118,11 +117,9 @@ members:
   - entity: number.subwoofer_left_volume
     features:
       - type: custom:svs-subwoofer-volume
-    features_position: inline
   - entity: number.subwoofer_right_volume
     features:
       - type: custom:svs-subwoofer-volume
-    features_position: inline
 views:
   card_load: expanded     # collapsed (the default) or expanded: the view the first time the card loads
 hold_action:
