@@ -114,7 +114,7 @@
     // M-8: a new panel: the group, with every subwoofer below it by name
     const stub = customElements.get(CARD).getStubConfig(makeHass());
     check("M-8 stub", stub.entity === BOTH && JSON.stringify(stub.members.map((m) => m.entity)) === JSON.stringify([LEFT, RIGHT])
-      && JSON.stringify(stub.members[0]) === JSON.stringify({ entity: LEFT, state_content: ["state", "preset", "standby_mode"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline" }),
+      && JSON.stringify(stub.members[0]) === JSON.stringify({ entity: LEFT, state_content: ["state", "preset", "standby_mode"], features: [{ type: "custom:svs-subwoofer-volume" }] }),
       JSON.stringify(stub.members));
     const without = makeHass();
     const groupDevice = without.entities[BOTH].device_id;

@@ -294,6 +294,24 @@
       await until(() => bluetoothBadge(card), "the Bluetooth badge");
     });
 
+    await test("size: features inline (the default) take the section's full width in every view; bottom and vertical keep the tile card's", async () => {
+      for (const [name, extra, wide] of [["inline", {}, true], ["bottom", { features_position: "bottom" }, false], ["vertical", { vertical: true }, false]]) {
+        for (const view of ["collapsed", "expanded"]) {
+          try { localStorage.removeItem(`svs-subwoofer-card:${first}`); } catch (err) { /* no storage */ }
+          const card = document.createElement("svs-subwoofer-card");
+          card.setConfig({ type: "custom:svs-subwoofer-card", entity: first, features: [{ type: "custom:svs-subwoofer-volume" }], views: { card_load: view }, ...extra });
+          card.hass = hass();
+          stage().append(card);
+          const tile = await until(() => tileOf(card)?.getGridOptions && tileOf(card), "the tile card");
+          await tile.updateComplete;
+          const grid = card.getGridOptions(), own = tile.getGridOptions();
+          if (wide ? grid.columns !== 12 : JSON.stringify(grid) !== JSON.stringify(own)) throw new Error(`${name}, ${view}: ${JSON.stringify(grid)} (the tile card's ${JSON.stringify(own)})`);
+          card.remove();
+        }
+      }
+      try { localStorage.removeItem(`svs-subwoofer-card:${first}`); } catch (err) { /* no storage */ }
+    });
+
     await test("deployed panel: Collapsed at load; a tap opens Compact, a double tap Expanded with the rows", async () => {
       const group = groupVolume();
       if (!group) throw new Error("no subwoofer group volume found");
@@ -418,6 +436,20 @@
       setFormValue(mainForm(tile), { state_content: ["state", "preset"] });
       await until(() => same(mainForm(tile).data?.state_content, ["state", "preset"]), "the form to show two state contents");
       expectEqual(saved.at(-1).state_content, ["state", "preset"], "saved state content");
+    });
+
+    await test("card editor: the features inline by default, and bottom kept when chosen", async () => {
+      const { el, saved } = hosted("svs-subwoofer-card-editor");
+      el.setConfig({ type: "custom:svs-subwoofer-card", entity: first, features: [{ type: "custom:svs-subwoofer-volume" }] });
+      const tile = await mainTileEditorIn(el);
+      // Home Assistant's form for the features' position, wherever the tile card editor puts it
+      const hasField = (schema) => (schema ?? []).some((s) => s.name === "features_position" || hasField(s.schema));
+      const positionForm = await until(() => deepAll(tile.shadowRoot, "ha-form").find((f) => hasField(f.schema)), "the features position field");
+      await until(() => positionForm.data?.features_position === "inline", `the field to show inline (${positionForm.data?.features_position})`);
+      setFormValue(positionForm, { features_position: "bottom" });
+      await until(() => saved.at(-1)?.features_position === "bottom", `bottom saved (${JSON.stringify(saved.at(-1))})`);
+      setFormValue(positionForm, { features_position: "inline" });
+      await until(() => saved.at(-1) && !("features_position" in saved.at(-1)), `inline left out (${JSON.stringify(saved.at(-1))})`);
     });
 
     await test("card editor: an added feature appears in the list", async () => {

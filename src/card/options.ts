@@ -69,9 +69,22 @@ export function checkCard(config: Config): void {
   }
 }
 
-/** The tile card's own options (as its editor shows them): the card's left out, the driver as the picture. */
+// The features' place: beside the name, at the section's full width (see
+// the custom card standard's default layout)
+export const FEATURES_POSITION = "inline";
+const TILE_DEFAULTS: Config = { features_position: FEATURES_POSITION };
+
+/**
+ * Whether a subwoofer's features sit beside its name, so its card takes the
+ * section's full width in every view: inline (the default), not vertical,
+ * with features.
+ */
+export const fullWidth = (config: Config): boolean =>
+  (config.features_position ?? FEATURES_POSITION) === "inline" && config.vertical !== true && Array.isArray(config.features) && config.features.length > 0;
+
+/** The tile card's own options (as its editor shows them): the card's left out, the driver as the picture, the features inline unless set. */
 export function tileConfig(config: Config): Config {
-  const tile: Config = { ...config, type: "tile", show_entity_picture: true };
+  const tile: Config = { features_position: FEATURES_POSITION, ...config, type: "tile", show_entity_picture: true };
   for (const key of [...OWN_KEYS, ...MEMBERS_KEYS]) delete tile[key];
   return tile;
 }
@@ -146,7 +159,7 @@ export const cardLoadOf = (config?: Config): View => optionsOf(config, "views", 
  * own badges are kept: they say what differs from the card's.
  */
 export function minimal(config: Config): Config {
-  const tile: Config = minimalTile({ ...minimalOptions(config, GROUPS), ...ownOf(config) });
+  const tile: Config = minimalTile({ ...minimalOptions(config, GROUPS), ...ownOf(config) }, TILE_DEFAULTS);
   for (const key of Object.keys(OWN)) delete tile[key];
   const c = minimalInteractions({ ...tile, ...minimalGroup(ownOf(config), OWN) }, INTERACTIONS);
   const features = (list: unknown) => (Array.isArray(list) ? list.map((f: Config) => minimalFeature(f)) : list);
@@ -154,7 +167,7 @@ export function minimal(config: Config): Config {
   if (Array.isArray(c.members)) {
     c.members = c.members.map((m: Config) => {
       if (!isOptionGroup(m)) return m;
-      const member = minimalInteractions(minimalTile(m), MEMBER_INTERACTIONS);
+      const member = minimalInteractions(minimalTile(m, TILE_DEFAULTS), MEMBER_INTERACTIONS);
       // The compact view's switch does nothing on a member subwoofer's features
       if (Array.isArray(member.features)) member.features = (features(member.features) as Config[]).map(({ views: _views, ...f }) => f);
       return member;
@@ -168,7 +181,6 @@ export const newMember = (entity: string): Config => ({
   entity,
   state_content: ["state", "preset", "standby_mode"],
   features: [{ type: `custom:${VOLUME_TYPE}` }],
-  features_position: "inline",
 });
 
 /**
@@ -181,7 +193,6 @@ export function cardStub(hass: HomeAssistant): Config {
   return {
     entity: group ?? volumes[0] ?? "",
     features: [{ type: `custom:${PRESETS_TYPE}` }, { type: `custom:${VOLUME_TYPE}` }],
-    features_position: "bottom",
     ...(group ? { members: subwoofers(hass).map(([id]) => newMember(id)) } : {}),
   };
 }

@@ -20,7 +20,7 @@ import { presetLook } from "../subwoofer/presets";
 import { levelOf, sliderRange, thresholdColor, thresholdsOf } from "../subwoofer/volume";
 import type { VolumeInput } from "../features/volume";
 import { featureAreas, styleControls, type Area } from "./layout";
-import { badgesOf, CONNECTION_TOGGLE, featuresStyleOf, finishOf, innerTileConfig, INTERACTIONS, patternOf } from "./options";
+import { badgesOf, CONNECTION_TOGGLE, featuresStyleOf, finishOf, fullWidth, innerTileConfig, INTERACTIONS, patternOf } from "./options";
 import { TILE_SHEET, tileStyles } from "./styles";
 
 type Tile = HTMLElement & {
@@ -152,8 +152,14 @@ export class SvsSubwooferTile extends LitElement {
     return this._tile?.getCardSize?.() ?? 1 + this._shownFeatures;
   }
 
+  /**
+   * The tile card's own size, at the section's full width when the features
+   * sit beside the name, in every view (a view without features too, so the
+   * card keeps its width as it changes view).
+   */
   getGridOptions(): Config {
-    return this._tile?.getGridOptions?.() ?? { columns: 6, rows: 1 + this._shownFeatures, min_columns: 6, min_rows: 1 };
+    const own: Config = this._tile?.getGridOptions?.() ?? { columns: 6, rows: 1 + this._shownFeatures, min_columns: 6, min_rows: 1 };
+    return this._config && fullWidth(this._config) ? { ...own, columns: 12 } : own;
   }
 
   private get _shownFeatures(): number {

@@ -1,7 +1,7 @@
 // The card's pure parts (tests/SPEC.md, U-1 to U-7)
 import { describe, expect, it } from "vitest";
 import { convert } from "../../src/card/convert";
-import { cardInteractions, checkCard, innerTileConfig, mainConfig, memberConfig, minimal, newMember, viewChanges } from "../../src/card/options";
+import { cardInteractions, checkCard, fullWidth, innerTileConfig, mainConfig, memberConfig, minimal, newMember, tileConfig, viewChanges } from "../../src/card/options";
 import { connectionOf, connectionTargets } from "../../src/subwoofer/connection";
 import { shortNames, standbyLabel } from "../../src/subwoofer/device";
 import { presetDefaults, presetStyleOf } from "../../src/subwoofer/presets";
@@ -66,9 +66,12 @@ describe("U-4 saved config", () => {
       badges: { connection: true, standby: false }, vibration: true, driver_ring: true, icon_tap_action: { action: "toggle-connection" },
     };
     expect(minimal(defaults)).toEqual({ type: "custom:svs-subwoofer-card", entity: "number.a" });
-    // The tile card's own defaults, which Home Assistant's form sends with any change, on the card and its member subwoofers
+    // The tile card's own defaults, which Home Assistant's form sends with any change, on the card and its member subwoofers:
+    // the features inline is the card's default, so bottom is kept
     expect(minimal({ entity: "number.a", vertical: false, features_position: "bottom", features: [], members: [{ entity: "number.l", vertical: false, features_position: "inline", badges: { standby: false } }] }))
-      .toEqual({ entity: "number.a", members: [{ entity: "number.l", features_position: "inline", badges: { standby: false } }] });
+      .toEqual({ entity: "number.a", features_position: "bottom", members: [{ entity: "number.l", badges: { standby: false } }] });
+    expect(minimal({ entity: "number.a", features_position: "inline", members: [{ entity: "number.l", features_position: "bottom" }] }))
+      .toEqual({ entity: "number.a", members: [{ entity: "number.l", features_position: "bottom" }] });
     expect(minimal({ entity: "number.a", badges: { connection: "disconnected", standby: false }, vibration: false })).toEqual({ entity: "number.a", badges: { connection: "disconnected" }, vibration: false });
   });
   it("leaves out the features' settings at their defaults, on every subwoofer", () => {
@@ -113,7 +116,7 @@ describe("U-4 saved config", () => {
     const tile = innerTileConfig(mainConfig({ entity: "number.a", style: { finish: "fabric" }, members: [], views: { card_load: "collapsed" } }));
     const event = (action: string) => ({ action: "fire-dom-event", gizmogoody_action: action });
     expect(tile).toEqual({
-      entity: "number.a", type: "tile", show_entity_picture: true,
+      entity: "number.a", type: "tile", show_entity_picture: true, features_position: "inline",
       tap_action: event("view-compact"), double_tap_action: event("view-expanded"), icon_tap_action: event("toggle-connection"),
     });
     const features = [{ type: "custom:svs-subwoofer-presets", views: { compact: true } }, { type: "custom:svs-subwoofer-volume" }];
@@ -242,5 +245,24 @@ describe("U-7 interactions", () => {
   it("refuses a misspelled action of the card, and a view on a member subwoofer", () => {
     expect(() => checkCard({ entity: "number.a", tap_action: { action: "view-compac" } })).toThrow("Unknown tap_action.action: view-compac. Use toggle-connection, view-compact, view-expanded or view-cycle, or a Home Assistant action");
     expect(() => checkCard({ entity: "number.a", members: [{ entity: "number.l", tap_action: { action: "view-expanded" } }] })).toThrow("Unknown members[0].tap_action.action: view-expanded. Use toggle-connection, or a Home Assistant action");
+  });
+});
+
+describe("U-11 default layout", () => {
+  it("puts the features inline unless set, on the card and its member subwoofers", () => {
+    expect(tileConfig({ entity: "number.a" }).features_position).toBe("inline");
+    expect(tileConfig({ entity: "number.a", features_position: "bottom" }).features_position).toBe("bottom");
+    expect(innerTileConfig({ entity: "number.a", features: [{ type: "custom:svs-subwoofer-volume" }] }).features_position).toBe("inline");
+    expect(memberConfig({}, newMember("number.l"), "Left").features_position).toBeUndefined();
+    expect(innerTileConfig(memberConfig({}, newMember("number.l"), "Left")).features_position).toBe("inline");
+    expect("features_position" in newMember("number.l")).toBe(false);
+  });
+  it("takes the section's full width with inline features only", () => {
+    const features = [{ type: "custom:svs-subwoofer-volume" }];
+    expect(fullWidth({ entity: "number.a", features })).toBe(true);
+    expect(fullWidth({ entity: "number.a", features, features_position: "inline" })).toBe(true);
+    expect(fullWidth({ entity: "number.a", features, features_position: "bottom" })).toBe(false);
+    expect(fullWidth({ entity: "number.a", features, vertical: true })).toBe(false);
+    expect(fullWidth({ entity: "number.a" })).toBe(false);
   });
 });
