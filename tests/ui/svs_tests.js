@@ -9,6 +9,14 @@
   // The gallery's cards that look different from the last release on
   // purpose: each card's name, and the part of the work that changed it
   window.svsExpectedDifferences = {};
+  // v3.1.0 had Home Assistant's own columns with the first feature beside
+  // the name; the card package's are even, as on every GizmoGoody card
+  const EVEN = "the card package's even columns: the same gap in every row, without Home Assistant's line between two features";
+  for (const look of ["none · match", "black_ash · match", "black_ash · console", "black_oak · flat",
+    "gloss_black · match", "gloss_white · console", "fabric · match", "grille · console"]) {
+    window.svsExpectedDifferences[`${look}   -15 dB · MEDIUM · On`] = EVEN;
+  }
+  for (const name of ["black_oak · console · no thresholds, no ring   -15 dB", "Panel   -15 dB", "Both   -15 dB · MEDIUM"]) window.svsExpectedDifferences[name] = EVEN;
   // The card, and its part and editor part that show one subwoofer
   const GROUP_CARD = "svs-subwoofer-card";
   const PART = "svs-subwoofer-tile";
@@ -360,7 +368,7 @@
       await sleep(300);
       if (membersShown(panel)) throw new Error("the rows show at load (When the card loads is Collapsed)");
       const tileRoot = tileOf(header).shadowRoot;
-      const featureCount = () => tileRoot.querySelectorAll("hui-card-feature").length;
+      const featureCount = () => deepAll(tileRoot, "hui-card-feature").filter((el) => el.getBoundingClientRect().height).length;
       await until(() => featureCount() === 1, "the first feature beside the title in Collapsed (Features in title row)");
       // A real click on the header card's name: Compact, which shows no feature yet (none is turned on for it)
       await realClick(tileRoot.querySelector("ha-tile-info"));
@@ -567,7 +575,7 @@
       expectEqual(tabs().map((t) => t.textContent), ["1"], "tab labels");
       // As on every card on the card package: the Subwoofer field, the main
       // subwoofer's tile card options, untouched, then the SVS Subwoofer
-      // section with Style, Badges, Views and Member subwoofers inside it
+      // section with Style, Features, Badges, Views and Member subwoofers inside it
       const top = [...el.shadowRoot.children];
       const outer = top.filter((n) => n.localName === "ha-expansion-panel");
       expectEqual(outer.length, 1, "the outer sections");
@@ -575,7 +583,7 @@
       const titleOf = (p) => p.querySelector('[slot="header"]')?.textContent.trim();
       const inner = [...svsSection.querySelectorAll("ha-expansion-panel")];
       expectEqual([titleOf(svsSection), ...inner.map(titleOf)], ["SVS Subwoofer", "Style", "Features", "Badges", "Views", "Member subwoofers"], "the sections");
-      const [styleSection, , viewsSection, rowsSection] = inner;
+      const [styleSection, , , viewsSection, rowsSection] = inner;
       // Style starts collapsed, and Member subwoofers open
       if (!svsSection.expanded || styleSection.expanded || !rowsSection.expanded) throw new Error("a section starts as it should not");
       if (!viewsSection.querySelector("ha-form#views")) throw new Error("When the card loads is not in Views");
@@ -1292,13 +1300,12 @@
       deployed.hass = shown;
       box.append(deployed);
     }
-    // The default layout: every feature below the name (v3.1.0 has no such layout)
-    if (extras) {
+    // The same panel in the default layout, every feature below the name
+    // (v3.1.0 has no such layout): the README's picture, docs/card.png. It
+    // comes after the one above, which the comparison finds first by its name
+    if (extras && second && groupVolume()) {
       const below = document.createElement(GROUP_CARD);
-      below.setConfig({
-        type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first, name: "Features below the name", style: { finish: "fabric" }, features,
-        members: [first, second].filter(Boolean).map((entity) => ({ entity, features: [features[1]] })),
-      });
+      below.setConfig({ ...deployedPanel(groupVolume(), first, second), ...ALWAYS_SHOWN, features_options: { style: "console" } });
       below.hass = shown;
       box.append(below);
     }
