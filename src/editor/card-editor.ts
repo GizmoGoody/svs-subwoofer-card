@@ -14,8 +14,8 @@ import { connectionSensors, defaultMemberNames, subwoofers, svsVolumes, withSubw
 import { markCardVolume } from "../features/editors";
 import { convert } from "../card/convert";
 import {
-  badgesOf, cardInteractions, cardLoadOf, featuresStyleOf, finishOf, GROUPS, MEMBER_INTERACTIONS, MEMBERS_KEYS, membersOf, minimal, newMember,
-  OWN_KEYS, patternOf, tileConfig,
+  anyInline, badgesOf, cardInteractions, cardLoadOf, featuresStyleOf, finishOf, GROUPS, MEMBER_INTERACTIONS, MEMBERS_KEYS, membersOf, minimal, newMember,
+  OWN_KEYS, patternOf, placesOf, tileConfig, titleRowOf,
 } from "../card/options";
 
 // Material Design Icons used by the editor
@@ -275,7 +275,7 @@ export class SvsSubwooferCardEditor extends LitElement {
       ${this._mainEditor ?? nothing}
       ${productSection(hass, DOMAIN, "SVS Subwoofer", html`
         ${innerSection("Style", this._style(c))}
-        ${features.length ? innerSection("Features", this._groupForm("features_options", features, { style: featuresStyleOf(c) })) : nothing}
+        ${features.length ? innerSection("Features", this._groupForm("features_options", features, { ...placesOf(c), style: featuresStyleOf(c) })) : nothing}
         ${innerSection("Badges", this._groupForm("badges", this._badgesSchema(c), badgesOf(c)))}
         ${innerSection("Views", html`${this._groupForm("views", [this._loadField(c)], { card_load: cardLoadOf(c) })}
           ${featureSwitches({ hass, features: c.features, changed: (next) => this._fireMain({ features: next }) })}`)}
@@ -314,9 +314,20 @@ export class SvsSubwooferCardEditor extends LitElement {
     this._fire({ ...this._config, style: { finish: finishOf(this._config), pattern: 1 + Math.floor(Math.random() * 99999) } });
   };
 
-  // Features: how they sit on the finish
+  // Features: their places while they are inline, and how they sit on the finish
   private _featuresSchema(c: Config): Config[] {
-    return finishOf(c) === "none" ? [] : [featuresStyleField(featuresStyleOf(c), "finish")];
+    return [
+      ...(anyInline(c) ? [{
+        name: "title_row", label: "Features in title row",
+        helper: `On: the first feature sits beside the title, also in the collapsed view. The compact view uses the first feature turned on for it. Off: the title row shows only the title, and every feature sits below it in two columns.${membersOf(c).length ? " The member subwoofers follow this too." : ""}`,
+        selector: { boolean: {} },
+      }, {
+        name: "last_full_width", label: "Last feature full width",
+        helper: "The features sit below the title in two columns. When the last one ends up alone in its row, it stretches across both columns instead of leaving the other empty.",
+        selector: { boolean: {} },
+      }] : []),
+      ...(finishOf(c) === "none" ? [] : [featuresStyleField(featuresStyleOf(c), "finish")]),
+    ];
   }
 
   private _badgesSchema(c: Config): Config[] {
@@ -334,7 +345,10 @@ export class SvsSubwooferCardEditor extends LitElement {
 
   // When the card loads is always shown: without an interaction that changes the view, the card always shows the view it loads in
   private _loadField(c: Config): Config {
-    return cardLoadField(cardLoadOf(c), undefined, membersOf(c).length ? { expanded: "Expanded: shows every feature and the member subwoofers." } : {});
+    return cardLoadField(cardLoadOf(c), undefined, {
+      ...(titleRowOf(c) ? { collapsed: "Collapsed: shows the title row, with the first feature beside the title." } : {}),
+      ...(membersOf(c).length ? { expanded: "Expanded: shows every feature and the member subwoofers." } : {}),
+    });
   }
 
   /** A form for one of the card's groups; the fields have the options' names. */

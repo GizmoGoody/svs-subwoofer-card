@@ -9,19 +9,6 @@
   // The gallery's cards that look different from the last release on
   // purpose: each card's name, and the part of the work that changed it
   window.svsExpectedDifferences = {};
-  // The standby badge is the card package's mode badge: its letter now sits
-  // in a dark grey circle. The preset and standby keys follow the Prusa
-  // Connect card's rule: the selected key filled in its color, with white
-  // or dark text as reads (fillKeys), the others faintly tinted in the
-  // card's text color
-  const STANDBY_CIRCLE = "the standby badge's letter sits in the card package's mode badge circle, and the selected keys are filled as on the Prusa Connect card";
-  for (const look of ["none · match", "black_ash · match", "black_ash · console", "black_oak · flat",
-    "gloss_black · match", "gloss_white · console", "fabric · match", "grille · console"]) {
-    window.svsExpectedDifferences[`${look}   -15 dB · MEDIUM · On`] = STANDBY_CIRCLE;
-  }
-  window.svsExpectedDifferences["Both   -15 dB · MEDIUM"] = STANDBY_CIRCLE;
-  window.svsExpectedDifferences["Panel   -15 dB"] = "the selected preset key is filled as on the Prusa Connect card";
-
   // The card, and its part and editor part that show one subwoofer
   const GROUP_CARD = "svs-subwoofer-card";
   const PART = "svs-subwoofer-tile";
@@ -42,6 +29,17 @@
     };
     Card.prototype.__svsExpanded = true;
   }
+
+  // The first feature beside the name, as the last release (v3.1.0) always
+  // had it, where the card has the option: so the gallery shows both the same way
+  const TITLE_ROW = (() => {
+    try {
+      document.createElement(GROUP_CARD).setConfig({ entity: "number.a", features_options: { title_row: true } });
+      return { title_row: true };
+    } catch (err) {
+      return {};
+    }
+  })();
 
   const hass = () => document.querySelector("home-assistant").hass;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -232,7 +230,7 @@
         { type: "custom:svs-subwoofer-volume", min: -30, volume_thresholds: [{ below: -19.999, color: "green" }, { below: -10, color: "yellow" }, { color: "red" }] },
       ],
       features_position: "inline", style: { finish: "fabric", pattern: 47618 }, vibration: true, badges: { connection: true, standby: true },
-      driver_ring: true, features_options: { style: "console" },
+      driver_ring: true, features_options: { style: "console", ...TITLE_ROW },
       members: [member(left, "Left"), member(right)], views: { card_load: "collapsed" },
     };
   };
@@ -306,11 +304,43 @@
           const tile = await until(() => tileOf(card)?.getGridOptions && tileOf(card), "the tile card");
           await tile.updateComplete;
           const grid = card.getGridOptions(), own = tile.getGridOptions();
-          if (wide ? grid.columns !== 12 || grid.min_columns !== 12 : JSON.stringify(grid) !== JSON.stringify(own)) throw new Error(`${name}, ${view}: ${JSON.stringify(grid)} (the tile card's ${JSON.stringify(own)})`);
+          if (grid.rows !== "auto" || (wide ? grid.columns !== 12 || grid.min_columns !== 12 : grid.columns !== own.columns || grid.min_columns !== own.min_columns)) throw new Error(`${name}, ${view}: ${JSON.stringify(grid)} (the tile card's ${JSON.stringify(own)})`);
           card.remove();
         }
       }
       try { localStorage.removeItem(`svs-subwoofer-card:${first}`); } catch (err) { /* no storage */ }
+    });
+
+    await test("features' places: below the name in two columns, the last one wide or not; with Features in title row the first beside the name, 36 px high, also when collapsed, on a member subwoofer too", async () => {
+      const features = ["presets", "volume", "standby"].map((name) => ({ type: `custom:svs-subwoofer-${name}` }));
+      const forget = () => { for (const id of volumes()) try { localStorage.removeItem(`${GROUP_CARD}:${id.entity_id}`); } catch (err) { /* no storage */ } };
+      const wrong = [];
+      for (const [options, view] of [[{}, "expanded"], [{ last_full_width: false }, "expanded"], [{ title_row: true }, "expanded"], [{}, "collapsed"], [{ title_row: true }, "collapsed"]]) {
+        forget();
+        const card = document.createElement(GROUP_CARD);
+        card.setConfig({ type: `custom:${GROUP_CARD}`, entity: first, features, style: { finish: "fabric" }, features_options: options, members: [{ entity: second ?? first, features }], views: { card_load: view } });
+        card.hass = hass();
+        card.layout = "grid"; // as in a dashboard's section
+        stage().append(card);
+        const parts = await until(() => { const all = deepAll(card.shadowRoot, PART); return all.length === 2 && all.every((p) => tileOf(p)?.shadowRoot) && all; }, "the card and its member subwoofer");
+        const shown = (part) => deepAll(part.shadowRoot, "hui-card-feature").map((el) => el.getBoundingClientRect()).filter((r) => r.height);
+        const count = view === "expanded" ? 3 : options.title_row ? 1 : 0;
+        await until(() => shown(parts[0]).length === count, `${count} features (${JSON.stringify(options)}, ${view})`);
+        await sleep(1000);
+        for (const part of view === "expanded" ? parts : parts.slice(0, 1)) {
+          const at = shown(part), title = deepAll(part.shadowRoot, "ha-tile-info")[0].getBoundingClientRect(), box = part.getBoundingClientRect();
+          const beside = options.title_row ? at.shift() : undefined, [a, b, c] = at;
+          const near = (x, y) => Math.abs(x - y) < 1;
+          const ok = (!options.title_row || (beside.left >= title.right - 1 && Math.abs(beside.height - 36) < 1 && beside.left > box.left + box.width / 2 - 24))
+            && at.every((r) => r.top >= title.bottom - 1)
+            && (!a || (near(a.top, b.top) && near(a.width, b.width) && b.left > a.right))
+            && (!c || (c.top > a.bottom - 1 && (options.last_full_width === false ? near(c.width, a.width) : c.width > box.width - 40)));
+          if (!ok) wrong.push(`${JSON.stringify(options)}, ${view}, ${part === parts[0] ? "the card" : "the member subwoofer"}: ${[beside, ...at].filter(Boolean).map((r) => [r.left - box.left, r.top - box.top, r.width, r.height].map(Math.round).join(" ")).join(", ")}`);
+        }
+        card.remove();
+      }
+      forget();
+      if (wrong.length) throw new Error(wrong.join("; "));
     });
 
     await test("deployed panel: Collapsed at load; a tap opens Compact, a double tap Expanded with the rows", async () => {
@@ -331,10 +361,10 @@
       if (membersShown(panel)) throw new Error("the rows show at load (When the card loads is Collapsed)");
       const tileRoot = tileOf(header).shadowRoot;
       const featureCount = () => tileRoot.querySelectorAll("hui-card-feature").length;
-      if (featureCount()) throw new Error(`Collapsed shows ${featureCount()} features`);
+      await until(() => featureCount() === 1, "the first feature beside the title in Collapsed (Features in title row)");
       // A real click on the header card's name: Compact, which shows no feature yet (none is turned on for it)
       await realClick(tileRoot.querySelector("ha-tile-info"));
-      await sleep(600);
+      await until(() => !featureCount(), "the compact view, without a feature turned on for it");
       if (membersShown(panel) || featureCount()) throw new Error("Compact shows the rows or features");
       // A real double click: Expanded, with every feature and the rows
       await realClick(tileRoot.querySelector("ha-tile-info"), 2);
@@ -544,7 +574,7 @@
       const [svsSection] = outer;
       const titleOf = (p) => p.querySelector('[slot="header"]')?.textContent.trim();
       const inner = [...svsSection.querySelectorAll("ha-expansion-panel")];
-      expectEqual([titleOf(svsSection), ...inner.map(titleOf)], ["SVS Subwoofer", "Style", "Badges", "Views", "Member subwoofers"], "the sections");
+      expectEqual([titleOf(svsSection), ...inner.map(titleOf)], ["SVS Subwoofer", "Style", "Features", "Badges", "Views", "Member subwoofers"], "the sections");
       const [styleSection, , viewsSection, rowsSection] = inner;
       // Style starts collapsed, and Member subwoofers open
       if (!svsSection.expanded || styleSection.expanded || !rowsSection.expanded) throw new Error("a section starts as it should not");
@@ -1229,7 +1259,7 @@
       card.setConfig({
         type: "custom:svs-subwoofer-card", entity: first, name: `${finish} · ${style}`,
         state_content: ["state", "preset", "standby_mode"], features, features_position: "inline",
-        style: { finish }, features_options: { style }, badges: { standby: true },
+        style: { finish }, features_options: { style, ...TITLE_ROW }, badges: { standby: true },
       });
       card.hass = shown;
       box.append(card);
@@ -1239,7 +1269,7 @@
     plain.setConfig({
       type: "custom:svs-subwoofer-card", entity: first, name: "black_oak · console · no thresholds, no ring",
       features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline",
-      style: { finish: "black_oak" }, features_options: { style: "console" }, driver_ring: false,
+      style: { finish: "black_oak" }, features_options: { style: "console", ...TITLE_ROW }, driver_ring: false,
     });
     plain.hass = shown;
     box.append(plain);
@@ -1247,7 +1277,7 @@
       const panel = document.createElement(GROUP_CARD);
       panel.setConfig({
         type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first, name: "Panel",
-        style: { finish: "black_ash" }, features_options: { style: "match" }, features: [{ type: "custom:svs-subwoofer-presets" }, features[1]], features_position: "inline",
+        style: { finish: "black_ash" }, features_options: { style: "match", ...TITLE_ROW }, features: [{ type: "custom:svs-subwoofer-presets" }, features[1]], features_position: "inline",
         members: [first, second].map((entity) => ({
           entity, state_content: ["state", "preset"], features: [{ type: "custom:svs-subwoofer-volume" }], features_position: "inline",
         })),
@@ -1262,7 +1292,17 @@
       deployed.hass = shown;
       box.append(deployed);
     }
-    // The same panel with its subwoofers disagreeing (new in this card)
+    // The default layout: every feature below the name (v3.1.0 has no such layout)
+    if (extras) {
+      const below = document.createElement(GROUP_CARD);
+      below.setConfig({
+        type: `custom:${GROUP_CARD}`, entity: groupVolume() ?? first, name: "Features below the name", style: { finish: "fabric" }, features,
+        members: [first, second].filter(Boolean).map((entity) => ({ entity, features: [features[1]] })),
+      });
+      below.hass = shown;
+      box.append(below);
+    }
+    // The same panel with its subwoofers disagreeing
     if (extras && second && groupVolume()) {
       const mixed = document.createElement(GROUP_CARD);
       mixed.setConfig({

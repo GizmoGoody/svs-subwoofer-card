@@ -35,7 +35,7 @@ All three take their height, corners, and colors from your theme.
 
 ## SVS Subwoofer card
 
-Edit a dashboard, select **Add card**, and search for **SVS Subwoofer**. One card works for a single subwoofer or for a group with its subwoofers below it (see [Member subwoofers](#member-subwoofers)). The card is Home Assistant's tile card: every tile card option works the same way and appears in the same editor. Choose the subwoofer or group under **Subwoofer**, above the tile card's options; the card saves its volume entity, so the driver's size follows it. **State content** can also show the subwoofer's **Preset** and **Standby mode** next to the volume. The features sit beside the name (**Features position**: **Inline**, the default), and the card then takes the section's full width; choose **Bottom** to put them below the name, at the tile card's own width. Below the tile card's options, the **SVS Subwoofer** section adds:
+Edit a dashboard, select **Add card**, and search for **SVS Subwoofer**. One card works for a single subwoofer or for a group with its subwoofers below it (see [Member subwoofers](#member-subwoofers)). The card is Home Assistant's tile card: every tile card option works the same way and appears in the same editor. Choose the subwoofer or group under **Subwoofer**, above the tile card's options; the card saves its volume entity, so the driver's size follows it. **State content** can also show the subwoofer's **Preset** and **Standby mode** next to the volume. The features sit below the name in two columns (**Features position**: **Inline**, the default), and the card then takes the section's full width; choose **Bottom** for one column, at the tile card's own width. Below the tile card's options, the **SVS Subwoofer** section adds:
 
 - **Style**:
   - **Finish**: None (theme), Premium Black Ash, Black Oak Real Wood Veneer, Piano Gloss Black, Piano Gloss White, Fabric (a dark speaker cloth), or Grille (a perforated metal speaker grille).
@@ -43,6 +43,8 @@ Edit a dashboard, select **Add card**, and search for **SVS Subwoofer**. One car
   - **Driver ring**: a ring around the driver in the active preset's color, or the volume threshold's color.
   - **Shake when the volume or preset changes**: the driver shakes while the volume slider moves and briefly when a preset loads, harder at a higher volume. It stays still for anyone who has reduced motion turned on.
 - **Features**:
+  - **Features in title row** (while the features are inline): the first feature sits beside the name, in the collapsed view too. Off by default: every feature is below the name.
+  - **Last feature full width** (while the features are inline): a last feature alone in its row takes both columns. On by default.
   - **Features style** (with a finish), the same option with the same values as on The Lampster card:
     - **Match style**: the controls sit on the finish, and it shows through them.
     - **Flat**: each control sits on a patch of the finish's base color, without grain or reflections.
@@ -66,6 +68,8 @@ style:
   finish: black_ash       # none (the default), black_ash, black_oak, gloss_black, gloss_white, fabric, grille
   pattern: 7316           # the grain or reflection pattern (Randomize sets it)
 features_options:
+  title_row: true         # the first feature beside the name; false by default
+  last_full_width: false  # true by default
   style: flat             # console (the default), match or flat
 badges:
   connection: disconnected  # true (the default), disconnected (only when not connected) or false
@@ -91,7 +95,7 @@ features:
 
 The card has three views, and this browser remembers the view each card was left in:
 
-- **Collapsed**: only the title row (name, state and driver).
+- **Collapsed**: only the title row (name, state and driver, and the first feature with **Features in title row**).
 - **Compact**: the title row and the main subwoofer's features that are turned on under **Show in the compact view** (in the **Views** section, a switch for each feature).
 - **Expanded**: every feature, and the member subwoofers.
 
@@ -103,7 +107,7 @@ While the subwoofer (or the group) is unavailable, the card is collapsed, and a 
 
 ### Member subwoofers
 
-Below a group, the card can show the group's subwoofers, all on one surface: the finish covers the whole card. A new card starts this way when you have a subwoofer group. Each member subwoofer has its own name, state content and features.
+Below a group, the card can show the group's subwoofers, all on one surface: the finish covers the whole card. A new card starts this way when you have a subwoofer group. Each member subwoofer has its own name, state content and features; the card's finish and its **Features** options apply to them too.
 
 The editor shows the **Subwoofer** field and the main subwoofer's tile card options first, then the **SVS Subwoofer** section, with **Style**, **Features**, **Badges**, **Views** and **Member subwoofers** (one numbered tab each) inside it. With member subwoofers, choose their group under **Subwoofer**. For a single subwoofer, leave out the member subwoofers.
 

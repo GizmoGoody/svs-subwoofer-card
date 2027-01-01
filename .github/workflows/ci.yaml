@@ -89,7 +89,7 @@ jobs:
       NEWEST: ${{ github.event_name == 'schedule' || inputs.newest }}
       INTEGRATION_REF: v1.10.2
       # The card's last release: the gallery is compared with it
-      BASELINE_REF: v2.2.2
+      BASELINE_REF: v3.1.0
     steps:
       - uses: actions/checkout@v5
         with:

@@ -102,6 +102,28 @@
     const ring = ringOf(headerCard(mixed));
     check("M-5 mixed", !!ring, `the driver follows the loudest (${ring})`);
 
+    // M-12: Features in title row applies to the member subwoofers too
+    {
+      const on = addPanel("features in title row", { features_options: { title_row: true } });
+      await until(() => tilesOf(on).length === 3 && tilesOf(panel).length === 3);
+      const at = (p) => tilesOf(p).map((t) => t.config.features_position).join(", ");
+      check("M-12 title row", at(panel) === "bottom, bottom, bottom" && at(on) === "inline, inline, inline", `off: ${at(panel)}; on: ${at(on)}`);
+    }
+    // M-13: one pair of corners for the whole card, also with a theme rounder than the title row can show
+    {
+      const theme = document.documentElement.style;
+      theme.setProperty("--ha-card-border-radius", "60px");
+      const corners = [];
+      for (const view of ["collapsed", "expanded"]) {
+        const round = addPanel(`round corners, ${view}`, { style: { finish: "fabric" } }, { view });
+        await until(() => tilesOf(round).length === 3);
+        await wait(150);
+        corners.push(getComputedStyle(round.shadowRoot.querySelector(".card")).borderTopLeftRadius, ...tilesOf(round).slice(0, view === "expanded" ? 3 : 1).map((t) => getComputedStyle(deep(t, "ha-card")[0]).borderTopLeftRadius));
+      }
+      theme.setProperty("--ha-card-border-radius", "12px");
+      check("M-13 corners", corners.length === 6 && corners.every((c) => c === "28px"), corners.join(", "));
+    }
+
     // M-10: the width: no narrower than the section while any subwoofer's features are inline
     const width = (p) => { const { columns, min_columns } = p.getGridOptions(); return `${columns}, at least ${min_columns}`; };
     const bottom = { features_position: "bottom" };

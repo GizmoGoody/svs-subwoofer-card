@@ -13,14 +13,26 @@ import { isGroup, subwoofers, svsVolumes } from "../subwoofer/device";
 // The options of the member subwoofers, kept out of the main subwoofer's tile
 export const MEMBERS_KEYS = ["members"];
 
+// The features' place unless set: inline, at the section's full width (see
+// the custom card standard's default layout)
+export const FEATURES_POSITION = "inline";
+const TILE_DEFAULTS: Config = { features_position: FEATURES_POSITION };
+const inline = (c: Config): boolean => (c.features_position ?? FEATURES_POSITION) === "inline" && !c.vertical;
+/** Whether the features of the main subwoofer, or of a member subwoofer, are inline: the card's choices for them do something. */
+export const anyInline = (c: Config): boolean => [c, ...membersOf(c)].some(inline);
+
 const hasFinish = (c: Config): boolean => (groupOf(c, "style").finish ?? "none") !== "none";
 // The card's options in groups, described once: those with an equivalent on
 // the Prusa Connect card are in the same groups there. The pattern and the
-// features style do nothing without a finish, and when the card loads does
-// nothing without an interaction that changes the view
+// features style do nothing without a finish, and the other features options
+// nothing without inline features
 export const GROUPS: OptionGroups = {
   style: { finish: { choices: FINISHES, default: "none" }, pattern: { type: "number", default: DEFAULT_PATTERN, needs: hasFinish } },
-  features_options: { style: { ...featuresStyleOption, needs: hasFinish } },
+  features_options: {
+    title_row: { type: "boolean", default: false, needs: anyInline },
+    last_full_width: { type: "boolean", default: true, needs: anyInline },
+    style: { ...featuresStyleOption, needs: hasFinish },
+  },
   badges: { connection: connectionBadgeOption, standby: { type: "boolean", default: false } },
   views: { card_load: cardLoadOption },
 };
@@ -40,6 +52,15 @@ const ownOf = (config: Config): Config => Object.fromEntries(Object.keys(OWN).fi
 export const finishOf = (config?: Config): string => optionsOf(config, "style", GROUPS).finish;
 export const patternOf = (config?: Config): number => optionsOf(config, "style", GROUPS).pattern;
 export const featuresStyleOf = (config?: Config): string => optionsOf(config, "features_options", GROUPS).style;
+/** The features' places as chosen: the first beside the name, and a last one alone in its row across both columns. */
+export const placesOf = (config?: Config): { title_row: boolean; last_full_width: boolean } => {
+  const { title_row, last_full_width } = optionsOf(config, "features_options", GROUPS);
+  return { title_row, last_full_width };
+};
+/** Whether a subwoofer's first feature is beside its name: Features in title row, while its features are inline. */
+export const titleRowOf = (config: Config): boolean => inline(config) && placesOf(config).title_row;
+/** How a subwoofer's tile places the features below its name: in two columns while they are inline, the last one wide or not. */
+export const columnsOf = (config: Config): { two: boolean; lastWide: boolean } => ({ two: inline(config), lastWide: placesOf(config).last_full_width });
 export const badgesOf = (config?: Config): { connection: boolean | "disconnected"; standby: boolean } => {
   const { connection, standby } = optionsOf(config, "badges", GROUPS);
   return { connection, standby };
@@ -68,11 +89,6 @@ export function checkCard(config: Config): void {
     if (Array.isArray(card.features)) card.features.forEach((f: Config, i: number) => checkFeature(f, `${where ? `${where}.` : ""}features[${i}]`));
   }
 }
-
-// The features' place unless set: inline, at the section's full width (see
-// the custom card standard's default layout)
-export const FEATURES_POSITION = "inline";
-const TILE_DEFAULTS: Config = { features_position: FEATURES_POSITION };
 
 /** The tile card's own options (as its editor shows them): the card's left out, the driver as the picture, the features inline unless set. */
 export function tileConfig(config: Config): Config {
@@ -129,11 +145,17 @@ function withInteractionDefaults(config: Config, spec: Interactions): Config {
 
 /**
  * The tile card inside a subwoofer's tile: the card's own actions as the
- * events the tile card fires, and the features the view shows.
+ * events the tile card fires, and the features the view shows. With the
+ * features inline, only Features in title row puts the first of them beside
+ * the name, also in the collapsed view. (Each feature a subwoofer can have
+ * is one row, so it fits there.) Otherwise all are below it, where the card
+ * places them in two columns (see placeFeatures).
  */
 export function innerTileConfig(config: Config, view: View = "expanded"): Config {
   const tile = withCardActions(tileConfig(config), config, { ...INTERACTIONS, defaults: {} });
-  const features = featuresIn(view, config.features);
+  const titleRow = titleRowOf(config);
+  const features = view === "collapsed" && titleRow ? featuresIn("expanded", config.features).slice(0, 1) : featuresIn(view, config.features);
+  if (inline(config) && !titleRow) tile.features_position = "bottom";
   if (features.length) tile.features = features;
   else delete tile.features;
   return tile;
@@ -145,8 +167,8 @@ export const cardLoadOf = (config?: Config): View => optionsOf(config, "views", 
 /**
  * The configuration as the editor saves it: the card's options at their
  * defaults left out (the card applies them), and those that do nothing
- * left out too: the pattern and features style without a finish, and when
- * the card loads without an interaction that changes the view. The
+ * left out too: the pattern and features style without a finish, and the
+ * features' places without inline features. The
  * interactions at their defaults are left out. The tile card's own defaults that Home Assistant's form adds
  * are left out, and the features' settings at their defaults, on every
  * subwoofer, as their own settings leave them out. A member subwoofer's
@@ -202,7 +224,7 @@ export function mainConfig(config: Config): Config {
   return main;
 }
 
-/** A member subwoofer's tile: its own settings, with the card's look and badges. */
+/** A member subwoofer's tile: its own settings, with the card's look, features options and badges. */
 export function memberConfig(config: Config, member: Config, name: string): Config {
   return {
     vibration: config.vibration !== false,
@@ -211,6 +233,6 @@ export function memberConfig(config: Config, member: Config, name: string): Conf
     name: member.name || name,
     badges: { ...badgesOf(config), ...groupOf(member, "badges") },
     style: { finish: finishOf(config), pattern: patternOf(config) },
-    features_options: { style: featuresStyleOf(config) },
+    features_options: { ...placesOf(config), style: featuresStyleOf(config) },
   };
 }
