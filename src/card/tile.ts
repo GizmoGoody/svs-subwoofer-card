@@ -10,7 +10,7 @@
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { PRESETS_TYPE, VOLUME_TYPE } from "../const";
-import { adopt, cardActionFrom, iconBadge, iconBadgeStyles, InnerTile, placeIconBadges, sheetOf, showsConnection, type BadgeSurface, StatesProvider, type Config, type View, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
+import { adopt, cardActionFrom, connectionLook, fullWidth, iconBadge, iconBadgeStyles, InnerTile, placeIconBadges, sheetOf, showsConnection, sizeOptions, type BadgeSurface, StatesProvider, type Config, type View, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
 import { resolveColor } from "../subwoofer/colors";
 import { connectionOf, connectionTargets } from "../subwoofer/connection";
 import { connectionSensors, isChoice, membersMixed, sibling, standbyLabel, subwooferAttributes } from "../subwoofer/device";
@@ -20,7 +20,7 @@ import { presetLook } from "../subwoofer/presets";
 import { levelOf, sliderRange, thresholdColor, thresholdsOf } from "../subwoofer/volume";
 import type { VolumeInput } from "../features/volume";
 import { featureAreas, styleControls, type Area } from "./layout";
-import { badgesOf, CONNECTION_TOGGLE, featuresStyleOf, finishOf, fullWidth, innerTileConfig, INTERACTIONS, patternOf } from "./options";
+import { badgesOf, CONNECTION_TOGGLE, featuresStyleOf, finishOf, innerTileConfig, INTERACTIONS, patternOf } from "./options";
 import { TILE_SHEET, tileStyles } from "./styles";
 
 type Tile = HTMLElement & {
@@ -153,13 +153,13 @@ export class SvsSubwooferTile extends LitElement {
   }
 
   /**
-   * The tile card's own size, at the section's full width when the features
-   * sit beside the name, in every view (a view without features too, so the
+   * The tile card's own size, at the section's full width and no narrower
+   * while the features are inline, in every view (a view without features too, so the
    * card keeps its width as it changes view).
    */
   getGridOptions(): Config {
     const own: Config = this._tile?.getGridOptions?.() ?? { columns: 6, rows: 1 + this._shownFeatures, min_columns: 6, min_rows: 1 };
-    return this._config && fullWidth(this._config) ? { ...own, columns: 12 } : own;
+    return sizeOptions(own, fullWidth(this._config));
   }
 
   private get _shownFeatures(): number {
@@ -375,16 +375,15 @@ export class SvsSubwooferTile extends LitElement {
     return finishTone(finishOf(this._config)) || "theme";
   }
 
-  // The connection: blue when connected, amber when some member subwoofers are, gray when none
+  // The connection, as on every card (connectionLook), and amber when some member subwoofers are connected
   private _connectionBadge(): TemplateResult | typeof nothing {
     const sensors = this._hass ? this._sensors : [];
     const status = connectionOf(sensors.map((id) => this._hass!.states[id]?.state === "on"));
     if (!sensors.length || !showsConnection(badgesOf(this._config).connection, status.all)) return nothing;
-    return iconBadge("connection", {
-      icon: status.all || status.some ? "mdi:bluetooth" : "mdi:bluetooth-off",
-      color: status.all ? "var(--blue-color, #2196f3)" : status.some ? "var(--warning-color, #ffa600)" : "var(--secondary-text-color)",
-      label: status.label,
-    }, this._surface);
+    const icon = "mdi:bluetooth";
+    return iconBadge("connection", status.some
+      ? { icon, color: "var(--warning-color, #ffa600)", label: status.label }
+      : connectionLook(status.all, { icon, off: "mdi:bluetooth-off" }, status.label), this._surface);
   }
 
   // The standby mode's first letter: A (Auto On), O (On), T (Trigger); M (Mixed) on a group whose member subwoofers' modes differ

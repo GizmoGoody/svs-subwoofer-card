@@ -16,7 +16,7 @@ export function connectionOf(connected: boolean[]): Connection {
   const of = connected.length, on = connected.filter(Boolean).length;
   const all = of > 0 && on === of, some = on > 0 && !all, group = of > 1;
   const label = all ? (group ? "All connected" : "Connected")
-    : some ? `${on} of ${of} connected` : (group ? "None connected" : "Not connected");
+    : some ? `${on} of ${of} connected` : "Not connected";
   return { on, of, label, all, some };
 }
 

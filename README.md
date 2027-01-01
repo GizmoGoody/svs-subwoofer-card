@@ -40,16 +40,17 @@ Edit a dashboard, select **Add card**, and search for **SVS Subwoofer**. One car
 - **Style**:
   - **Finish**: None (theme), Premium Black Ash, Black Oak Real Wood Veneer, Piano Gloss Black, Piano Gloss White, Fabric (a dark speaker cloth), or Grille (a perforated metal speaker grille).
   - **Randomize** draws a new grain (the wood finishes) or new reflections (the gloss finishes, Fabric, and Grille).
+  - **Driver ring**: a ring around the driver in the active preset's color, or the volume threshold's color.
+  - **Shake when the volume or preset changes**: the driver shakes while the volume slider moves and briefly when a preset loads, harder at a higher volume. It stays still for anyone who has reduced motion turned on.
+- **Features**:
   - **Features style** (with a finish), the same option with the same values as on The Lampster card:
     - **Match style**: the controls sit on the finish, and it shows through them.
     - **Flat**: each control sits on a patch of the finish's base color, without grain or reflections.
-    - **Console**: each control sits in a channel pressed into the panel. The preset and standby buttons are keys that press in (the active one stays pressed), and Home Assistant's own toggles become a slide.
-  - **Driver ring**: a ring around the driver in the active preset's color, or the volume threshold's color.
-  - **Shake when the volume or preset changes**: the driver shakes while the volume slider moves and briefly when a preset loads, harder at a higher volume. It stays still for anyone who has reduced motion turned on.
+    - **Console** (the default): each control sits in a channel pressed into the panel. The preset and standby buttons are keys that press in (the active one stays pressed), and Home Assistant's own toggles become a slide.
 - **Badges**:
   - **Connection badge**: the Bluetooth connection, shown on the driver (the default), only when the subwoofer is not connected, or hidden. On a group with member subwoofers, it shows the group's subwoofers together: all, some, or none connected.
   - **Standby mode badge**: a letter on the driver for the standby mode: A (Auto), O (On), or T (Trigger). On a group with member subwoofers whose subwoofers' modes differ, M (Mixed).
-- **Views**: **When the card loads** (see [Views](#views)).
+- **Views**: **When the card loads**, and which features show in the compact view (see [Views](#views)).
 - **Member subwoofers** (see [Member subwoofers](#member-subwoofers)).
 
 **Tap to connect**: a tap on the driver disconnects a connected subwoofer and reconnects one that is not connected. On a group with member subwoofers, it disconnects every member subwoofer when all are connected, and otherwise reconnects those that are not. To use the tap for something else, set **Icon tap behavior** (under Interactions) to **Home Assistant action** and pick the action. Every interaction under Interactions (Tap, Icon tap, Hold, Icon hold, Double tap, Icon double tap) offers **Toggle connection** and the views (see [Views](#views)).
@@ -91,18 +92,20 @@ features:
 The card has three views, and this browser remembers the view each card was left in:
 
 - **Collapsed**: only the title row (name, state and driver).
-- **Compact**: the title row and the main subwoofer's features that have **Show in the compact view** turned on (in each feature's settings).
+- **Compact**: the title row and the main subwoofer's features that are turned on under **Show in the compact view** (in the **Views** section, a switch for each feature).
 - **Expanded**: every feature, and the member subwoofers.
 
-A tap opens the compact view and a double tap the expanded view; the same again collapses the card. Change them under Interactions: **Tap behavior** and **Double tap behavior** offer **Compact view**, **Expanded view** and **Cycle through the views** (collapsed, compact, expanded, and back), or a Home Assistant action. **When the card loads** (in the **Views** section) sets the view the first time: Collapsed (the default) or Expanded. With no interaction set to a view, the card always shows that view. A tap between the features changes no view.
+A tap opens the compact view and a double tap the expanded view; the same again collapses the card. Change them under Interactions: **Tap behavior** and **Double tap behavior** offer **Compact view**, **Expanded view** and **Cycle through the views** (collapsed, compact, expanded, and back), or a Home Assistant action. **When the card loads** (in the **Views** section) sets the view the first time: Collapsed (the default), Compact or Expanded. With no interaction set to a view, the card always shows that view. A tap between the features changes no view.
 
 Until a feature is turned on for it, the compact view shows only the title row; while the dashboard is edited, the card says how to turn one on. While the dashboard is edited, and in the editor's preview, the card starts expanded.
+
+While the subwoofer (or the group) is unavailable, the card is collapsed, and a tap does not open it. Its earlier view is back when the subwoofer is. A member subwoofer that is unavailable on its own does not collapse the card.
 
 ### Member subwoofers
 
 Below a group, the card can show the group's subwoofers, all on one surface: the finish covers the whole card. A new card starts this way when you have a subwoofer group. Each member subwoofer has its own name, state content and features.
 
-The editor shows the **Subwoofer** field and the main subwoofer's tile card options first, then the **SVS Subwoofer** section, with **Style**, **Badges**, **Views** and **Member subwoofers** (one numbered tab each) inside it. With member subwoofers, choose their group under **Subwoofer**. For a single subwoofer, leave out the member subwoofers.
+The editor shows the **Subwoofer** field and the main subwoofer's tile card options first, then the **SVS Subwoofer** section, with **Style**, **Features**, **Badges**, **Views** and **Member subwoofers** (one numbered tab each) inside it. With member subwoofers, choose their group under **Subwoofer**. For a single subwoofer, leave out the member subwoofers.
 
 The member subwoofers show in the expanded view: double tap the card (see [Views](#views)).
 
@@ -121,7 +124,7 @@ members:
     features:
       - type: custom:svs-subwoofer-volume
 views:
-  card_load: expanded     # collapsed (the default) or expanded: the view the first time the card loads
+  card_load: expanded     # collapsed (the default), compact or expanded: the view the first time the card loads
 hold_action:
   action: toggle-connection  # the card's own actions: toggle-connection, view-compact, view-expanded, view-cycle
 ```

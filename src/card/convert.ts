@@ -8,7 +8,6 @@
 // while the dashboard is edited. To remove: this file, its uses (card.ts and
 // card-editor.ts), its tests (U-9 and O-1 to O-4) and its README section,
 // and convertPresetStyle with its uses (subwoofer/presets.ts).
-import { css, html, nothing, type TemplateResult } from "lit";
 import { PRESETS_TYPE } from "../const";
 import type { Config } from "@gizmogoody/card-package";
 import { convertPresetStyle } from "../subwoofer/presets";
@@ -70,28 +69,5 @@ export function convert(config: Config): Config {
   return members.some((m: Config, i: number) => m !== next.members[i]) ? { ...next, members } : next;
 }
 
-export const convertStyles = css`
-  :host([noted]) { display: flex; flex-direction: column; }
-  :host([noted]) > svs-subwoofer-tile { flex: 1; min-height: 0; height: auto; }
-  ha-alert { display: block; margin-bottom: 8px; }
-`;
-
-let alertLoaded = false;
-
-const OLD_OPTIONS = "Updates since version 2.1.0 save this card's options differently. Reload the page, then open this card's editor and select Save. If Save is not available right after the editor opens, reload the page again. A later version will not read the old options.";
-const COMPACT = "The compact view shows no feature yet. To choose one, open this card's editor, open a feature's settings, turn on Show in the compact view, and select Save.";
-
-/**
- * While the dashboard is edited, one note: how to save a card whose
- * options were converted, and how to turn on features for the compact view
- * when an interaction opens it and none is turned on.
- */
-export function cardNotice(converted: boolean, compact: boolean): TemplateResult | typeof nothing {
-  if (!converted && !compact) return nothing;
-  if (!alertLoaded && !customElements.get("ha-alert")) {
-    // Home Assistant loads its alert with the markdown card
-    alertLoaded = true;
-    window.loadCardHelpers?.().then((helpers) => helpers.createCardElement({ type: "markdown", content: "" }));
-  }
-  return html`<ha-alert alert-type="info">${[converted ? OLD_OPTIONS : "", compact ? COMPACT : ""].filter(Boolean).join(" ")}</ha-alert>`;
-}
+/** What a card whose options were converted says while the dashboard is edited. */
+export const OLD_OPTIONS = "Updates since version 2.1.0 save this card's options differently. Reload the page, then open this card's editor and select Save. If Save is not available right after the editor opens, reload the page again. A later version will not read the old options.";

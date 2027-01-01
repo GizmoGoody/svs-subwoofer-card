@@ -306,7 +306,7 @@
           const tile = await until(() => tileOf(card)?.getGridOptions && tileOf(card), "the tile card");
           await tile.updateComplete;
           const grid = card.getGridOptions(), own = tile.getGridOptions();
-          if (wide ? grid.columns !== 12 : JSON.stringify(grid) !== JSON.stringify(own)) throw new Error(`${name}, ${view}: ${JSON.stringify(grid)} (the tile card's ${JSON.stringify(own)})`);
+          if (wide ? grid.columns !== 12 || grid.min_columns !== 12 : JSON.stringify(grid) !== JSON.stringify(own)) throw new Error(`${name}, ${view}: ${JSON.stringify(grid)} (the tile card's ${JSON.stringify(own)})`);
           card.remove();
         }
       }
@@ -544,15 +544,11 @@
       const [svsSection] = outer;
       const titleOf = (p) => p.querySelector('[slot="header"]')?.textContent.trim();
       const inner = [...svsSection.querySelectorAll("ha-expansion-panel")];
-      expectEqual([titleOf(svsSection), ...inner.map(titleOf)], ["SVS Subwoofer", "Style", "Member subwoofers"], "the sections");
-      const [styleSection, rowsSection] = inner;
+      expectEqual([titleOf(svsSection), ...inner.map(titleOf)], ["SVS Subwoofer", "Style", "Badges", "Views", "Member subwoofers"], "the sections");
+      const [styleSection, , viewsSection, rowsSection] = inner;
       // Style starts collapsed, and Member subwoofers open
       if (!svsSection.expanded || styleSection.expanded || !rowsSection.expanded) throw new Error("a section starts as it should not");
-      // Badges and Views: expandable fields of one form, between Style and Member subwoofers
-      const options = await until(() => svsSection.querySelector("ha-form#options"), "the Badges and Views form");
-      expectEqual(options.schema.filter((s) => s.type === "expandable").map((s) => s.title), ["Badges", "Views"], "the form's sections");
-      if (!(styleSection.compareDocumentPosition(options) & Node.DOCUMENT_POSITION_FOLLOWING)
-        || !(options.compareDocumentPosition(rowsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("Badges and Views are not between Style and Member subwoofers");
+      if (!viewsSection.querySelector("ha-form#views")) throw new Error("When the card loads is not in Views");
       const mainTile = await mainTileEditorIn(el);
       if (!(mainTile.compareDocumentPosition(svsSection) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("the tile card options are not before the SVS Subwoofer section");
       // The Subwoofer field, above the tile card options, says to choose the group subwoofer

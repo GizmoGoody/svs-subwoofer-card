@@ -177,7 +177,7 @@
         const card = addCard(`width ${name} ${view}`, { entity: RIGHT, ...config }, { view });
         await until(() => tileOf(card));
         const grid = card.getGridOptions(), own = tileOf(card).getGridOptions?.() ?? {};
-        check("K-15 width", wide ? grid.columns === 12 : JSON.stringify(grid) === JSON.stringify(own), `${name}, ${view}: ${JSON.stringify(grid)} (the tile card's ${JSON.stringify(own)})`);
+        check("K-15 width", wide ? grid.columns === 12 && grid.min_columns === 12 : JSON.stringify(grid) === JSON.stringify(own), `${name}, ${view}: ${JSON.stringify(grid)} (the tile card's ${JSON.stringify(own)})`);
         card.remove();
       }
     }
@@ -281,7 +281,7 @@
       check("O-2 notice", cardHelperCalls.some((c) => c.type === "markdown"), "Home Assistant's alert is loaded with its markdown card");
       old.setConfig({ type: "custom:svs-subwoofer-card", entity: LEFT, style: { finish: "black_ash" } });
       await settle();
-      check("O-2 notice", !notice(old).includes(OLD), "gone once saved in the groups");
+      check("O-2 notice", !notice(old)?.includes(OLD), "gone once saved in the groups");
     }
 
     // F-6: the card's corners are the theme's
