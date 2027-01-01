@@ -72,7 +72,7 @@ jobs:
 
   newest:
     name: Newest Home Assistant
-    uses: GizmoGoody/gizmogoody-card-package/.github/workflows/card-ui.yml@v0.1.0-alpha.21
+    uses: GizmoGoody/gizmogoody-card-package/.github/workflows/card-ui.yml@v0.1.0-alpha.23
     with:
       card: svs-subwoofer-card
       level: ${{ inputs.level || 'basic' }}

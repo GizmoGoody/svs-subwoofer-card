@@ -109,6 +109,20 @@
       const at = (p) => tilesOf(p).map((t) => t.config.features_position).join(", ");
       check("M-12 title row", at(panel) === "bottom, bottom, bottom" && at(on) === "inline, inline, inline", `off: ${at(panel)}; on: ${at(on)}`);
     }
+    // F-9: the Not connected badges' gray suits the finish, not the theme
+    {
+      const gone = Object.fromEntries(["left", "right"].map((side) => [`binary_sensor.subwoofer_${side}_connected`, "off"]));
+      const theme = document.documentElement.style;
+      for (const [finish, gray, themes] of [["gloss_white", "rgb(60, 67, 75)", "#e1e1e1"], ["black_ash", "rgb(218, 218, 218)", "#212121"]]) {
+        theme.setProperty("--secondary-text-color", themes);
+        const off = addPanel(`not connected on ${finish}`, { style: { finish } }, { hass: makeHass(gone) });
+        await until(() => deep(off, ".icon-badge[data-badge=connection]").length === 3);
+        await wait(100);
+        const colors = deep(off, ".icon-badge[data-badge=connection]").map((el) => getComputedStyle(el).color);
+        check("F-9 not connected", colors.length === 3 && colors.every((c) => c === gray), `${finish}: ${colors.join("; ")}`);
+      }
+      theme.removeProperty("--secondary-text-color");
+    }
     // M-13: one pair of corners for the whole card, also with a theme rounder than the title row can show
     {
       const theme = document.documentElement.style;

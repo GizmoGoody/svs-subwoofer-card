@@ -44,6 +44,7 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | F-4 | Features style. Match: the theme's controls. Flat: a patch of the finish's base color behind each control (each preset key on its own). Console: keys that press in, the selected one filled in its color with no gradient over the fill, its text as P-5, a shadow at its edges showing it pressed in; Home Assistant's toggles become a slide |
 | F-6 | The card's corners are the theme's, never rounder than half the title row, the same in every view (STD-13) |
 | F-8 | Text a control shows as disabled reads on the finish: black or white at 38%, by the finish's tone (STD-17) |
+| F-9 | The gray of a Not connected badge suits the finish, dark or light, whatever the theme, on member subwoofers too (members.html) |
 | F-7 | The volume's loupe bezel is of the finish |
 
 ## Card with member subwoofers, browser: members.html
