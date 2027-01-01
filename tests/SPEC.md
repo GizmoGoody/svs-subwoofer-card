@@ -10,7 +10,7 @@ Every behavior has an ID. Each names the check that covers it:
 
 Checks use only the card's public surface: element tags, config, hass, `data-key`, rendered text, roles and labels, computed styles, and the service calls the card makes. They never read private fields or class names.
 
-The gate: every page passes on `dist/svs-subwoofer-card.js`, with the GizmoGoody card package's stand-ins and runner. `standard.html` runs the package's standard checks (see Standard checks). The card's look is compared with its last release (v2.2.2) in the real Home Assistant tests: a picture that differs on purpose is listed in `window.svsExpectedDifferences` in `tests/ui/svs_tests.js`, with the reason.
+The gate: every page passes on `dist/svs-subwoofer-card.js`, with the GizmoGoody card package's stand-ins and runner. `standard.html` runs the package's standard checks (see Standard checks). The card's look is compared with its last release (v3.1.0) in the real Home Assistant tests: a picture that differs on purpose is listed in `window.svsExpectedDifferences` in `tests/ui/svs_tests.js`, with the reason.
 
 Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory (theme-agnostic, alphabetical subwoofer lists, no legacy aliases), and the owner's feedback in past sessions.
 
@@ -28,10 +28,11 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | K-8 | The driver shakes when the preset or volume changes; not with Shake off or reduced motion |
 | K-9 | Wrong options are refused with a message that names the allowed values |
 | K-10 | A new card starts on the group's volume, with presets and volume, inline (the default, so not saved) |
-| K-11 | The tile card's size and grid options, and the rows set for the card in a section |
+| K-11 | The tile card's size and columns, as many rows as its content takes, and the rows set for the card in a section |
 | K-12 | Nothing around the tile card clips it, so its callouts can pass the card's edge |
 | K-13 | The ring has its color from the first render, even when the card gets hass before it is on the page |
 | K-14 | `icon_tap_action: { action: toggle-connection }` is the card's own tap on the driver (K-7), as when it is not set; any interaction can be set to `toggle-connection`, `view-compact`, `view-expanded` or `view-cycle` |
+| K-16 | The features' places while they are inline: below the name in two columns, a last one alone in its row across both (Last feature full width, on by default) or in the first; with Features in title row (off by default), the first feature of the view beside the name, and the first in the list there in the collapsed view too. A feature with nothing to show takes no place. At the bottom: Home Assistant's one column |
 | K-15 | The default layout: the features inline (`features_position: inline`), on the card and its member subwoofers, at the section's full width (`getGridOptions`: 12 columns, and no fewer) in every view; a card set to bottom, or vertical, keeps the tile card's own columns (with member subwoofers: M-10) |
 
 ## Finishes and features style, browser: card.html
@@ -41,7 +42,9 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | F-1 | Every finish draws (Premium Black Ash, Black Oak, Gloss Black, Gloss White, Fabric, Grille) |
 | F-3 | On a finish, the text takes the finish's tone |
 | F-4 | Features style. Match: the theme's controls. Flat: a patch of the finish's base color behind each control (each preset key on its own). Console: keys that press in, the selected one filled in its color with no gradient over the fill, its text as P-5, a shadow at its edges showing it pressed in; Home Assistant's toggles become a slide |
-| F-6 | The card's corners are the theme's |
+| F-6 | The card's corners are the theme's, never rounder than half the title row, the same in every view (STD-13) |
+| F-8 | Text a control shows as disabled reads on the finish: black or white at 38%, by the finish's tone (STD-17) |
+| F-9 | The gray of a Not connected badge suits the finish, dark or light, whatever the theme, on member subwoofers too (members.html) |
 | F-7 | The volume's loupe bezel is of the finish |
 
 ## Card with member subwoofers, browser: members.html
@@ -57,13 +60,15 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 | M-8 | A new card: the group, with every subwoofer below it, alphabetical by name; without a group, one subwoofer on its own |
 | M-10 | A card with member subwoofers takes 12 columns, and no fewer while the features of any of its subwoofers are inline |
 | M-11 | While the group is unavailable, the card is collapsed (VW-11), its badge says Not connected, and a tap on its driver still reconnects; a member subwoofer that is unavailable on its own does not collapse the card |
+| M-12 | Features in title row and Last feature full width apply to the member subwoofers too, each while its own features are inline |
+| M-13 | One pair of corners for the whole card, also with a theme rounder than the title row can show |
 | M-9 | The card's Connection badge, driver ring, standby badge and shake settings apply to its member subwoofers |
 
 ## Views, browser: views.html
 
 | ID | Behavior |
 | --- | --- |
-| VW-1 | When the card loads is Collapsed by default: the title row only, no features and no member subwoofers |
+| VW-1 | When the card loads is Collapsed by default: the title row only, no member subwoofers, and no features but the first beside the name with Features in title row |
 | VW-2 | A tap opens Compact: the main subwoofer's features with Show in the compact view turned on, without the member subwoofers; a second tap collapses the card |
 | VW-3 | A double tap opens Expanded: every feature and the member subwoofers; a second double tap collapses the card |
 | VW-4 | A tap between the features changes no view |
@@ -103,15 +108,16 @@ Sources: the card as deployed, README.md, the decisions in HANDOFF.md and memory
 
 | ID | Behavior |
 | --- | --- |
-| E-1 | The Subwoofer field and the tile card's own editor first, then the SVS Subwoofer section, with Style, Features (with a finish), Badges, Views and Member subwoofers inside it (the card package's editor parts: one editor, no editor element of the card's own inside it) |
+| E-1 | The Subwoofer field and the tile card's own editor first, then the SVS Subwoofer section, with Style, Features (with inline features or a finish), Badges, Views and Member subwoofers inside it (the card package's editor parts: one editor, no editor element of the card's own inside it) |
 | E-2 | The tile card's editor without the icon and entity options; above it, Subwoofer: Home Assistant's device picker with the SVS devices, saved as the device's volume |
 | E-3 | The editor leaves out the card's options at their defaults, and the features' settings at theirs on every subwoofer |
 | E-5 | A finish adds Features style (Console by default), in the Features section, and Randomize, with their defaults |
 | E-6 | The labels and helpers, word for word; a menu's help says what the field is for, then what the choice made does (the card package's menus: Features style, Show and Connection badge) |
 | E-7 | The State content picker sees the preset and standby mode |
 | E-9 | Each interaction is a menu (the card package's): those with a default shown (Tap behavior: Compact view, Double tap behavior: Expanded view, Icon tap behavior: Toggle connection), the others under Add interaction. The card's actions, then Home Assistant action, with help for the choice, and Home Assistant's own picker below the last only. A default is not saved; with no action picked, Home Assistant's default is. A card's own action is kept. Toggle connection is offered only with a connection to toggle; a member subwoofer's menus offer Toggle connection only (it has no view of its own); Expanded view's help names the member subwoofers when the card has them |
+| E-11 | Features in title row and Last feature full width, in the Features section, only while the features of the card or a member subwoofer are inline; their help says the member subwoofers follow; Collapsed's help names the first feature with Features in title row; left out at their defaults |
 | E-10 | The SVS Subwoofer section carries the integration's icon, in color; the sections inside it have none |
-| PE-1 | With member subwoofers: the card's options, then SVS Subwoofer, with Style, Features (with a finish), Badges, Views, and Member subwoofers and its numbered tabs, inside it; Style starts collapsed and Member subwoofers open |
+| PE-1 | With member subwoofers: the card's options, then SVS Subwoofer, with Style, Features (with inline features or a finish), Badges, Views, and Member subwoofers and its numbered tabs, inside it; Style starts collapsed and Member subwoofers open |
 | PE-2 | Adding a subwoofer: those not in the card yet, alphabetical by name |
 | PE-3 | Duplicate, move and remove a member subwoofer |
 | PE-4 | A member subwoofer's tab: Subwoofer with only single subwoofers, then the tile card's editor, saved without type |
@@ -147,7 +153,7 @@ Temporary: remove with `src/card/convert.ts`.
 
 ## Standard checks, browser: standard.html
 
-The GizmoGoody card package's checks every card takes (STD-1 to STD-17). Left out until the next change brings them in: STD-13 (corners), STD-14 (columns) and STD-17 (disabled text).
+The GizmoGoody card package's checks every card takes (STD-1 to STD-17); none is left out.
 
 ## Pure parts, unit
 
@@ -163,15 +169,17 @@ The GizmoGoody card package's checks every card takes (STD-1 to STD-17). Left ou
 | U-9 | Old options move into their groups; an option already in its group wins; the presets' old style values on the features (temporary) |
 | U-10 | Presets have their volume icon, else their slot's number, Default the restore icon; standby modes their letter |
 | U-11 | The default layout: the features inline unless set, on the card and its member subwoofers |
+| U-13 | Features in title row and Last feature full width: what each view's tile gets, on member subwoofers too, and when they are saved |
 | U-12 | What opens the compact view: When the card loads, or an interaction (VW-9) |
 
 ## Real Home Assistant frontend, real HA
 
-Run on the real frontend with the SVS integration at v1.10.2: the basic test on every push and every Monday (then with the newest Home Assistant that its test package supports, and the integration's newest release), the detailed test by hand (Run workflow, level detailed) before every stable release. Every check below runs in both, except those marked detailed. Every card there loads Expanded unless the test names its views, so the gallery compares with v2.2.2 and the tests reach the features. The gallery is compared with the card's last release (v2.2.2); pictures that differ on purpose are listed in `window.svsExpectedDifferences`.
+Run on the real frontend with the SVS integration at v1.10.2: the basic test on every push and every Monday (then with the newest Home Assistant that its test package supports, and the integration's newest release), the detailed test by hand (Run workflow, level detailed) before every stable release. Every check below runs in both, except those marked detailed. Every card there loads Expanded unless the test names its views, so the tests reach the features. The gallery is compared with the card's last release (v3.1.0), with Features in title row on, as that release always drew it; pictures that differ on purpose are listed in `window.svsExpectedDifferences`.
 
 - control: Home Assistant's tile card editor, hosted the same way
 - card shows the driver and the Connection badge (K-1, K-5)
 - size: features inline (the default) take the section's full width in every view; bottom and vertical keep the tile card's (K-15)
+- features' places: below the name in two columns, or the first beside it and 36 px high, on a member subwoofer too (K-16, M-12)
 - card editor: the features inline by default, and bottom kept when chosen (K-15, U-4)
 - deployed panel: Collapsed at load; a real click opens Compact, a real double click Expanded with the rows (VW-1, VW-2, VW-3, M-1, M-3, M-4)
 - state content: every card shows its preset, and the panel's cards do not highlight on hover (K-4, M-6)
@@ -201,11 +209,11 @@ Run on the real frontend with the SVS integration at v1.10.2: the basic test on 
 
 The stand-ins cannot show how Home Assistant draws, loads images or applies the theme. Check these on a dashboard after each release:
 
-- R-1 Theme corners: the card's finish follows your theme's card corners (`ha-card-border-radius`), and the Flat patches and Console keys follow the feature corners.
+- R-1 Theme corners: the card's finish follows your theme's card corners (`ha-card-border-radius`), up to half the title row's height, and the Flat patches and Console keys follow the feature corners.
 - R-2 Hover: a card for one subwoofer highlights on hover like any tile card; with member subwoofers, none does.
 - R-3 Finishes: each finish's grain, weave or grille looks right at your card sizes and in light and dark themes; Randomize changes the grain.
 - R-4 Console: Home Assistant's own toggles (for example a switch feature) become a slide; the volume's loupe sits in a bezel of the finish.
 - R-6 The driver image: it loads at once, its size follows the volume, and it shakes on a preset or volume change.
 - R-7 Interactions: Perform action's target picker offers the subwoofer's Reconnect and Disconnect buttons.
-- R-8 Inline features: with member subwoofers, the first feature sits in the right half of the card's first row.
+- R-8 Features in title row: turned on, the first feature sits in the right half of the first row of the card and of each member subwoofer; off, every feature is below the name.
 - R-9 Tap to connect: a tap on the driver on your dashboard connects or disconnects the subwoofer (or the group's).

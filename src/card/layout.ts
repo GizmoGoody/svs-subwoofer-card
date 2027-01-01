@@ -1,7 +1,8 @@
-// What the card measures and styles in the tile card it wraps: the areas
+// What the card measures, places and styles in the tile card it wraps: the
+// features' places, the areas
 // the feature controls take (for Flat and Console), and the Console look
 // of the controls.
-import { adopt, findAllDeep, findDeep, sheetOf } from "@gizmogoody/card-package";
+import { adopt, featurePlaces, findAllDeep, findDeep, sheetOf } from "@gizmogoody/card-package";
 import { FEATURE_TAGS } from "../features";
 import { HA_CONTROL_SHEET } from "./styles";
 
@@ -48,6 +49,29 @@ export function featureAreas(frame: HTMLElement, tileRoot: ShadowRoot, watch: (r
     }
   }
   return areas;
+}
+
+/**
+ * The features below the name, in two columns (see the package's
+ * featurePlaces): Home Assistant has one column there when no feature is
+ * beside the name. A feature that shows nothing takes no place. Without two,
+ * the list is Home Assistant's own.
+ */
+export function placeFeatures(tileRoot: ShadowRoot | null | undefined, { two, lastWide }: { two: boolean; lastWide: boolean }): void {
+  const list = tileRoot?.querySelector<HTMLElement>('hui-card-features[slot="features"]') ?? findDeep(tileRoot, 'hui-card-features[slot="features"]') as HTMLElement | null;
+  const items = [...(list?.shadowRoot?.querySelectorAll<HTMLElement>("hui-card-feature") ?? [])];
+  const shown = two ? items.filter((item) => item.style.display !== "none") : [];
+  const { places } = featurePlaces(shown.map(() => ({ tall: false, full: false, height: 0 })), 0, lastWide);
+  const set = (el: HTMLElement, property: string, value = "") => {
+    if (el.style.getPropertyValue(property) !== value) el.style.setProperty(property, value);
+  };
+  if (list) set(list, "grid-template-columns", places.some((place) => place.columns === 2) ? "repeat(2, minmax(0px, 1fr))" : "");
+  for (const item of items) {
+    const place = places[shown.indexOf(item)];
+    set(item, "grid-column", place?.column);
+    set(item, "grid-row", place?.row);
+    set(item, "--feature-columns", place && String(place.columns));
+  }
 }
 
 let haControlSheet: CSSStyleSheet | undefined;

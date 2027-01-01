@@ -21,7 +21,7 @@
       product: "SVS Subwoofer", device: "Subwoofer", domain: "svs_subwoofer", hass: makeHass(),
       config: { entity: LEFT, features: [{ type: "custom:svs-subwoofer-presets", views: { compact: true } }, { type: "custom:svs-subwoofer-volume" }] },
       options: { style: ["finish"], features_options: ["style"], badges: ["connection"], views: ["card_load"] },
-      skip: Object.fromEntries(["STD-13", "STD-14", "STD-17"].map((id) => [id, "the look: with Features in title row, in the next change"])),
+      finishes: { dark: { style: { finish: "black_ash" } }, light: { style: { finish: "gloss_white" } } },
       shown: ["tap_action", "icon_tap_action", "double_tap_action"],
     });
   });

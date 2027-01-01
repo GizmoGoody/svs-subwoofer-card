@@ -7,7 +7,7 @@ export const tileStyles = css`
   :host { display: block; height: 100%; }
   .frame {
     position: relative; height: 100%; box-sizing: border-box; isolation: isolate;
-    /* Exactly the tile card's own corners (ha-card), from the theme */
+    /* The tile card's own corners (ha-card), from the theme, no rounder than its title row can show (clampCorners) */
     border-radius: var(--ha-card-border-radius, var(--ha-border-radius-lg));
   }
   /* Only the finish layers are clipped to the rounded outline; the tile

@@ -10,7 +10,7 @@
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { PRESETS_TYPE, VOLUME_TYPE } from "../const";
-import { adopt, cardActionFrom, connectionLook, fullWidth, iconBadge, iconBadgeStyles, InnerTile, placeIconBadges, sheetOf, showsConnection, sizeOptions, type BadgeSurface, StatesProvider, type Config, type View, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
+import { adopt, cardActionFrom, clampCorners, connectionLook, disabledText, evenColumns, fullWidth, iconBadge, iconBadgeStyles, InnerTile, placeIconBadges, sheetOf, showsConnection, sizeOptions, type BadgeSurface, StatesProvider, type Config, type View, type HassEntity, type HomeAssistant } from "@gizmogoody/card-package";
 import { resolveColor } from "../subwoofer/colors";
 import { connectionOf, connectionTargets } from "../subwoofer/connection";
 import { connectionSensors, isChoice, membersMixed, sibling, standbyLabel, subwooferAttributes } from "../subwoofer/device";
@@ -19,8 +19,8 @@ import { BEZEL, FLAT, finishTone, paint } from "../subwoofer/finishes";
 import { presetLook } from "../subwoofer/presets";
 import { levelOf, sliderRange, thresholdColor, thresholdsOf } from "../subwoofer/volume";
 import type { VolumeInput } from "../features/volume";
-import { featureAreas, styleControls, type Area } from "./layout";
-import { badgesOf, CONNECTION_TOGGLE, featuresStyleOf, finishOf, innerTileConfig, INTERACTIONS, patternOf } from "./options";
+import { featureAreas, placeFeatures, styleControls, type Area } from "./layout";
+import { badgesOf, columnsOf, CONNECTION_TOGGLE, featuresStyleOf, finishOf, innerTileConfig, INTERACTIONS, patternOf } from "./options";
 import { TILE_SHEET, tileStyles } from "./styles";
 
 type Tile = HTMLElement & {
@@ -51,6 +51,8 @@ export class SvsSubwooferTile extends LitElement {
   embedded = false;
   /** Set by the card on its main subwoofer: the member subwoofers, whose connections and states it shows together. */
   memberEntities: string[] = [];
+  /** Set by the card: called each time the tile card inside is laid out, for what the card draws around it. */
+  arranged?: () => void;
 
   private _config?: Config;
   // The features the tile card shows: the card's view (a member subwoofer's tile shows them all)
@@ -451,11 +453,24 @@ export class SvsSubwooferTile extends LitElement {
     if (!root || this._observed.has(root)) return;
     this._observed.add(root);
     this._mutations ??= new MutationObserver(() => {
+      // At once, so no feature is seen in another place first
+      this._arrange();
       clearTimeout(this._areasTimer);
       this._areasTimer = setTimeout(() => this._drawAreas(), 0);
     });
     this._mutations.observe(root, { childList: true, subtree: true });
   };
+
+  /** The tile card's corners, the places of its features and the color of its disabled text, as on every card (see the card package). */
+  private _arrange(): void {
+    const c = this._config, frame = this._frame, tile = this._tile;
+    if (!c || !frame || !tile) return;
+    clampCorners(frame, tile);
+    evenColumns(tile);
+    placeFeatures(tile.shadowRoot, columnsOf(c));
+    disabledText(tile, finishTone(finishOf(c)) || undefined);
+    this.arranged?.();
+  }
 
   /** The features style drawn: Match without a finish. */
   private get _featuresStyle(): string {
@@ -466,13 +481,15 @@ export class SvsSubwooferTile extends LitElement {
     const frame = this._frame, box = this.renderRoot?.querySelector<HTMLElement>("#areas");
     const root = this._tile?.shadowRoot;
     if (!frame || !box) return;
+    this._watchAdded(root);
+    for (const list of root?.querySelectorAll("hui-card-features") ?? []) this._watchAdded(list.shadowRoot);
+    this._arrange();
     const style = this._featuresStyle;
     styleControls(root, style === "console");
     if (style === "match" || !root) {
       box.replaceChildren();
       this._areasKey = undefined;
     } else {
-      this._watchAdded(root);
       const pad = CHANNEL_PAD[style] ?? 0;
       const areas: Area[] = featureAreas(frame, root, this._watchAdded).map((b) => ({
         x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad, radius: Math.min(b.radius + pad, (b.h + 2 * pad) / 2),

@@ -1,7 +1,7 @@
 // The card's pure parts (tests/SPEC.md, U-1 to U-7)
 import { describe, expect, it } from "vitest";
 import { convert } from "../../src/card/convert";
-import { cardInteractions, checkCard, innerTileConfig, mainConfig, memberConfig, minimal, newMember, opensCompact, tileConfig, viewChanges } from "../../src/card/options";
+import { cardInteractions, checkCard, columnsOf, innerTileConfig, mainConfig, memberConfig, minimal, newMember, opensCompact, tileConfig, viewChanges } from "../../src/card/options";
 import { connectionOf, connectionTargets } from "../../src/subwoofer/connection";
 import { shortNames, standbyLabel } from "../../src/subwoofer/device";
 import { presetDefaults, presetStyleOf } from "../../src/subwoofer/presets";
@@ -116,7 +116,7 @@ describe("U-4 saved config", () => {
     const tile = innerTileConfig(mainConfig({ entity: "number.a", style: { finish: "fabric" }, members: [], views: { card_load: "collapsed" } }));
     const event = (action: string) => ({ action: "fire-dom-event", gizmogoody_action: action });
     expect(tile).toEqual({
-      entity: "number.a", type: "tile", show_entity_picture: true, features_position: "inline",
+      entity: "number.a", type: "tile", show_entity_picture: true, features_position: "bottom",
       tap_action: event("view-compact"), double_tap_action: event("view-expanded"), icon_tap_action: event("toggle-connection"),
     });
     const features = [{ type: "custom:svs-subwoofer-presets", views: { compact: true } }, { type: "custom:svs-subwoofer-volume" }];
@@ -249,6 +249,31 @@ describe("U-7 interactions", () => {
   });
 });
 
+describe("U-13 Features in title row, and Last feature full width", () => {
+  const features = [{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume", views: { compact: true } }];
+  const on = { features_options: { title_row: true } };
+  it("puts the first feature of the view beside the name, in the collapsed view too, only while the features are inline", () => {
+    const tile = (view: "collapsed" | "compact" | "expanded", more = {}) => innerTileConfig({ entity: "number.a", features, ...on, ...more }, view);
+    expect([tile("collapsed").features, tile("compact").features, tile("expanded").features]).toEqual([[features[0]], [features[1]], features]);
+    expect(tile("expanded").features_position).toBe("inline");
+    expect([tile("collapsed", { features_position: "bottom" }).features, tile("expanded", { features_position: "bottom" }).features_position]).toEqual([undefined, "bottom"]);
+    expect(tile("collapsed", { vertical: true }).features).toBeUndefined();
+    expect(innerTileConfig({ entity: "number.a", features }, "expanded").features_position).toBe("bottom");
+  });
+  it("is the card's choice for its member subwoofers too; each one's own features position stays", () => {
+    const of = (member = {}) => innerTileConfig(memberConfig(on, { ...newMember("number.l"), ...member }, "Left")).features_position;
+    expect([of(), of({ features_position: "bottom" })]).toEqual(["inline", "bottom"]);
+    expect(columnsOf(memberConfig({ features_options: { last_full_width: false } }, newMember("number.l"), "Left"))).toEqual({ two: true, lastWide: false });
+    expect(columnsOf({ entity: "number.a", features_position: "bottom" }).two).toBe(false);
+  });
+  it("is saved unless at the default, and only with inline features on the card or a member subwoofer", () => {
+    const saved = (more: object) => minimal({ entity: "number.a", ...more }).features_options;
+    expect([saved(on), saved({ features_options: { title_row: false, last_full_width: true } }), saved({ features_options: { last_full_width: false } })]).toEqual([{ title_row: true }, undefined, { last_full_width: false }]);
+    expect(saved({ ...on, features_position: "bottom" })).toBeUndefined();
+    expect(saved({ ...on, features_position: "bottom", members: [{ entity: "number.l" }] })).toEqual({ title_row: true });
+  });
+});
+
 describe("U-12 the compact view", () => {
   it("is opened by When the card loads, or by an interaction", () => {
     const none = { tap_action: { action: "none" }, double_tap_action: { action: "none" } };
@@ -263,9 +288,9 @@ describe("U-11 default layout", () => {
   it("puts the features inline unless set, on the card and its member subwoofers", () => {
     expect(tileConfig({ entity: "number.a" }).features_position).toBe("inline");
     expect(tileConfig({ entity: "number.a", features_position: "bottom" }).features_position).toBe("bottom");
-    expect(innerTileConfig({ entity: "number.a", features: [{ type: "custom:svs-subwoofer-volume" }] }).features_position).toBe("inline");
+    expect(innerTileConfig({ entity: "number.a", features: [{ type: "custom:svs-subwoofer-volume" }] }).features_position).toBe("bottom");
     expect(memberConfig({}, newMember("number.l"), "Left").features_position).toBeUndefined();
-    expect(innerTileConfig(memberConfig({}, newMember("number.l"), "Left")).features_position).toBe("inline");
+    expect(innerTileConfig(memberConfig({}, newMember("number.l"), "Left")).features_position).toBe("bottom");
     expect("features_position" in newMember("number.l")).toBe(false);
   });
 });

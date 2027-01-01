@@ -9,7 +9,7 @@ import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { CARD_TYPE, EDITOR_TYPE, TILE_TYPE } from "../const";
 import {
-  amongFeatures, cardActionFrom, CardMemory, cardNotice, compactNote, fullWidth, isAway, nextView, noticeStyles, shownView, sizeOptions,
+  amongFeatures, cardActionFrom, CardMemory, cardNotice, clampCorners, compactNote, fullWidth, isAway, nextView, noticeStyles, shownView, sizeOptions,
   type Config, type HomeAssistant, type View,
 } from "@gizmogoody/card-package";
 import { defaultMemberNames } from "../subwoofer/device";
@@ -59,6 +59,7 @@ export class SvsSubwooferCard extends LitElement {
     this._memory = new CardMemory(CARD_TYPE, config.entity);
     // The main subwoofer shows its member subwoofers' connections and states together
     this._main ??= document.createElement(TILE_TYPE) as SvsSubwooferTile;
+    this._main.arranged = this._clampCorners;
     this._main.memberEntities = membersOf(config).map((m) => m.entity);
     this._main.embedded = !this._alone;
     this._setDashboard();
@@ -123,8 +124,12 @@ export class SvsSubwooferCard extends LitElement {
     return (this._main?.getCardSize() ?? 1) + (this._shown === "expanded" ? membersOf(this._config).length : 0);
   }
 
+  /** The width as the tile card's, and a height that follows the view (Home Assistant's default when rows is left out). */
   getGridOptions(): Config {
-    if (this._alone && this._main) return this._main.getGridOptions();
+    if (this._alone && this._main) {
+      const { min_rows: _min, ...own } = this._main.getGridOptions();
+      return { ...own, rows: "auto" };
+    }
     const subwoofers = this._config ? [this._config, ...membersOf(this._config)] : [];
     return { ...sizeOptions({ min_columns: 6 }, subwoofers.some((c) => fullWidth(c))), columns: 12 };
   }
@@ -226,6 +231,12 @@ export class SvsSubwooferCard extends LitElement {
   protected override updated(): void {
     this._paint();
   }
+
+  /** With member subwoofers, the card's own corners: no rounder than the title row can show (each tile does its own). */
+  private _clampCorners = (): void => {
+    const card = this.renderRoot?.querySelector<HTMLElement>(".card");
+    if (card) clampCorners(card, this._main?.shadowRoot?.querySelector("hui-tile-card"));
+  };
 
   private _paint(): void {
     const card = this.renderRoot?.querySelector<HTMLElement>(".card");

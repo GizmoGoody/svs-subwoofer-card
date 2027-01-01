@@ -164,7 +164,7 @@
       && JSON.stringify(stub.features) === JSON.stringify([{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume" }]), JSON.stringify(stub));
 
     // K-11: the tile card's size and grid options
-    check("K-11 size", JSON.stringify(plain.getGridOptions()) === JSON.stringify(tileOf(plain).getGridOptions()) && (!tileOf(plain).getCardSize || plain.getCardSize() === tileOf(plain).getCardSize()),
+    check("K-11 size", same(plain.getGridOptions(), { columns: tileOf(plain).getGridOptions().columns, min_columns: tileOf(plain).getGridOptions().min_columns, rows: "auto" }) && (!tileOf(plain).getCardSize || plain.getCardSize() === tileOf(plain).getCardSize()),
       JSON.stringify(plain.getGridOptions()));
 
     // K-15: features inline (the default) take the section's full width in every view; bottom and vertical keep the tile card's
@@ -177,9 +177,42 @@
         const card = addCard(`width ${name} ${view}`, { entity: RIGHT, ...config }, { view });
         await until(() => tileOf(card));
         const grid = card.getGridOptions(), own = tileOf(card).getGridOptions?.() ?? {};
-        check("K-15 width", wide ? grid.columns === 12 && grid.min_columns === 12 : JSON.stringify(grid) === JSON.stringify(own), `${name}, ${view}: ${JSON.stringify(grid)} (the tile card's ${JSON.stringify(own)})`);
+        check("K-15 width", wide ? grid.columns === 12 && grid.min_columns === 12 : grid.columns === own.columns && grid.min_columns === own.min_columns, `${name}, ${view}: ${JSON.stringify(grid)} (the tile card's ${JSON.stringify(own)})`);
         card.remove();
       }
+    }
+
+    // K-16: the features below the name in two columns; with Features in title row, the first one beside it
+    {
+      const features = ["presets", "volume", "standby"].map((name) => ({ type: `custom:svs-subwoofer-${name}` }));
+      const places = async (title, config, hass) => {
+        const card = addCard(title, { entity: RIGHT, features, ...config }, { hass });
+        await until(() => tileOf(card) && featuresShown(card).length === (config.features ?? features).length, 1000);
+        await wait(150);
+        const frame = card.getBoundingClientRect();
+        return featuresShown(card).filter((el) => el.getBoundingClientRect().height).map((el) => {
+          const r = el.getBoundingClientRect();
+          return `${r.top - frame.top < 50 ? "title" : `row ${Math.round((r.top - frame.top - 56) / 54) + 1}`} ${r.width > 300 ? "wide" : r.left - frame.left > 150 ? "right" : "left"}`;
+        }).join(", ");
+      };
+      const LAST = { features_options: { last_full_width: false } }, TITLE = { features_options: { title_row: true } };
+      const expected = {
+        "by default": [{}, "row 1 left, row 1 right, row 2 wide"],
+        "Last feature full width off": [LAST, "row 1 left, row 1 right, row 2 left"],
+        "Features in title row": [TITLE, "title right, row 1 left, row 1 right"],
+        "one feature": [{ features: features.slice(0, 1) }, "row 1 wide"],
+        "one feature, not full width": [{ features: features.slice(0, 1), ...LAST }, "row 1 left"],
+        "at the bottom": [{ features_position: "bottom" }, "row 1 wide, row 2 wide, row 3 wide"],
+      };
+      for (const [title, [config, place]] of Object.entries(expected)) {
+        const found = await places(title, config);
+        check("K-16 places", found === place, `${title}: ${found}`);
+      }
+      // A subwoofer without a standby mode: its feature shows nothing, and leaves no hole
+      const without = makeHass();
+      delete without.entities["select.subwoofer_right_standby_mode"];
+      const found = await places("a feature with nothing to show", { features: [features[2], features[0], features[1]] }, without);
+      check("K-16 places", found === "row 1 left, row 1 right", `a feature with nothing to show takes no place: ${found}`);
     }
 
     // The rows set for the card in a section reach the tile card
@@ -203,11 +236,11 @@
     check("F-2 finish", getComputedStyle(deep(tileOf(finished), "ha-card")[0]).backgroundColor === "rgba(0, 0, 0, 0)", "the tile card is see-through on a finish");
     check("F-1 none", !shown(deep(theme, "canvas")[0]) && getComputedStyle(deep(tileOf(theme), "ha-card")[0]).backgroundColor === rgb("#1c1c1c"),
       "None: the theme's own card");
-    const same = addCard("same pattern", { entity: LEFT, style: { finish: "black_ash", pattern: 7 } });
+    const twin = addCard("same pattern", { entity: LEFT, style: { finish: "black_ash", pattern: 7 } });
     const other = addCard("other pattern", { entity: LEFT, style: { finish: "black_ash", pattern: 8 } });
-    await until(() => deep(same, "canvas")[0]?.width > 0 && deep(other, "canvas")[0]?.width > 0);
+    await until(() => deep(twin, "canvas")[0]?.width > 0 && deep(other, "canvas")[0]?.width > 0);
     const picture = (card) => deep(card, "canvas")[0].toDataURL();
-    check("F-2 pattern", picture(same) === picture(finished) && picture(other) !== picture(finished), "the pattern sets the grain: the same pattern draws the same");
+    check("F-2 pattern", picture(twin) === picture(finished) && picture(other) !== picture(finished), "the pattern sets the grain: the same pattern draws the same");
     // F-1: every finish draws
     const drawn = [];
     for (const finish of ["black_ash", "black_oak", "gloss_black", "gloss_white", "fabric", "grille"]) {

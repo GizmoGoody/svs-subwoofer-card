@@ -69,7 +69,7 @@
       optionLabels(finishForm.field("finish")).join(", "));
     const look = formWith(editor, "driver_ring"), options = formWith(editor, "connection"), loads = formWith(editor, "card_load");
     check("E-1 fields", same(look.fields, ["driver_ring", "vibration"]) && same(options.fields, ["connection", "standby"]) && same(loads.fields, ["card_load"]), `without a finish: ${look.fields.join(", ")}; ${options.fields.join(", ")}; ${loads.fields.join(", ")}`);
-    check("E-1 sections", same(headings(editor), ["SVS Subwoofer", "Style", "Badges", "Views", "Member subwoofers"]) && sectionOf(options) === "Badges" && sectionOf(loads) === "Views"
+    check("E-1 sections", same(headings(editor), ["SVS Subwoofer", "Style", "Features", "Badges", "Views", "Member subwoofers"]) && sectionOf(options) === "Badges" && sectionOf(loads) === "Views"
       && !!deep(editor, "ha-expansion-panel").find((p) => textOf(p.querySelector(':scope > [slot="header"]')) === "Style")?.contains(look), headings(editor).join(", "));
 
     // E-6: the labels and helpers
@@ -133,7 +133,7 @@
     await settle();
     const finished = formWith(editor, "driver_ring");
     const sits = deep(editor, "ha-form").find((f) => f.id === "features_options");
-    check("E-5 finish", same(finished.fields, ["driver_ring", "vibration"]) && same(sits?.fields, ["style"]) && sectionOf(sits) === "Features"
+    check("E-5 finish", same(finished.fields, ["driver_ring", "vibration"]) && same(sits?.fields, ["title_row", "last_full_width", "style"]) && sectionOf(sits) === "Features"
       && same(headings(editor), ["SVS Subwoofer", "Style", "Features", "Badges", "Views", "Member subwoofers"]), `Features style, in Features (${headings(editor).join(", ")})`);
     check("E-5 finish", same(optionLabels(sits.field("style")), ["Match style", "Flat", "Console"]),
       optionLabels(sits.field("style")).join(", "));
@@ -235,7 +235,7 @@
     const tabs = deep(panel, '[role="tab"]');
 
     // PE-1: the card's options, then SVS Subwoofer, then Member subwoofers with numbered tabs
-    check("PE-1 layout", same(headings(panel), ["SVS Subwoofer", "Style", "Badges", "Views", "Member subwoofers"]), headings(panel).join(", "));
+    check("PE-1 layout", same(headings(panel), ["SVS Subwoofer", "Style", "Features", "Badges", "Views", "Member subwoofers"]), headings(panel).join(", "));
     // Before the rewrite, two sections side by side
     const inside = deep(panel, "ha-expansion-panel").filter((p) => /^Member subwoofers/.test(textOf(p.querySelector(':scope > [slot="header"]'))));
     check("PE-1 layout", (inside.length === 1 && !!inside[0].parentElement.closest("ha-expansion-panel")), "Member subwoofers is inside SVS Subwoofer");
@@ -405,6 +405,25 @@
       check("FE-5 standby", same(last(standby), { type: "custom:svs-subwoofer-standby", show: "icons" }), JSON.stringify(last(standby)));
       sForm.edit({ show: "names" });
       check("FE-5 standby", same(last(standby), { type: "custom:svs-subwoofer-standby" }), `Names, the default, left out (${JSON.stringify(last(standby))})`);
+    }
+
+    // E-11: Features in title row and Last feature full width, while any subwoofer's features are inline
+    {
+      const places = (el) => deep(el, "ha-form").find((f) => f.id === "features_options");
+      const card = addEditor("svs-subwoofer-card-editor", panelConfig());
+      await until(() => tileEditorsOf(card).length === 2);
+      check("E-11 places", same(places(card).fields.map((f) => places(card).label(f)), ["Features in title row", "Last feature full width"]) && same(places(card).data, { title_row: false, last_full_width: true, style: "console" })
+        && /The member subwoofers follow this too\.$/.test(places(card).helper("title_row")), JSON.stringify(places(card).data));
+      places(card).edit({ title_row: true });
+      check("E-11 places", same(last(card).features_options, { title_row: true }), JSON.stringify(last(card).features_options));
+      card.setConfig(last(card));
+      await settle();
+      check("E-11 places", /Collapsed: shows the title row, with the first feature beside the title\.$/.test(formWith(card, "card_load").helper("card_load")), formWith(card, "card_load").helper("card_load"));
+      places(card).edit({ title_row: false, last_full_width: false });
+      check("E-11 places", same(last(card).features_options, { last_full_width: false }), JSON.stringify(last(card).features_options));
+      const bottom = addEditor("svs-subwoofer-card-editor", { type: "custom:svs-subwoofer-card", entity: LEFT, features_position: "bottom", features: [{ type: "custom:svs-subwoofer-volume" }] });
+      await until(() => tileEditorsOf(bottom).length === 1);
+      check("E-11 places", !places(bottom) && !headings(bottom).includes("Features"), `not at the bottom, without a finish (${headings(bottom).join(", ")})`);
     }
 
     // FE-6: Show in the compact view: a switch for each of the main subwoofer's features, in the Views section, saved in the feature
