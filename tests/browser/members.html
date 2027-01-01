@@ -65,7 +65,7 @@
     const noneConnected = addPanel("none connected", {}, { hass: makeHass({ "binary_sensor.subwoofer_left_connected": "off", "binary_sensor.subwoofer_right_connected": "off" }) });
     await until(() => driverOf(headerCard(some)) && driverOf(headerCard(noneConnected)));
     await wait(30);
-    check("M-4 group badge", badgeOf(some) === "1 of 2 connected" && badgeOf(noneConnected) === "None connected", `${badgeOf(some)}; ${badgeOf(noneConnected)}`);
+    check("M-4 group badge", badgeOf(some) === "1 of 2 connected" && badgeOf(noneConnected) === "Not connected", `${badgeOf(some)}; ${badgeOf(noneConnected)}`);
     const someColor = getComputedStyle(bluetoothBadgeOf(headerCard(some))).color, allColor = getComputedStyle(bluetoothBadgeOf(headerCard(panel))).color;
     check("M-4 group badge", allColor === rgb("#2196f3") && someColor === rgb("#ffa600"), `blue when all are connected, amber when some (${allColor}, ${someColor})`);
     driverOf(headerCard(some)).click();
@@ -101,6 +101,36 @@
     check("M-5 mixed", JSON.stringify(moved) === JSON.stringify([`${LEFT} -14`, `${RIGHT} -4`]), `both move by the drag, keeping their difference (${moved.join(", ")})`);
     const ring = ringOf(headerCard(mixed));
     check("M-5 mixed", !!ring, `the driver follows the loudest (${ring})`);
+
+    // M-10: the width: no narrower than the section while any subwoofer's features are inline
+    const width = (p) => { const { columns, min_columns } = p.getGridOptions(); return `${columns}, at least ${min_columns}`; };
+    const bottom = { features_position: "bottom" };
+    const below = addPanel("features at the bottom", { ...bottom, members: panelConfig().members.map((m) => ({ ...m, ...bottom })) });
+    const oneInline = addPanel("one member inline", { ...bottom, members: panelConfig().members.map((m, i) => (i ? m : { ...m, ...bottom })) });
+    check("M-10 width", width(panel) === "12, at least 12" && width(oneInline) === "12, at least 12" && width(below) === "12, at least 6", `${width(panel)}; ${width(oneInline)}; ${width(below)}`);
+
+    // M-11: collapsed while the group is unavailable, not while only a member is
+    {
+      const own = makeHass();
+      const gone = addPanel("unavailable", {}, { hass: own });
+      await until(() => rowsShown(gone) === 2);
+      gone.hass = changed(own, { [LEFT]: "unavailable", "binary_sensor.subwoofer_left_connected": "unavailable" });
+      await settle();
+      check("M-11 unavailable", rowsShown(gone) === 2 && badgeOf(gone) === "1 of 2 connected", `a member on its own does not collapse the card (${rowsShown(gone)} members, ${badgeOf(gone)})`);
+      const away = changed(own, { [BOTH]: "unavailable", "binary_sensor.subwoofer_left_connected": "unavailable", "binary_sensor.subwoofer_right_connected": "unavailable" });
+      gone.hass = away;
+      await settle();
+      check("M-11 unavailable", rowsShown(gone) === 0 && badgeOf(gone) === "Not connected", `the group does (${rowsShown(gone)} members, ${badgeOf(gone)})`);
+      tilesOf(gone)[0].perform("double_tap_action");
+      await settle();
+      check("M-11 unavailable", rowsShown(gone) === 0, "a double tap does not open it");
+      const calls = away.calls.length;
+      driverOf(headerCard(gone)).click();
+      check("M-11 unavailable", away.calls.length === calls + 1 && away.calls.at(-1).data.entity_id.length === 2, "a tap on the driver still reconnects");
+      gone.hass = own;
+      await settle();
+      check("M-11 unavailable", rowsShown(gone) === 2, "its view is back with the group");
+    }
 
     // M-7: wrong member settings are refused with a message
     let message = "";

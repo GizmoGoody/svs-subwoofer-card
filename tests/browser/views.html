@@ -23,7 +23,7 @@
     await wait(30);
   };
   const FEATURES = [{ type: "custom:svs-subwoofer-presets", views: { compact: true } }, { type: "custom:svs-subwoofer-volume" }];
-  const NOTE = "The compact view shows no feature yet. To choose one, open this card's editor, open a feature's settings, turn on Show in the compact view, and select Save.";
+  const NOTE = "The compact view shows no feature yet. To choose one, open this card's editor, open Views under SVS Subwoofer, turn on a feature under Show in the compact view, and select Save.";
   const noteOf = (card) => textOf(deep(card, "ha-alert")[0]);
 
   runChecks(async () => {
@@ -69,6 +69,12 @@
     await act(alone, "tap_action");
     check("VW-4 features", featureTypes(alone).length === 2, `still Expanded (${featureTypes(alone).join(", ")})`);
 
+    // VW-10: When the card loads can be Compact
+    localStorage.clear();
+    const compact = addPanel("compact at load", { features: FEATURES, views: { card_load: "compact" } }, { view: null });
+    await until(() => tilesOf(compact).length === 3 && main(compact)?.config);
+    check("VW-10 compact", same(featureTypes(compact), ["presets"]) && rowsShown(compact) === 0, `${featureTypes(compact).join(", ")}; ${rowsShown(compact)} members`);
+
     // VW-7: with no interaction that changes the view, the card shows When the card loads, and the tap does the action set
     const hass = makeHass();
     const fixed = addCard("no view interactions", { entity: RIGHT, features: FEATURES, tap_action: { action: "perform-action", perform_action: "script.turn_on" }, double_tap_action: { action: "none" } }, { hass, view: "expanded" });
@@ -96,7 +102,10 @@
     none.setConfig({ type: `custom:${CARD}`, entity: RIGHT, features: [{ type: "custom:svs-subwoofer-volume" }], tap_action: { action: "none" } });
     await settle();
     check("VW-9 note", !noteOf(none), "none when no interaction opens Compact");
-    const both = addCard("old options too", { entity: RIGHT, finish: "black_ash" }, { view: "collapsed" });
+    none.setConfig({ type: `custom:${CARD}`, entity: RIGHT, features: [{ type: "custom:svs-subwoofer-volume" }], tap_action: { action: "none" }, views: { card_load: "compact" } });
+    await settle();
+    check("VW-9 note", noteOf(none) === NOTE, "also when the card loads in Compact");
+    const both = addCard("old options too", { entity: RIGHT, finish: "black_ash", features: [{ type: "custom:svs-subwoofer-volume" }] }, { view: "collapsed" });
     both.preview = true;
     await settle();
     check("VW-9 note", deep(both, "ha-alert").length === 1 && /^Updates since version 2\.1\.0/.test(noteOf(both)) && noteOf(both).endsWith(NOTE), `one note for both (${noteOf(both)})`);

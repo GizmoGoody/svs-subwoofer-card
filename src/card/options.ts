@@ -69,18 +69,10 @@ export function checkCard(config: Config): void {
   }
 }
 
-// The features' place: beside the name, at the section's full width (see
+// The features' place unless set: inline, at the section's full width (see
 // the custom card standard's default layout)
 export const FEATURES_POSITION = "inline";
 const TILE_DEFAULTS: Config = { features_position: FEATURES_POSITION };
-
-/**
- * Whether a subwoofer's features sit beside its name, so its card takes the
- * section's full width in every view: inline (the default), not vertical,
- * with features.
- */
-export const fullWidth = (config: Config): boolean =>
-  (config.features_position ?? FEATURES_POSITION) === "inline" && config.vertical !== true && Array.isArray(config.features) && config.features.length > 0;
 
 /** The tile card's own options (as its editor shows them): the card's left out, the driver as the picture, the features inline unless set. */
 export function tileConfig(config: Config): Config {
@@ -125,6 +117,8 @@ export const MEMBER_INTERACTIONS = memberInteractions("subwoofer");
 
 /** Whether anything can change the card's view: only an interaction (no view changes by itself). */
 export const viewChanges = (config?: Config): boolean => doesAny(config, Object.keys(VIEW_ACTIONS), INTERACTIONS);
+/** Whether something opens the compact view: when the card loads, or an interaction. */
+export const opensCompact = (config: Config): boolean => cardLoadOf(config) === "compact" || doesAny(config, ["view-compact", "view-cycle"], INTERACTIONS);
 
 /** A subwoofer's settings with its default interactions written in, for its tile (see innerTileConfig). */
 function withInteractionDefaults(config: Config, spec: Interactions): Config {

@@ -20,11 +20,10 @@
   const fieldNames = (tile) => tile.fields.map((f) => (typeof f === "string" ? f : f.name));
   const ownForms = (editor) => [...editor.shadowRoot.querySelectorAll("ha-form")];
   const formWith = (editor, name) => deep(editor, "ha-form").find((f) => f.fields.includes(name));
-  // The sections' names, in order: Home Assistant's sections, and the form's expandable ones (titled in its schema)
-  const headings = (editor) => deep(editor, '[slot="header"], ha-form').filter((h) => h.localName === "ha-form" || h.checkVisibility())
-    .flatMap((h) => (h.localName === "ha-form" ? (h.schema ?? []).filter((s) => s.type === "expandable").map((s) => s.title) : [textOf(h)]));
-  // Which expandable section of a form a field is in
-  const sectionOf = (form, name) => (form.schema ?? []).find((s) => s.type === "expandable" && s.schema.some((f) => f.name === name))?.title;
+  // The sections' names, in order
+  const headings = (editor) => deep(editor, '[slot="header"]').filter((h) => h.checkVisibility()).map(textOf);
+  // The section a form is in
+  const sectionOf = (form) => textOf(form?.closest("ha-expansion-panel")?.querySelector(':scope > [slot="header"]'));
   const buttonNamed = (root, text) => deep(root, "ha-button").find((b) => textOf(b) === text);
   const iconButton = (root, label) => deep(root, "ha-icon-button").find((b) => b.getAttribute("aria-label") === label);
   const optionLabels = (field) => field.selector.select.options.map((o) => (typeof o === "string" ? o : o.label));
@@ -68,9 +67,9 @@
     const finishForm = formWith(editor, "finish");
     check("E-1 finishes", same(optionLabels(finishForm.field("finish")), ["None (theme)", "Premium Black Ash", "Black Oak Real Wood Veneer", "Piano Gloss Black", "Piano Gloss White", "Fabric", "Grille"]),
       optionLabels(finishForm.field("finish")).join(", "));
-    const look = formWith(editor, "driver_ring"), options = formWith(editor, "connection");
-    check("E-1 fields", same(look.fields, ["driver_ring", "vibration"]) && same(options.fields, ["connection", "standby", "card_load"]), `without a finish: ${look.fields.join(", ")}; ${options.fields.join(", ")}`);
-    check("E-1 sections", same(headings(editor), ["SVS Subwoofer", "Style", "Badges", "Views", "Member subwoofers"]) && sectionOf(options, "connection") === "Badges" && sectionOf(options, "standby") === "Badges"
+    const look = formWith(editor, "driver_ring"), options = formWith(editor, "connection"), loads = formWith(editor, "card_load");
+    check("E-1 fields", same(look.fields, ["driver_ring", "vibration"]) && same(options.fields, ["connection", "standby"]) && same(loads.fields, ["card_load"]), `without a finish: ${look.fields.join(", ")}; ${options.fields.join(", ")}; ${loads.fields.join(", ")}`);
+    check("E-1 sections", same(headings(editor), ["SVS Subwoofer", "Style", "Badges", "Views", "Member subwoofers"]) && sectionOf(options) === "Badges" && sectionOf(loads) === "Views"
       && !!deep(editor, "ha-expansion-panel").find((p) => textOf(p.querySelector(':scope > [slot="header"]')) === "Style")?.contains(look), headings(editor).join(", "));
 
     // E-6: the labels and helpers
@@ -104,6 +103,8 @@
       picker.edit({ device: "dev_right" });
       check("E-2 subwoofer", last(editor).entity === RIGHT, `the device's volume is saved (${last(editor).entity})`);
       editor.setConfig(last(editor));
+      tile.change({ ...tile.config, name: "Right one" });
+      check("E-2 subwoofer", last(editor).entity === RIGHT && last(editor).name === "Right one", `kept by a later edit of the tile card's options (${last(editor).entity})`);
       // The field compares a pick with the subwoofer it last showed
       await wait(30);
       picker.edit({ device: "dev_left" });
@@ -131,11 +132,13 @@
     editor.setConfig(last(editor));
     await settle();
     const finished = formWith(editor, "driver_ring");
-    check("E-5 finish", same(finished.fields, ["features_style", "driver_ring", "vibration"]), finished.fields.join(", "));
-    check("E-5 finish", same(optionLabels(finished.field("features_style")), ["Match style", "Flat", "Console"]),
-      optionLabels(finished.field("features_style")).join(", "));
-    check("E-6 texts", finished.helper("features_style") === "How the features' controls sit on the finish. Console: each control sits in a channel pressed into the finish.",
-      `Features style helper, for the choice made (${finished.helper("features_style")})`);
+    const sits = deep(editor, "ha-form").find((f) => f.id === "features_options");
+    check("E-5 finish", same(finished.fields, ["driver_ring", "vibration"]) && same(sits?.fields, ["style"]) && sectionOf(sits) === "Features"
+      && same(headings(editor), ["SVS Subwoofer", "Style", "Features", "Badges", "Views", "Member subwoofers"]), `Features style, in Features (${headings(editor).join(", ")})`);
+    check("E-5 finish", same(optionLabels(sits.field("style")), ["Match style", "Flat", "Console"]),
+      optionLabels(sits.field("style")).join(", "));
+    check("E-6 texts", sits.helper("style") === "How the features' controls sit on the finish. Console: each control sits in a channel pressed into the finish.",
+      `Features style helper, for the choice made (${sits.helper("style")})`);
     const randomize = deep(editor, "ha-button").find((b) => /^Randomize/.test(textOf(b)));
     check("E-5 randomize", textOf(randomize) === "Randomize grain" && randomize.checkVisibility(), `named for what it changes (${textOf(randomize)})`);
     randomize.click();
@@ -160,7 +163,7 @@
         vibration: false, members: [{ entity: LEFT, badges: { connection: false } }] }), JSON.stringify(last(old)));
       // E-3: the badge's list holds text; what is saved is true, disconnected or false
       const badge = formWith(old, "connection");
-      const savedAs = (choice) => { badge.edit({ badges: { ...badge.data.badges, connection: choice } }); return last(old).badges?.connection ?? true; };
+      const savedAs = (choice) => { badge.edit({ connection: choice }); return last(old).badges?.connection ?? true; };
       check("E-3 badge", same(["false", "true", "disconnected"].map(savedAs), [false, true, "disconnected"]), "Hide, Show and Show only when not connected");
       const sent = old.sent.length;
       old.setConfig(last(old));
@@ -270,23 +273,23 @@
 
     // PE-6: When the card loads, in Views, always shown and always kept (also with no interaction that changes the view)
     const loadForm = () => formWith(panel, "card_load");
-    check("PE-6 load", !!loadForm() && sectionOf(loadForm(), "card_load") === "Views", "When the card loads, in Views");
+    check("PE-6 load", !!loadForm() && sectionOf(loadForm()) === "Views", "When the card loads, in Views");
     {
       const form = loadForm();
-      check("PE-6 load", form.label("card_load") === "When the card loads" && same(optionLabels(form.field("card_load")), ["Collapsed", "Expanded"]) && form.data.views.card_load === "collapsed"
+      check("PE-6 load", form.label("card_load") === "When the card loads" && same(optionLabels(form.field("card_load")), ["Collapsed", "Compact", "Expanded"]) && form.data.card_load === "collapsed"
         && form.helper("card_load") === "The view the first time the card loads in this browser; after that, the card loads in the view it was left in. Collapsed: shows only the title row.", form.helper("card_load"));
-      form.edit({ views: { card_load: "expanded" } });
+      form.edit({ card_load: "expanded" });
       check("PE-6 load", same(last(panel).views, { card_load: "expanded" }), JSON.stringify(last(panel).views));
       panel.setConfig(last(panel));
       main.change({ ...main.config, [TAP]: "action", [DOUBLE]: "action" });
       panel.setConfig(last(panel));
       await settle();
       check("PE-6 load", same(last(panel).tap_action, { action: "more-info" }) && same(last(panel).views, { card_load: "expanded" }) && !!loadForm()
-        && sectionOf(loadForm(), "card_load") === "Views" && loadForm().data.views.card_load === "expanded",
+        && sectionOf(loadForm()) === "Views" && loadForm().data.card_load === "expanded",
         `with no interaction that changes the view, When the card loads is shown and kept (${JSON.stringify(last(panel))})`);
-      loadForm().edit({ views: { card_load: "collapsed" } });
+      loadForm().edit({ card_load: "collapsed" });
       check("PE-6 load", !("views" in last(panel)) && same(last(panel).tap_action, { action: "more-info" }), `the default, Collapsed, left out (${JSON.stringify(last(panel))})`);
-      loadForm().edit({ views: { card_load: "expanded" } });
+      loadForm().edit({ card_load: "expanded" });
       panel.setConfig(last(panel));
       await settle();
       main.change({ ...main.config, [TAP]: "view-compact", [DOUBLE]: "view-expanded" });
@@ -303,8 +306,8 @@
       });
       await settle();
       const form = formWith(kept, "card_load");
-      check("PE-6 kept", !!form && sectionOf(form, "card_load") === "Views" && form.data.views.card_load === "expanded", "Views is shown, with Expanded");
-      formWith(kept, "standby").edit({ badges: { ...formWith(kept, "standby").data.badges, standby: true } });
+      check("PE-6 kept", !!form && sectionOf(form) === "Views" && form.data.card_load === "expanded", "Views is shown, with Expanded");
+      formWith(kept, "standby").edit({ standby: true });
       check("PE-6 kept", same(last(kept).views, { card_load: "expanded" }) && same(last(kept).tap_action, { action: "more-info" }) && same(last(kept).double_tap_action, { action: "none" }),
         `saved with When the card loads (${JSON.stringify(last(kept))})`);
     }
@@ -404,27 +407,36 @@
       check("FE-5 standby", same(last(standby), { type: "custom:svs-subwoofer-standby" }), `Names, the default, left out (${JSON.stringify(last(standby))})`);
     }
 
-    // FE-6: Show in the compact view, in the main subwoofer's features' settings only
+    // FE-6: Show in the compact view: a switch for each of the main subwoofer's features, in the Views section, saved in the feature
     {
-      const volumeAt = main.config.features.findIndex((f) => f.type === "custom:svs-subwoofer-volume");
-      main.openFeature(volumeAt);
-      const ofMain = await featureEditor("svs-subwoofer-volume", main.config.features[volumeAt]);
-      const form = ofMain.querySelector("ha-form");
-      check("FE-6 compact", form.fields.includes("compact") && form.label("compact") === "Show in the compact view" && form.data.compact === false
-        && form.helper("compact") === "On: this feature also shows in the compact view. Off: only in the expanded view.", `${form.fields.join(", ")}: ${form.helper("compact")}`);
-      form.edit({ compact: true });
-      check("FE-6 compact", same(last(ofMain).views, { compact: true }), JSON.stringify(last(ofMain)));
-      form.edit({ compact: false });
-      check("FE-6 compact", !("views" in last(ofMain)), `off, the default, left out (${JSON.stringify(last(ofMain))})`);
-      // A member's feature with the same settings as the main subwoofer's, opened after it
-      main.openFeature(volumeAt);
-      member.openFeature(0);
-      const ofMember = await featureEditor("svs-subwoofer-volume", member.config.features[0], LEFT);
-      check("FE-6 compact", !ofMember.querySelector("ha-form").fields.includes("compact"), "not on a member subwoofer's feature");
-      const plain = await featureEditor("svs-subwoofer-volume", { type: "custom:svs-subwoofer-volume", views: { compact: true } }, RIGHT);
-      plain.querySelector("ha-form").edit({ min: -50 });
-      check("FE-6 compact", !plain.querySelector("ha-form").fields.includes("compact") && same(last(plain).views, { compact: true }),
-        `not on a feature outside this card's editor, whose views stay as they were (${JSON.stringify(last(plain))})`);
+      const FEATURES = [{ type: "custom:svs-subwoofer-presets" }, { type: "custom:svs-subwoofer-volume", min: -40 }, { type: "toggle" }];
+      const card = addEditor("svs-subwoofer-card-editor", panelConfig({ features: FEATURES }));
+      await until(() => tileEditorsOf(card).length === 2);
+      const list = () => deep(card, ".feature-switches ha-form")[0];
+      check("FE-6 compact", sectionOf(list()) === "Views" && deep(card, ".feature-switches").length === 1 && same(list().fields.map((f) => list().label(f)).slice(0, 2), ["SVS Subwoofer presets", "SVS Subwoofer volume"]) && list().fields.length === 3,
+        `each feature by its name, Home Assistant's own too (${list().fields.map((f) => list().label(f)).join(", ")})`);
+      list().edit({ 1: true });
+      check("FE-6 compact", same(last(card).features, [FEATURES[0], { ...FEATURES[1], views: { compact: true } }, FEATURES[2]]), JSON.stringify(last(card).features));
+      card.setConfig(last(card));
+      await settle();
+      list().edit({ 1: false });
+      card.setConfig(last(card));
+      await settle();
+      list().edit({ 0: true });
+      card.setConfig(last(card));
+      const options = tileEditorsOf(card).find((t) => t.config.entity === BOTH);
+      options.change({ ...options.config, name: "Renamed" });
+      check("FE-6 compact", last(card).name === "Renamed" && last(card).features[0].views?.compact === true, `kept by a later edit of the tile card's options (${JSON.stringify(last(card).features)})`);
+      card.setConfig(last(card));
+      await settle();
+      list().edit({ 0: false });
+      check("FE-6 compact", same(last(card).features, FEATURES), `off, the default, left out (${JSON.stringify(last(card).features)})`);
+      for (const [tag, edit] of [["presets", { show: "names" }], ["volume", { min: -50 }], ["standby", { show: "icons" }]]) {
+        const own = await featureEditor(`svs-subwoofer-${tag}`, { type: `custom:svs-subwoofer-${tag}`, views: { compact: true } }, RIGHT);
+        const form = own.querySelector("ha-form");
+        form.edit(edit);
+        check("FE-6 compact", !form.fields.includes("compact") && same(last(own).views, { compact: true }), `not in the ${tag} feature's own settings, which keep it (${JSON.stringify(last(own))})`);
+      }
     }
 
     // FE-2: the volume's settings

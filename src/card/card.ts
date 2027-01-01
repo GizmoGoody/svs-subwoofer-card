@@ -3,15 +3,19 @@
 // tile is the whole card. With member subwoofers, the finish covers the
 // whole card. Views: Collapsed shows the title row, Compact the main
 // subwoofer's features turned on for it, Expanded every feature and the
-// member subwoofers; the interactions change the view.
+// member subwoofers; the interactions change the view. While the subwoofer
+// (or group) is unavailable, the card is collapsed.
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { CARD_TYPE, EDITOR_TYPE, TILE_TYPE } from "../const";
-import { amongFeatures, cardActionFrom, CardMemory, doesAny, inCompact, nextView, type Config, type HomeAssistant, type View } from "@gizmogoody/card-package";
+import {
+  amongFeatures, cardActionFrom, CardMemory, cardNotice, compactNote, fullWidth, isAway, nextView, noticeStyles, shownView, sizeOptions,
+  type Config, type HomeAssistant, type View,
+} from "@gizmogoody/card-package";
 import { defaultMemberNames } from "../subwoofer/device";
 import { finishTone, paint } from "../subwoofer/finishes";
-import { convert, cardNotice, convertStyles } from "./convert";
-import { cardLoadOf, cardStub, checkCard, finishOf, INTERACTIONS, mainConfig, memberConfig, membersOf, patternOf, viewChanges } from "./options";
+import { convert, OLD_OPTIONS } from "./convert";
+import { cardLoadOf, cardStub, checkCard, finishOf, INTERACTIONS, mainConfig, memberConfig, membersOf, opensCompact, patternOf, viewChanges } from "./options";
 import { cardStyles } from "./styles";
 import type { SvsSubwooferTile } from "./tile";
 
@@ -20,7 +24,7 @@ import type { SvsSubwooferTile } from "./tile";
 const PREVIEW_VIEWS = new Map<string, View>();
 
 export class SvsSubwooferCard extends LitElement {
-  static override styles = [cardStyles, convertStyles];
+  static override styles = [cardStyles, noticeStyles];
 
   private _config?: Config;
   private _hass?: HomeAssistant;
@@ -59,7 +63,7 @@ export class SvsSubwooferCard extends LitElement {
     this._main.embedded = !this._alone;
     this._setDashboard();
     this._view = this._viewToLoad();
-    this._main.view = this._view;
+    this._main.view = this._shown;
     this._main.setConfig(mainConfig(config));
     if (this._hass) this._main.hass = this._hass;
     this._built = undefined;
@@ -68,8 +72,10 @@ export class SvsSubwooferCard extends LitElement {
   }
 
   set hass(hass: HomeAssistant) {
+    const shown = this._shown;
     this._hass = hass;
     if (this._main) this._main.hass = hass;
+    if (this._shown !== shown) this._showView();
     if (this._built === undefined) this._buildMembers();
     for (const tile of this._members) tile.hass = hass;
   }
@@ -114,12 +120,13 @@ export class SvsSubwooferCard extends LitElement {
 
   getCardSize(): number {
     if (this._alone && this._main) return this._main.getCardSize();
-    return (this._main?.getCardSize() ?? 1) + (this._view === "expanded" ? membersOf(this._config).length : 0);
+    return (this._main?.getCardSize() ?? 1) + (this._shown === "expanded" ? membersOf(this._config).length : 0);
   }
 
   getGridOptions(): Config {
     if (this._alone && this._main) return this._main.getGridOptions();
-    return { columns: 12, min_columns: 6 };
+    const subwoofers = this._config ? [this._config, ...membersOf(this._config)] : [];
+    return { ...sizeOptions({ min_columns: 6 }, subwoofers.some((c) => fullWidth(c))), columns: 12 };
   }
 
   override connectedCallback(): void {
@@ -164,12 +171,21 @@ export class SvsSubwooferCard extends LitElement {
     return this._memory!.load(cardLoadOf(c), viewChanges(c));
   }
 
+  /** The view shown: collapsed while the subwoofer (or group) is unavailable. Its own view is kept, and is back after. */
+  private get _shown(): View {
+    return shownView(this._view, this._hass?.states[this._config?.entity]);
+  }
+
+  private _showView(): void {
+    if (this._main) this._main.view = this._shown;
+    this.requestUpdate();
+  }
+
   private _setView(view: View, remember = true): void {
     this._view = view;
     if (this._preview) PREVIEW_VIEWS.set(this._config!.entity, view);
     else if (remember) this._memory?.write({ view });
-    if (this._main) this._main.view = view;
-    this.requestUpdate();
+    this._showView();
   }
 
   private _pointerDown = (ev: PointerEvent): void => {
@@ -185,28 +201,21 @@ export class SvsSubwooferCard extends LitElement {
     ev.stopPropagation();
     const at = this._tapAt;
     this._tapAt = undefined;
+    if (isAway(this._hass?.states[this._config.entity])) return;
     const tile = this._main?.shadowRoot?.querySelector("hui-tile-card") ?? undefined;
     if (this._view !== "collapsed" && at && amongFeatures(tile, at)) return;
     this._setView(to);
   };
 
-  /**
-   * While the dashboard is edited, a card that opens Compact on some
-   * interaction but has no feature turned on for it says how to turn one on.
-   */
-  private get _compactNote(): boolean {
-    const c = this._config!;
-    const opensCompact = ["view-compact", "view-cycle"].some((a) => doesAny(c, [a], INTERACTIONS));
-    return opensCompact && !(Array.isArray(c.features) && c.features.some(inCompact));
-  }
-
   protected override render(): TemplateResult | typeof nothing {
     if (!this._config) return nothing;
-    const notice = cardNotice(this._preview && this._converted, this._preview && this._compactNote);
+    // While the dashboard is edited: how to save a card whose options were converted, and how to choose features for the compact view
+    const notice = cardNotice(this._preview ? [this._converted ? OLD_OPTIONS : "", compactNote(this._config, opensCompact(this._config), "SVS Subwoofer")] : []);
     this.toggleAttribute("noted", notice !== nothing);
+    this._main?.classList.toggle("frame", this._alone);
     if (this._alone) return html`${notice}${this._main}`;
     const tone = finishTone(finishOf(this._config));
-    return html`${notice}<div class=${classMap({ card: true, open: this._view === "expanded", finished: !!tone, dark: tone === "dark", light: tone === "light" })}
+    return html`${notice}<div class=${classMap({ card: true, frame: true, open: this._shown === "expanded", finished: !!tone, dark: tone === "dark", light: tone === "light" })}
 >
       <div class="clip"><canvas></canvas></div>
       <div class="main">${this._main}</div>

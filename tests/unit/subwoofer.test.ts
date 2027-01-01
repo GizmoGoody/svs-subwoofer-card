@@ -1,7 +1,7 @@
 // The card's pure parts (tests/SPEC.md, U-1 to U-7)
 import { describe, expect, it } from "vitest";
 import { convert } from "../../src/card/convert";
-import { cardInteractions, checkCard, fullWidth, innerTileConfig, mainConfig, memberConfig, minimal, newMember, tileConfig, viewChanges } from "../../src/card/options";
+import { cardInteractions, checkCard, innerTileConfig, mainConfig, memberConfig, minimal, newMember, opensCompact, tileConfig, viewChanges } from "../../src/card/options";
 import { connectionOf, connectionTargets } from "../../src/subwoofer/connection";
 import { shortNames, standbyLabel } from "../../src/subwoofer/device";
 import { presetDefaults, presetStyleOf } from "../../src/subwoofer/presets";
@@ -151,7 +151,8 @@ describe("U-8 wrong options", () => {
   it("refuses an unknown value for the connection badge or When the card loads", () => {
     expect(wrong({ badges: { connection: "show" } })).toThrow("Unknown badges.connection: show. Use true, disconnected or false");
     expect(wrong({ members: [{ entity: "number.l", badges: { connection: "yes" } }] })).toThrow("Unknown members[0].badges.connection: yes. Use true, disconnected or false");
-    expect(wrong({ views: { card_load: "compact" } })).toThrow("Unknown views.card_load: compact. Use collapsed or expanded");
+    expect(wrong({ views: { card_load: "compact" } })).not.toThrow();
+    expect(wrong({ views: { card_load: "open" } })).toThrow("Unknown views.card_load: open. Use collapsed, compact or expanded");
     expect(wrong({ features_options: { style: "flatt" } })).toThrow("Unknown features_options.style: flatt. Use match, flat or console");
   });
   it("names the allowed values for the finish, the options outside the groups and the features' settings", () => {
@@ -226,7 +227,7 @@ describe("U-5 connection targets", () => {
   });
   it("names the badge's status", () => {
     expect([[true], [false], [true, true], [true, false], [false, false]].map((c) => connectionOf(c).label))
-      .toEqual(["Connected", "Not connected", "All connected", "1 of 2 connected", "None connected"]);
+      .toEqual(["Connected", "Not connected", "All connected", "1 of 2 connected", "Not connected"]);
   });
 });
 
@@ -248,6 +249,16 @@ describe("U-7 interactions", () => {
   });
 });
 
+describe("U-12 the compact view", () => {
+  it("is opened by When the card loads, or by an interaction", () => {
+    const none = { tap_action: { action: "none" }, double_tap_action: { action: "none" } };
+    expect(opensCompact({ entity: "number.a" })).toBe(true);
+    expect(opensCompact({ entity: "number.a", ...none })).toBe(false);
+    expect(opensCompact({ entity: "number.a", ...none, hold_action: { action: "view-cycle" } })).toBe(true);
+    expect(opensCompact({ entity: "number.a", ...none, views: { card_load: "compact" } })).toBe(true);
+  });
+});
+
 describe("U-11 default layout", () => {
   it("puts the features inline unless set, on the card and its member subwoofers", () => {
     expect(tileConfig({ entity: "number.a" }).features_position).toBe("inline");
@@ -256,13 +267,5 @@ describe("U-11 default layout", () => {
     expect(memberConfig({}, newMember("number.l"), "Left").features_position).toBeUndefined();
     expect(innerTileConfig(memberConfig({}, newMember("number.l"), "Left")).features_position).toBe("inline");
     expect("features_position" in newMember("number.l")).toBe(false);
-  });
-  it("takes the section's full width with inline features only", () => {
-    const features = [{ type: "custom:svs-subwoofer-volume" }];
-    expect(fullWidth({ entity: "number.a", features })).toBe(true);
-    expect(fullWidth({ entity: "number.a", features, features_position: "inline" })).toBe(true);
-    expect(fullWidth({ entity: "number.a", features, features_position: "bottom" })).toBe(false);
-    expect(fullWidth({ entity: "number.a", features, vertical: true })).toBe(false);
-    expect(fullWidth({ entity: "number.a" })).toBe(false);
   });
 });

@@ -1,20 +1,20 @@
 // The card's editor, as every GizmoGoody card's: the Subwoofer field, the
 // main subwoofer's tile card options, then the SVS Subwoofer section with
-// Style, Badges, Views and Member subwoofers. The member subwoofers are laid
-// out like Home Assistant's stack card editor: a numbered tab for each one
-// (edited like any tile card), and a plus button that adds one.
+// Style, Features, Badges, Views and Member subwoofers. The member
+// subwoofers are laid out like Home Assistant's stack card editor: a
+// numbered tab for each one (edited like any tile card), and a plus button that adds one.
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { DOMAIN, FINISHES, RANDOMIZE_LABEL, TILE_EDITOR_TYPE, VOLUME_TYPE } from "../const";
 import {
-  cardLoadField, CONNECTION_BADGE, connectionBadgeField, copy, createTileEditor, deviceField, editorStyles, featuresStyleField, fire, innerSection, memo,
-  productSection, same, select, StatesProvider, type Config, type HomeAssistant, type TileEditor,
+  cardLoadField, connectionBadgeField, copy, createTileEditor, deviceField, editorStyles, featuresStyleField, featureSwitches, fieldHelper, fieldLabel, fire, fromForm,
+  groupOf, innerSection, memo, productSection, same, select, StatesProvider, toForm, type Config, type HomeAssistant, type TileEditor,
 } from "@gizmogoody/card-package";
 import { connectionSensors, defaultMemberNames, subwoofers, svsVolumes, withSubwooferAttributes } from "../subwoofer/device";
-import { markCardVolume, markMainFeature } from "../features/editors";
+import { markCardVolume } from "../features/editors";
 import { convert } from "../card/convert";
 import {
-  badgesOf, cardInteractions, cardLoadOf, featuresStyleOf, finishOf, MEMBER_INTERACTIONS, MEMBERS_KEYS, membersOf, minimal, newMember,
+  badgesOf, cardInteractions, cardLoadOf, featuresStyleOf, finishOf, GROUPS, MEMBER_INTERACTIONS, MEMBERS_KEYS, membersOf, minimal, newMember,
   OWN_KEYS, patternOf, tileConfig,
 } from "../card/options";
 
@@ -106,7 +106,6 @@ export class SvsSubwooferCardEditor extends LitElement {
     super.disconnectedCallback();
     // A feature opened from here is no longer the card's
     markCardVolume(null);
-    markMainFeature(null);
   }
 
   private get _members(): Config[] {
@@ -120,6 +119,12 @@ export class SvsSubwooferCardEditor extends LitElement {
     this._setTileHass();
     fire(this, "config-changed", { config });
     this.requestUpdate();
+  }
+
+  /** Save a change of the main subwoofer's tile card options made outside their editor, which is given it: its next change keeps it. */
+  private _fireMain(changes: Config): void {
+    this._fire({ ...this._config, ...changes });
+    this._mainEditor?.setConfig(tileConfig(this._config!));
   }
 
   /**
@@ -157,10 +162,9 @@ export class SvsSubwooferCardEditor extends LitElement {
   private _showCard(): void {
     this._mainLoading ??= (async () => {
       const editor = await createTileEditor({ type: TILE_EDITOR_TYPE, entity: this._config!.entity, interactions: cardInteractions(undefined, false) });
-      // The main subwoofer's features: the compact view's switch, and its volume settings can be copied to every member subwoofer
+      // The main subwoofer's volume settings, when opened, can be copied to every member subwoofer
       editor.addEventListener("edit-sub-element", (ev) => {
         const feature = (ev as CustomEvent).detail?.config;
-        markMainFeature(feature ?? null);
         markCardVolume(feature?.type === VOLUME ? {
           key: JSON.stringify(feature),
           members: () => this._members.length,
@@ -232,7 +236,6 @@ export class SvsSubwooferCardEditor extends LitElement {
     // This member's volume settings, when opened, can copy the main subwoofer's
     editor.addEventListener("edit-sub-element", (ev) => {
       const feature = (ev as CustomEvent).detail?.config;
-      markMainFeature(null);
       markCardVolume(feature?.type === VOLUME ? {
         key: JSON.stringify(feature),
         volume: () => (this._config?.features ?? []).find((f: Config) => f?.type === VOLUME),
@@ -262,25 +265,27 @@ export class SvsSubwooferCardEditor extends LitElement {
   protected override render(): TemplateResult | typeof nothing {
     const c = this._config, hass = this._hass;
     if (!c || !hass) return nothing;
+    const features = this._featuresSchema(c);
     return html`${deviceField({
         hass, label: "Subwoofer", filter: subwooferFilter(false), entity: c.entity,
         helper: "With Member subwoofers, choose their group subwoofer.",
         entityOf: (device) => volumeOf(hass, device),
-        picked: (entity) => this._fire({ ...this._config, entity }),
+        picked: (entity) => this._fireMain({ entity }),
       })}
       ${this._mainEditor ?? nothing}
       ${productSection(hass, DOMAIN, "SVS Subwoofer", html`
         ${innerSection("Style", this._style(c))}
-        <ha-form id="options" .hass=${hass} .schema=${memo(this._optionsSchema(c))} .data=${this._optionsData(c)}
-          .computeLabel=${label} .computeHelper=${helper} @value-changed=${this._optionsChanged}></ha-form>
+        ${features.length ? innerSection("Features", this._groupForm("features_options", features, { style: featuresStyleOf(c) })) : nothing}
+        ${innerSection("Badges", this._groupForm("badges", this._badgesSchema(c), badgesOf(c)))}
+        ${innerSection("Views", html`${this._groupForm("views", [this._loadField(c)], { card_load: cardLoadOf(c) })}
+          ${featureSwitches({ hass, features: c.features, changed: (next) => this._fireMain({ features: next }) })}`)}
         ${innerSection("Member subwoofers", this._membersContent(), { expanded: true })}`)}`;
   }
 
-  // Style: the finish and how the features sit on it, the driver ring and the shake
+  // Style: the finish, the driver ring and the shake
   private _style(c: Config): TemplateResult {
     const finish = finishOf(c), randomize = RANDOMIZE_LABEL[finish];
     const schema = memo([
-      ...(finish === "none" ? [] : [{ ...featuresStyleField(featuresStyleOf(c), "finish"), name: "features_style" }]),
       { name: "driver_ring", label: "Driver ring", helper: "In the active preset's color, or the volume threshold's color.", selector: { boolean: {} } },
       {
         name: "vibration", label: "Shake when the volume or preset changes",
@@ -293,7 +298,7 @@ export class SvsSubwooferCardEditor extends LitElement {
         <ha-button @click=${this._randomize}>${randomize ?? ""}</ha-button>
       </div>
       <ha-form id="look" .hass=${this._hass} .schema=${schema} .computeLabel=${label} .computeHelper=${helper}
-        .data=${{ features_style: featuresStyleOf(c), driver_ring: c.driver_ring !== false, vibration: c.vibration !== false }}
+        .data=${{ driver_ring: c.driver_ring !== false, vibration: c.vibration !== false }}
         @value-changed=${this._styleChanged}></ha-form>`;
   }
 
@@ -301,60 +306,46 @@ export class SvsSubwooferCardEditor extends LitElement {
   private _styleChanged = (ev: CustomEvent): void => {
     ev.stopPropagation();
     const c = this._config!;
-    const v = { finish: finishOf(c), features_style: featuresStyleOf(c), driver_ring: c.driver_ring !== false, vibration: c.vibration !== false, ...ev.detail.value };
-    this._fire({
-      ...c, style: { finish: v.finish, pattern: patternOf(c) }, features_options: { style: v.features_style },
-      driver_ring: v.driver_ring, vibration: v.vibration,
-    });
+    const v = { finish: finishOf(c), driver_ring: c.driver_ring !== false, vibration: c.vibration !== false, ...ev.detail.value };
+    this._fire({ ...c, style: { finish: v.finish, pattern: patternOf(c) }, driver_ring: v.driver_ring, vibration: v.vibration });
   };
 
   private _randomize = (): void => {
     this._fire({ ...this._config, style: { finish: finishOf(this._config), pattern: 1 + Math.floor(Math.random() * 99999) } });
   };
 
-  // Badges, and Views, as the Prusa Connect card has them. Views is always shown:
-  // without an interaction that changes the view, the card always shows the view it loads in
-  private _optionsSchema(c: Config): Config[] {
-    const members = membersOf(c).length > 0;
+  // Features: how they sit on the finish
+  private _featuresSchema(c: Config): Config[] {
+    return finishOf(c) === "none" ? [] : [featuresStyleField(featuresStyleOf(c), "finish")];
+  }
+
+  private _badgesSchema(c: Config): Config[] {
     return [
+      connectionBadgeField(badgesOf(c).connection, "subwoofer", {
+        true: "Show: whether the subwoofer is connected. On a group with member subwoofers: whether all, some or none are.",
+        disconnected: "Show only when not connected: only while the subwoofer is not connected. On a group with member subwoofers: while any of them is not.",
+      }),
       {
-        type: "expandable", name: "badges", title: "Badges",
-        schema: [
-          connectionBadgeField(badgesOf(c).connection, "subwoofer", {
-            true: "Show: whether the subwoofer is connected. On a group with member subwoofers: whether all, some or none are.",
-            disconnected: "Show only when not connected: only while the subwoofer is not connected. On a group with member subwoofers: while any of them is not.",
-          }),
-          {
-            name: "standby", label: "Standby mode badge",
-            helper: "Shown at the bottom left of the card's icon: a letter for the standby mode, A (Auto), O (On) or T (Trigger).", selector: { boolean: {} },
-          },
-        ],
-      },
-      {
-        type: "expandable", name: "views", title: "Views",
-        schema: [cardLoadField(cardLoadOf(c), undefined, {
-          expanded: members ? "Expanded: shows every feature and the member subwoofers." : "Expanded: shows every feature.",
-        })],
+        name: "standby", label: "Standby mode badge",
+        helper: "Shown at the bottom left of the card's icon: a letter for the standby mode, A (Auto), O (On) or T (Trigger).", selector: { boolean: {} },
       },
     ];
   }
 
-  // The forms' lists hold text only: the connection badge's values as text
-  private _optionsData(c: Config): Config {
-    const badges = badgesOf(c);
-    return { badges: { connection: String(badges.connection), standby: badges.standby }, views: { card_load: cardLoadOf(c) } };
+  // When the card loads is always shown: without an interaction that changes the view, the card always shows the view it loads in
+  private _loadField(c: Config): Config {
+    return cardLoadField(cardLoadOf(c), undefined, membersOf(c).length ? { expanded: "Expanded: shows every feature and the member subwoofers." } : {});
   }
 
-  private _optionsChanged = (ev: CustomEvent): void => {
-    ev.stopPropagation();
-    const { badges = {}, views = {} } = ev.detail.value;
-    const c = this._config!;
-    const connection = CONNECTION_BADGE.find(([value]) => String(value) === String(badges.connection))?.[0] ?? badgesOf(c).connection;
-    this._fire({
-      ...c, badges: { connection, standby: badges.standby ?? badgesOf(c).standby },
-      views: { card_load: views.card_load ?? cardLoadOf(c) },
-    });
-  };
+  /** A form for one of the card's groups; the fields have the options' names. */
+  private _groupForm(group: string, schema: Config[], data: Config): TemplateResult {
+    return html`<ha-form id=${group} .hass=${this._hass} .schema=${memo(schema)} .data=${toForm(data, GROUPS[group])}
+      .computeLabel=${fieldLabel} .computeHelper=${fieldHelper}
+      @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        this._fire({ ...this._config, [group]: { ...groupOf(this._config, group), ...fromForm(ev.detail.value, GROUPS[group]) } });
+      }}></ha-form>`;
+  }
 
   // Member subwoofers: numbered tabs, and the selected one's settings
   private _membersContent(): TemplateResult {
